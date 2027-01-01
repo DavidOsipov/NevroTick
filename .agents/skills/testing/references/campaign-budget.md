@@ -48,13 +48,24 @@ the native exit and strongest observed lower/upper bound instead of recording
 zero. When the runner launches a full suite, charge its reached work, not just
 the case whose fault motivated the run.
 
-Before starting another invocation, reconcile its identity, required bound and
-remaining allowance. Preserve consumed totals through candidate repairs, worker
-handoffs and interruption. If a planned bound proves incorrect, retain the
-original wording and observed variance, then revise the remaining plan within
-the user's scope before dependent execution; changing a label cannot make the
-earlier campaign fit. Do not repeat unaffected expensive checks merely to fill a
-worksheet.
+Before dispatch, compare the proposed action with the remaining allowance in
+each applicable unit, including repairs. Count actual failed launches and
+corrections even when no product case ran. Keep original limits, consumed
+totals and first failures across candidate changes, handoffs and interruptions.
+Revise the remaining plan only inside those limits. Keep reserved gates and
+cleanup funded. Stop on lost custody or a declared stop condition such as a
+second failure, even with time remaining.
+
+For example, after the sole repair fixes a selector, a funded verification
+run may proceed. If its reader fails, keep the raw output and leave that
+verdict open. Another reader edit would exceed the repair limit even if it
+never launches the product.
+
+Follow the [execution contract](../CONTRACT.md#execution-efficiency) on
+exhaustion. On re-entry name the changed prerequisite or materially different
+method, the failure it addresses and the authority for any changed limit.
+Retain the original overrun or incomplete result. Fresh files, a new estimate
+or a different checkpoint ID provide no authority to enlarge a budget.
 
 Method extracted from the corrected
 [S1.1e workload account](../../../../tasks/s1.1-deterministic-harness.md#e-account-01--workload-envelope-correction-and-observed-variance).

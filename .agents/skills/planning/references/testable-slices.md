@@ -8,9 +8,12 @@ Proactively delegate useful independent work across the
 [development lifecycle](../../../../docs/plans/development-plan.md#development-lifecycle-and-skill-ownership):
 planning/research, architecture/threat analysis, implementation, diagnosis/
 refactoring, measured optimization, integration, packaging and verification.
-Use available capacity and clear ownership to advance the next outcome.
-Keep small, tightly coupled or dependency-blocked work local/sequential. No fixed
-swarm quota; agent count does not establish progress or independent evidence.
+Keep one owner for a coupled change, its fixture, focused checks and causal
+repairs. For optional delegation, identify the distinct decision or deliverable
+the worker can complete independently and how it will be used. If coordinating
+the handoff would duplicate the work, keep it local. A new case needs no new
+team. There is no worker quota. Preserve required fresh-context reviews and
+separation of duties even when the implementation has one owner.
 Inspect [current Codex capabilities](../../../../TOOLING.md#codex-subagent-operation)
 before dispatch; record a sequential fallback when unavailable.
 

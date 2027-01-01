@@ -18,12 +18,19 @@ need only applicable stages, not a mandatory full lifecycle ritual.
 
 For known local owner, unchanged trust/data/lifecycle contract and known focused check, record only: requested behavior, owner/files/callers, expected observation/check, unknowns, next action. Label correction needs no plan file or specialist review.
 
-Choose one bounded milestone with an observable exit and finite verification
-budget through [execution efficiency](../../testing/CONTRACT.md#execution-efficiency).
-Keep optional tooling/documentation expansion outside its critical path unless
-the user requests it or the selected guarantee needs it. Preserve focused
-RED→GREEN and plan formatting before final candidate freeze; reuse existing
-recipes instead of adding process layers without a concrete enforcement need.
+Start with the next observable change at the consumer. If behavior already
+works, name the missing evidence, due gate or decision the work will settle.
+Skip optional improvements that cannot affect that outcome. Honor explicit
+research, review and documentation requests within their own scope.
+
+Plan related boundary and recovery cases together when they share a consumer,
+owner, fixture and due checkpoint. Keep each causal edit small and separately
+testable. Split at a real dependency, isolation boundary or earlier required
+gate. A new input value alone needs no second plan. Set the exit, prerequisites,
+focused checks and cumulative limits under
+[execution efficiency](../../testing/CONTRACT.md#execution-efficiency).
+When the exit is met, advance to the next ready deliverable. Reopen a settled
+question only for changed evidence, invalidation or an outstanding obligation.
 
 If the next step would add another implementation, public mode or diagnostic,
 identify the decision it changes and check whether an existing owner can

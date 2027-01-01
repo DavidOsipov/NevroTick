@@ -21,10 +21,11 @@ confidence only with an explicit method.
    for the stage, phase and changed guarantee. Read each required `SKILL.md`
    and triggered reference in full. Reuse unchanged guidance in the same task.
    Apply the [testing contract](.agents/skills/testing/CONTRACT.md) before checks.
-4. Choose one observable outcome. Before changing behavior or verification,
-   identify the real consumer, a healthy case, an independent refusal and
-   where both are observed. Set a finite budget. Record readiness, owner
-   and next action in [one checkpoint](docs/plans/development-plan.md#checkpoint-skill-application).
+4. Choose the next capability a real consumer can use or the specific
+   requirement preventing it. Group related boundary, refusal and recovery
+   cases with the healthy path. Before editing, name the observable exit,
+   independent expectations, owner, due gates and total work and repair limits in
+   [one checkpoint](docs/plans/development-plan.md#checkpoint-skill-application).
    A small edit may use a short chat entry.
 5. At stage change, handoff or resume, follow [checkpoint guidance](.agents/skills/testing/qa-context-checkpoint/SKILL.md).
    After compaction, reload that entry. Recheck the candidate, remaining budget,
@@ -116,8 +117,9 @@ DEC, THR, CHECK and acceptance IDs. Route unresolved material choices through
   separation, fresh checks at each effect, explicit contracts and all gates.
   Skip speculative frameworks, unrelated rewrites and separate cleanup campaigns.
 - Scope verification by actual dependencies under the [reuse rules](.agents/skills/testing/CONTRACT.md#execution-efficiency).
-  Keep exact provenance and required fresh checks. Change a binding only
-  through its reviewed recipe. Unknown impact blocks reuse.
+  Reuse the admitted runner and vary its inputs. Keep exact provenance and
+  required fresh checks. Change a binding only through its reviewed recipe.
+  Unknown impact blocks reuse.
 
 ## Architectural constraints
 
@@ -212,14 +214,17 @@ scaffolding require a task need and authorization.
 1. Trace producer → state → real consumer/effect. Reproduce the issue with
    a discriminating control where practical. Keep first failures and healthy
    controls. Setup failure and zero tests leave the claimed behavior open.
-2. Run [configured focused controls](TOOLING.md#starting-implementation)
-   before integration. Finish the coherent slice, format and freeze the
-   candidate, then run applicable checkpoint gates. Use
-   [evidence reuse rules](.agents/skills/testing/CONTRACT.md#execution-efficiency)
-   and reconcile actual test identities, exact inputs, runner and scope.
-3. Report actual commands, candidate, results, open gates, holds and next
-   action. Distinguish source, host, cross-build, native, package and release
-   evidence. Keep live prerequisites in the owning task.
+2. Run [focused controls](TOOLING.md#starting-implementation) while editing.
+   Integrate related changes and cases, format, freeze and run shared checks
+   once per required checkpoint. Before each repair or launch, check the
+   [remaining allowance](.agents/skills/testing/CONTRACT.md#execution-efficiency).
+   Stop the affected work when it cannot fit. A new checkpoint name, worker
+   or session grants no additional attempts.
+3. At each milestone say **what newly works**, **which requirement closed
+   or remains open and why**, and **what V1 deliverable comes next**.
+   If behavior is unchanged, identify the evidence gained or blocker found.
+   Link to commands, candidate, results and holds in the owning task. Keep
+   source, host, cross-build, native, package and release evidence distinct.
 4. Clock effects, service replacement and MSI faults require owned disposable
    Windows fixtures and restoration. Routine tests use controlled peers.
    Preserve live work, index and receipts. Stage, sign, commit and publish

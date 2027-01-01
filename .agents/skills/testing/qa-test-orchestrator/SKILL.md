@@ -9,10 +9,12 @@ Read [the testing contract](../CONTRACT.md).
 
 First resolve scope, requirements, source/candidate identity, existing plan. Read [the router](../README.md); select complementary claim-proving techniques. Known local change: go directly to leaf.
 
-Apply [execution efficiency](../CONTRACT.md#execution-efficiency) before dispatch:
-choose one bounded milestone, validate cheap prerequisites/harness controls and
-plan a stable qualification checkpoint. Separate admission/I/O time from compiler
-and test time when throughput stalls; preserve mandatory gates and custody.
+Apply [execution efficiency](../CONTRACT.md#execution-efficiency) before dispatch.
+Group the cases for the same effect under one owner and test setup. Run focused
+checks as each change lands. At each prescribed checkpoint, integrate ready
+changes, format and freeze the inputs, then share the resulting qualification
+across the cases it actually covers. Keep earlier prerequisites, separate
+profiles and mandatory fresh checks at their original triggers.
 
 For coordinated whole-system stabilization, use [system stabilization](../qa-system-stabilization/SKILL.md): retain parent perimeter; assign every selected required obligation/integration seam. Worker/package passes provisional until sufficient integrated-candidate evidence; local verification retains narrower scope.
 
@@ -23,7 +25,13 @@ For coordinated whole-system stabilization, use [system stabilization](../qa-sys
 
 Maintain [context continuity](../qa-context-checkpoint/SKILL.md) for multi-worker/interrupted work. Explicitly report incomplete required evidence; coordination proves no runtime correctness.
 
-For repeated/multi-profile campaigns, reconcile the [campaign budget](../references/campaign-budget.md) across workers, repaired candidates and fault/supervisor runs. Preserve actual consumption and first failures rather than resetting totals after a retry.
+Before repeating a broad run, identify the invalidated result, missing
+observation or mandatory fresh run. A reader failure may need only a review
+of the retained original output if the recipe permits it and identity and
+completeness still hold. Keep failed checks open until verified. Apply the
+[campaign budget](../references/campaign-budget.md) to repairs and reruns.
+When throughput stalls, distinguish coordination and setup from actual
+execution using available records. Leave unmeasured effort unknown.
 
 At coherent module completion or pre-V1 qualification, assign one
 [sanitizer owner](../qa-sanitizer-qualification/SKILL.md) to the applicable matrix,

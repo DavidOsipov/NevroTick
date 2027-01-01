@@ -7,20 +7,22 @@ description: "Checkpoint or resume substantial verification with scope, evidence
 
 Read [the testing contract](../CONTRACT.md).
 
-For multi-worker, multi-phase or interrupted work, keep one discoverable
-coordinator index and one current state note per active worker. Reuse the
-owning task. Small local tasks need no extra report tree.
+For multi-worker, multi-phase or interrupted work, keep one current handoff
+in the owning task. Each active worker can update its own line there or link
+its existing state note. Small local tasks need no extra report tree.
 
 On resume, start with the [current work](../../../../tasks/README.md#current-work)
 and the assigned checkpoint. Search the owner's record by ID and read the
 relevant section, later corrections and linked evidence. Expand the search
 if identity, dependencies, authority or cleanup remain unclear.
 
-Edit the current handoff in place. Reference unchanged evidence by stable
-ID and path. Keep material changes and first failures in the durable record
-before replacing any summary. Update navigation only when the owner, status
-or next action changes. Never copy a run narrative across the plan, indexes
-and task.
+Lead with the [milestone result](../../../../docs/plans/development-plan.md#planning-effort-and-reporting-progress).
+Update it in place. Include remaining limits and the next permitted action
+or re-entry condition. Keep material decisions, corrected conclusions and
+first failures in the durable evidence before replacing a summary. Link
+unchanged details by stable ID and path. A case, retry or context compaction
+updates the same entry. Change navigation only when the owner, status or
+next action changes. Keep run narratives out of the plan and indexes.
 
 Record requirements/acceptance set, source/dirty/configuration/fixture/candidate identities, admitted effects, resource owners, exact completed commands/results, raw evidence paths, first failures/retries, unresolved findings, live processes/tasks and consumed time/attempt/case budgets. State the next concrete action.
 

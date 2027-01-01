@@ -34,9 +34,11 @@ Use for testing, verification, fixtures, qualification reports. User request/rep
 
 ## Execution efficiency
 
-- In the existing task, name a finite slice, its healthy/refused exit, owners,
-  prerequisites, required checkpoint gates and total work/repair budget. Finishing
-  the slice never defers a prerequisite check needed to admit the next action.
+- In the existing task, group the cases that prove one consumer outcome.
+  Name the healthy and refused exits, owner, prerequisites and gates before
+  work. Fix the total work, repair allowance and stop conditions across all
+  workers and attempts. Distinguish per-run limits from campaign totals.
+  Reserve enough for required verification and cleanup.
 - Run cheap resource/cache/readiness checks before preparing expensive campaigns,
   inventories or admission paperwork. Preserve a failed preflight as incomplete;
   retry only after its relevant condition changes. Continue useful independent
@@ -66,14 +68,20 @@ Use for testing, verification, fixtures, qualification reports. User request/rep
   documentation within bound inputs, still require configured re-admission and
   candidate-specific reporting; unchanged runtime behavior alone does not
   establish unchanged identity.
-- Qualification failures return to focused diagnosis and authorized causal repair
-  within the same finite budget; complete the coherent repair before refreezing
-  and running affected qualification. Preserve first failures and consumed work;
-  retry blocked work only when its
-  relevant condition changes. Budget exhaustion or missing required evidence
-  leaves the checkpoint incomplete. Once the declared exit is met, continue the
-  next ready slice; do not create a perpetual repair/refreeze loop or reset the
-  budget by renaming the slice.
+- Before another repair or run, check every applicable limit and stop condition
+  [against work already spent](references/campaign-budget.md). Count failed
+  setup and pre-test exits as work. Charge corrective attempts on the runner,
+  fixture, selector, formatting or result reader as well as the product.
+  Preserve the first failure. Diagnose the cause, complete the authorized
+  repair and check it locally before refreezing the affected inputs.
+- Check repair limits independently of elapsed time. A spent allowance permits
+  already funded checks on the unchanged candidate if no other stop applies.
+  If the next action cannot fit, stop that work, ensure cleanup and record
+  **incomplete**, the spent limits and the condition for re-entry. Continue
+  independent ready work. Never raise a cap to finish the same attempt or
+  reset it by changing the candidate, checkpoint, worker or session. Re-enter
+  only on a relevant changed input or justified change of method within the
+  applicable limits. Preserve the original accounting.
 - Exercise the checked-in transition with controlled inputs. A source rewrite
   used to join components proves only that variant. Keep independent models,
   fault injection and mutation controls separate from the healthy path.
@@ -84,10 +92,13 @@ Use for testing, verification, fixtures, qualification reports. User request/rep
   match the required diagnostic meaning/context rather than incidental rendering
   unless exact text is the contract. Retain a legal-use control; unrelated compiler
   failures do not count. Retain mechanism-specific sanitizer controls.
-- Reuse the existing plan, campaign recipe and source-work accounting tools where
-  applicable. Add another script, inventory or receipt layer only for a concrete
-  enforcement gap or configured-runner requirement. Keep necessary accounting in
-  the existing evidence chain; avoid duplicate full campaigns across workers.
+- Reuse the reviewed runner and its supported inputs for adjacent cases.
+  Check selection, target and output handling with cheap controls first.
+  Avoid copying a runner or rebuilding it inline to change paths or case IDs.
+  If it cannot express a required check, identify the gap and make the smallest
+  necessary change under its owner. Validate changed behavior and re-admit
+  bound inputs. Keep one evidence chain and one shared execution of each
+  due gate per frozen candidate, including every required profile and repeat.
 - When verification cost becomes material, measure acquisition, hashing/admission,
   compilation and test execution separately in the existing task record. Profile
   the dominant cost before changing worker counts or adding tools. Filesystem

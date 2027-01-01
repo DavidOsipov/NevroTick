@@ -749,28 +749,26 @@ or evidence before the corresponding acceptance claim.
 
 ### Checkpoint skill application
 
-At milestone entry and each meaningful stage transition, explicitly list the
-required lifecycle, common, product-phase and triggered skills **before affected
-work**. Apply their full procedures and triggered references; naming or reading
-a skill proves no application. Each delegated owner returns its stage deliverable
-and evidence. The coordinator reconciles actual candidate, interfaces,
-write/resource owners, patch/integration status, live work and spent budgets
-before dependent work. Use [development delegation](#development-delegation),
-[qa-subagent-dispatch] and [qa-context-checkpoint] where triggered.
+Use one entry in the **existing task** for a capability and its related cases.
+At entry, record the owner, readiness and next action. List the applicable
+lifecycle, common, phase and triggered skills, the action each requires
+and the expected evidence. At a meaningful stage
+transition, reference what still applies and record changes **before affected
+work**. Apply the full procedures and triggered references. A case, repair or
+context change alone does not start a new stage.
 
-Keep one compact record in the **existing task**. Refer to unchanged
-requirements and evidence by stable ID or link. Update the active summary
-in place. Preserve material decisions, superseded scope, first failures,
-raw evidence locations and the reasons for any changed conclusion.
-Use one entry for a coherent change, with this format:
-`stage | skill/path + requirement/trigger | concrete action | evidence/status | gap owner/next condition`.
-Before each stage, record the intended action and evidence. For behavior or
-verification changes, name the actual consumer, a healthy case, an independently
-chosen refusal and the target that can observe both.
-Record the candidate, executed checks, unmet conditions and next action in
-the same entry. Reload it after compaction or handoff. Reconcile actual files,
-index, running work and budgets before continuing. Small edits need only a
-short entry. Reuse evidence under the existing testing contract.
+For behavior or verification changes, identify the consumer, healthy case,
+independent refusal, observing target, due gates and total limits. Keep the
+same owner and setup through coupled edits. Use [development delegation](#development-delegation),
+[qa-subagent-dispatch] and [qa-context-checkpoint] where triggered.
+Reconcile worker results, shared interfaces, live effects, files, index,
+candidate, evidence and remaining limits before dependent work and on resume.
+
+Update the [milestone summary](#planning-effort-and-reporting-progress)
+in place. Link to exact records by ID or path. Keep material decisions,
+superseded scope, first failures, raw evidence locations and reasons for
+changed conclusions. A compact entry can cover several related observations
+when each requirement, result and unresolved owner remains identifiable.
 
 Account for every due obligation: **planned**, **executed with result**,
 **qualified evidence reused**, **blocked/incomplete**, **N/A with applicability
@@ -788,10 +786,9 @@ only for its concrete state/history search gap. Preserve the scoped AES fuzz
 no-retry hold and wire-target admission restrictions in section 7/`TOOLING.md`;
 neither grants a blanket fuzz exemption or permits another runner/agent bypass.
 
-Keep one bounded milestone and fixed exit. Focused repair checks precede frozen
-expensive qualification; full gates remain at their declared exits. Do not impose
-a full campaign on every edit, repeat blocked attempts without changed cause,
-or waive gates through renamed scope. Preserve existing evidence/acceptance rules.
+Apply the [execution limits](../../.agents/skills/testing/CONTRACT.md#execution-efficiency)
+across all attempts. Stop expanding the case set when the declared question
+is answered. Continue required gates or the next ready outcome.
 
 Apply [OD-22](../nevrotick-owner-decisions.md#26-od-22--sanitizer-qualification-cadence)
 through [qa-sanitizer-qualification]: routine sanitizer execution follows coherent
@@ -828,9 +825,11 @@ An unselected research candidate creates no automatic V1 campaign.
   [qa-negative-paths] and [qa-boundary-edge-cases] to establish useful accepted
   controls, rejection cases and exact boundaries. These inform case design;
   they do not require three separate test suites.
-- After **every phase**, including P0 experiments and intermediate executable
-  slices, use the applicable testing skills in the table, then
-  [qa-final-qualification]. Every full phase exit also uses
+- At the end of **every phase**, P0 experiment and intermediate executable
+  slice, use the applicable testing skills in the table, then
+  [qa-final-qualification]. Define the slice by its observable consumer
+  outcome before editing. Related cases within it share that exit. Keep
+  every separately prescribed checkpoint. Every full phase exit also uses
   [qa-independent-review] against the integrated candidate. A substantial plan
   or revised gate uses [plan-independent-review] before dependent implementation.
 - Record skills read, why each applies, commands/observations, selected and
@@ -1554,286 +1553,52 @@ ready step below. The [task map](../../tasks/README.md#current-work) links
 each step to its evidence. Read just the relevant owner section and any
 superseding decision before acting.
 
-**P2 first · S2.1/S2.2 with S1.2/S1.4 and W11-W01.** The product exit
-remains one eligible authenticated exchange updating real Core history and
-freshness exactly once, without a clock write. [C248–C250](../../tasks/engine-transport-pilot.md#c250-persistent-source-admission-at-the-ordinary-joined-boundary--22-december-2026)
-completed the controlled connection on checked-in Engine and Core source,
-using the catalogue's persistent source owner. [C287–C300](../../tasks/engine-transport-pilot.md#c300-integrated-pair-history-ordering-and-partial-correction-regression--22-december-2026)
-cover reissue, duplicate refusal, processing order and worker retirement.
-[C350–C353](../../tasks/engine-transport-pilot.md#c353-collect-a-whole-protected-catalogue-under-one-acquisition-owner--26-december-2026)
-collect a fitted three-reply association per position on one worker and
-laboratory clock. Each association starts a fresh history.
-[C354–C362](../../tasks/engine-transport-pilot.md#c362-keep-every-original-mapping-through-the-joined-decision--27-december-2026)
-count the first position per declared group, retain dissent and combine
-compatible supporters around an initial principal. The joined decision
-requires current policy, power, original mappings and lifetimes, including
-for nonvoters. Combination also checks aged distance at projection and
-closing. Declarations alone cannot establish operator independence.
+**P2 first · S2.1/S2.2 with S1.2–S1.4 and W11-W01 · CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+The exit is one eligible authenticated exchange updating real Core history
+and freshness exactly once, without a clock write. Production admission
+remains held. Use the [task map](../../tasks/README.md#current-work) for
+current evidence and the [earlier checkpoint index](https://github.com/DavidOsipov/NevroTick/blob/c92d5bb9fb91f9654c9a6da137840cc056502728/docs/plans/development-plan.md#current-v1-continuation)
+for the sequence through C559. Each receipt retains its original scope.
 
-[C363](../../tasks/engine-transport-pilot.md#c363-repeat-a-protected-catalogue-under-one-worker-and-cutoff--27-december-2026)
-collects two explicit passes on one worker with one observer and cutoff.
-The first decision stays historical. Each pass supplies its own histories.
+**Controlled integration.** [C250](../../tasks/engine-transport-pilot.md#c250-persistent-source-admission-at-the-ordinary-joined-boundary--22-december-2026) connected the persistent owner.
+Protect original mappings, acquisition and processing order, the original
+exchange deadline and clock continuity through publication, checked absences
+and delay reuse ([C544](../../tasks/engine-transport-pilot.md#c544-carry-joined-read-order-through-the-next-core-write--31-december-2026), [C551](../../tasks/engine-transport-pilot.md#c551-carry-the-original-exchange-deadline-into-core--1-january-2027), [C557](../../tasks/engine-transport-pilot.md#c557-check-the-clock-before-reusing-path-delays--1-january-2027)).
+Keep the original quorum, power and policy checks, evidence age and the
+guarded handoff at replacement and proposed send. Retain the eight settlement
+cases required by CI. Controlled predictions and simulated settlement grant
+no production authority.
 
-[C364](../../tasks/engine-transport-pilot.md#c364-bound-the-offsets-supported-by-the-whole-catalogue--27-december-2026)
-keeps the extreme offsets supported by all but the declared number of
-faulty groups, including dissent. Gaps remain inside the reported range.
-[C366](../../tasks/engine-transport-pilot.md#c366-bound-displacement-from-the-combined-phase--27-december-2026)
-bounds displacement from the actual combined phase on the same guarded
-pass. This conditional bound is distinct from statistical spread and UTC.
-[C367–C371](../../tasks/engine-transport-pilot.md#c371-learn-drift-from-earned-catalogue-updates--27-december-2026)
-carry scores, pending observations and drift through ordered replacements.
-Prediction preserves age and grants no fresh agreement or clock authority.
-[C373–C374](../../tasks/engine-transport-pilot.md#c374-explain-the-original-grouped-quorum-decision--27-december-2026)
-retain witness identities, generations and the earliest input deadline.
-Each returned grouped pass explains its quorum decision.
-[C376–C380](../../tasks/engine-transport-pilot.md#c380-verify-a-missing-peer-timestamp-before-grouping--27-december-2026)
-keep each original position through a single comparison. Prior expiry
-and an authenticated missing timestamp have distinct evidence under
-[§7.2.2](../windows-time-architecture.md#722-production-quorum-and-evidence-profile--29-november-2026).
-[C381](../../tasks/engine-transport-pilot.md#c381-reacquire-an-unmeasured-group-under-one-owner--27-december-2026)
-repeats independent acquisition under one owner, counting a returning
-group only on fresh evidence. It preserves the original quorum, cutoff
-and first decision. A late loss cannot yield a smaller majority.
-[C382](../../tasks/engine-transport-pilot.md#c382-pair-the-three-reply-peer-and-catalogue-client--27-december-2026)
-links the controlled peer and Windows catalogue client separately.
-Keep the C278 prerequisites before guest execution.
-[C383](../../tasks/engine-transport-pilot.md#c383-refresh-support-after-each-ordered-replacement--27-december-2026)
-recomputes support after each ordered replacement, including a returning
-group.
-[C384](../../tasks/engine-transport-pilot.md#c384-retain-the-prediction-at-the-checked-close--27-december-2026)
-retains the prediction at projection and at the checked close.
-[C385](../../tasks/engine-transport-pilot.md#c385-compare-support-with-the-preceding-forecast--27-december-2026)
-compares support at the same instant as the prior forecast before learning.
-[C389](../../tasks/engine-transport-pilot.md#c389-distinguish-renewed-support-from-retained-votes--27-december-2026)
-distinguishes current supporters with renewed series from those still using
-earlier observations. A discrepancy alone grants no correction authority.
-[C390](../../tasks/engine-transport-pilot.md#c390-preserve-scores-when-a-retained-operator-expires--27-december-2026)
-preserves scores when a measured position expires before projection.
-[C391](../../tasks/engine-transport-pilot.md#c391-score-a-measured-return-after-an-initial-absence--27-december-2026)
-keeps an initially unmeasured position without credit until a fresh
-measured series arrives. [C392](../../tasks/engine-transport-pilot.md#c392-keep-the-first-missing-timestamp-decision--28-december-2026)
-keeps the local reason for a missing timestamp refusal even when the
-catalogue later fails.
+**Open checks.** Carry the original failures and spent limits forward.
+Re-enter only under the [qualification rules](#qualification-coordination-and-evidence-reuse--30-november-2026).
 
-[C393–C397](../../tasks/engine-transport-pilot.md#c393-to-c396-close-a-checked-reference-under-the-original-guards--28-december-2026)
-distinguish unknown eligibility from insufficient working groups and
-keep the close as the floor for renewal.
-[C398–C400](../../tasks/engine-transport-pilot.md#c398-to-c400-use-one-terminal-reference-for-a-finite-phase-request--28-december-2026)
-carry one newly earned reference through a simulated phase request
-and settlement. The Engine consumer is test-only. No second issue or
-live correction follows.
+- [C489](../../tasks/engine-transport-pilot.md#c489-retain-the-comparison-time-after-refusal--30-december-2026) retains the optimized compiler stop. Ordinary GNU execution and
+  static MSVC checks cannot close it.
+- [C554](../../tasks/engine-transport-pilot.md#c554-check-both-guarded-processing-reads-before-timing-export--1-january-2027) leaves the timing export check incomplete. Reconcile split
+  control names and run the remaining reader at the next eligible client
+  checkpoint. Keep native capture order distinct from joined processing.
+  Require native readback from the admitted client and matching peer.
+- [C558](../../tasks/engine-transport-pilot.md#c558-bound-the-missing-timestamp-by-its-own-exchange--1-january-2027) stopped before observing either missing-timestamp boundary.
+  Verify custody and identity of the separately held patch before any reuse.
+  The polling result in [C559](../../tasks/engine-transport-pilot.md#c559-bound-the-outgoing-vote-at-the-replacement-close--1-january-2027) leaves that obligation open.
 
-[C401–C407](../../tasks/development-backlog.md#c401-to-c407-recover-delivered-rate-and-settle-the-original-request--28-december-2026)
-settle simulated rate delivery after a lost reply while the original Core
-owner survives. Reopening a known result preserves the charge and uses
-active time. Missing settlement prevents reuse.
+**Next native decision.** [C550](../../tasks/engine-transport-pilot.md#c550-observe-retirement-after-an-expired-reservation--1-january-2027) covers the local controller in WSL.
+Before Windows dispatch, [C552](../../tasks/engine-transport-pilot.md#c552-observe-the-first-guest-request-before-dispatch--1-january-2027) requires an independent witness for
+the original guest role and helpers from the first login probe through
+retirement, including reply loss. Require each original exit and cleanup.
+Reconcile the writer and requester against the same grant. Without a changed
+observation method or relevant new evidence, continue ready independent work
+instead of repeating offline controller trials.
 
-[C410–C412](../../tasks/engine-transport-pilot.md#c410-to-c412-observe-the-next-permitted-send-after-renewal--28-december-2026)
-defer one poll after stable support. Interruption, changed endpoints or
-disjoint support keep the original schedule. The real sender still checks
-both floors and charges the attempt.
-
-[C413–C416](../../tasks/engine-transport-pilot.md#c413-to-c416-retire-the-original-clock-after-terminal-delivery--28-december-2026)
-block reuse of the original clock after a simulated movement, unresolved
-delivery or retirement. Confirmed no effect preserves eligible history
-without restoring issuance.
-
-[C417–C419](../../tasks/engine-transport-pilot.md#c417-to-c419-keep-the-learned-estimate-after-known-delivery--28-december-2026)
-retain a historical prediction after simulated delivery. Actual movement
-includes the baseline rate. The finite debt accounts for that rate
-separately. The prediction keeps the original evidence age and cannot
-authorize another correction.
-
-[C422–C423](../../tasks/engine-transport-pilot.md#c423-reacquire-operator-support-after-confirmed-movement--28-december-2026)
-bind the prediction to the learned model and close. After a confirmed
-simulated movement the same catalogue can collect fresh receipts on a
-separately issued clock. The old clock stays retired.
-
-[C425](../../tasks/engine-transport-pilot.md#c425-compare-the-first-fresh-support-with-the-settled-prediction--28-december-2026)
-compares first fresh support with the settled prediction before learning
-on [C424’s Rust 1.101.0 baseline](../../tasks/build-optimization.md#c424-update-the-admitted-compiler-and-product-dependencies--28-december-2026).
-The result preserves age and grants no authority.
-
-[C426](../../tasks/engine-transport-pilot.md#c426-screen-adjusted-peer-delay-before-history-publication--28-december-2026)
-screens adjusted peer delay before publishing a fit on an explicitly
-declared path. Relative rejection preserves spent work and the earlier fit.
-
-[C427](../../tasks/engine-transport-pilot.md#c427-keep-a-delay-refusal-through-catalogue-renewal--28-december-2026)
-carries a refused path-delay renewal to the grouped decision.
-The earlier fit stays historical. Fresh acquisition can restore support.
-
-[C428](../../tasks/engine-transport-pilot.md#c428-check-an-authenticated-absence-after-expiry--28-december-2026)
-and [upstream C428](../../tasks/engine-transport-pilot.md#c428-check-full-expiry-before-a-missing-timestamp)
-preserve history on a fresh authenticated absence after full expiry.
-A measured group supplies the projection chart. Withdrawal still vetoes a shortage.
-
-[C429](../../tasks/engine-transport-pilot.md#c429-retain-the-configured-delay-rule-on-restart--28-december-2026)
-preserves the delay rule through expiry and chart replacement and uses
-the first send of the entire acquisition. CI requires the eight settlement cases.
-
-[C430–C439](../../tasks/engine-transport-pilot.md#c439-keep-the-ordinary-poll-after-a-settled-forecast-gap--29-december-2026)
-retain actual movement and charges after controlled settlement, through
-fresh support and observer shutdown. An expired or contradictory
-settled prediction prevents postponing the next poll.
-[C431](../../tasks/engine-transport-pilot.md#c431-check-retained-pilot-timing-before-publication--29-december-2026)
-checks pilot timing through runtime teardown.
-
-[C440–C447](../../tasks/engine-transport-pilot.md#c447-bind-the-reserved-successor-to-the-original-guarded-handoff--29-december-2026) keep one worker
-through two simulated movements, carry both into the new Core rows and
-require the original guarded handoff for each reserved successor.
-Poll deferral requires uninterrupted support through replacement and at
-the proposed poll.
-
-[C448](../../tasks/engine-transport-pilot.md#c448-read-the-grouped-decision-in-the-windows-laboratory-client--29-december-2026) connects the
-Windows laboratory client to the grouped decision for two positions
-of one operator. Preserve the collection-only mode and C278 holds.
-
-[C449–C451](../../tasks/engine-transport-pilot.md#c449c451-restore-a-vote-only-on-fresh-measurement--29-december-2026)
-distinguish a missing mapping at the client and admit a measured
-operator again after full expiry. The original paid work remains.
-
-[C452](../../tasks/engine-transport-pilot.md#c452-preserve-the-configured-limits-after-a-correction--29-december-2026) binds the configured quorum and
-distance ceiling across a correction. The original movement stands.
-
-[C453](../../tasks/engine-transport-pilot.md#c453-keep-the-ordinary-poll-after-a-change-in-limits--29-december-2026)
-and [C454](../../tasks/engine-transport-pilot.md#c454-keep-the-ordinary-poll-when-the-path-changes--29-december-2026)
-keep ordinary spacing across limit or path changes.
-[C455](../../tasks/engine-transport-pilot.md#c455-settle-after-a-measured-return-at-the-default-quorum--29-december-2026) follows a measured return through
-guarded no-effect settlement at the default quorum.
-
-[C456](../../tasks/engine-transport-pilot.md#c456-pair-two-catalogue-passes-on-the-same-laboratory-endpoints--29-december-2026) statically pairs the two-pass client and
-peers. Windows execution requires the C278 controls.
-
-[C459](../../tasks/engine-transport-pilot.md#c459-keep-the-original-observer-across-an-explicit-fresh-request--29-december-2026)
-keeps one controlled power observer across an explicit fresh request after
-a post-correction gap. [C460](../../tasks/engine-transport-pilot.md#c460-limit-clock-transfer-and-retain-the-first-scored-measurement--29-december-2026)
-keeps both handoff reads in the original clock domain and checks all
-evidence that influenced the successor's scores.
-
-[C461](../../tasks/engine-transport-pilot.md#c461-keep-one-windows-power-observer-for-the-fresh-request--29-december-2026)
-cross-links the Windows observer for the fresh request.
-[C506](../../tasks/engine-transport-pilot.md#c506-check-chronology-before-a-missing-mapping--30-december-2026)
-checks the last joined processing time before a mapping refusal.
-[C508](../../tasks/engine-transport-pilot.md#c508-complete-the-ordinary-engine-roster--30-december-2026)
-completes ordinary GNU KE execution on those inputs. The optimized profile stays open.
-[C512](../../tasks/engine-transport-pilot.md#c512-distinguish-missing-mappings-after-an-earlier-fit--31-december-2026)
-retains earlier fits when a current request lacks every mapping.
-[C518](../../tasks/engine-transport-pilot.md#c518-age-of-the-observations-behind-operator-agreement--31-december-2026)
-reports the oldest supporting receipt’s age at the guarded close.
-[C521](../../tasks/engine-transport-pilot.md#c521-bind-the-original-mapping-before-reserving-the-worker--31-december-2026)
-moves the invocation’s original lease to the joined receiver before
-reservation. A newer revision cannot authorize an earlier job.
-[C524](../../tasks/engine-transport-pilot.md#c524-keep-the-original-protected-job-deadline-through-observer-registration--31-december-2026)
-checks the original handshake deadline after registration and any
-opening read, before managed worker submission.
-[C525](../../tasks/engine-transport-pilot.md#c525-preserve-the-source-request-plan-through-core-publication--31-december-2026)
-keeps a refused request plan out of Core history.
-[C526](../../tasks/engine-transport-pilot.md#c526-apply-the-selected-source-history-before-worker-dispatch--31-december-2026)
-checks each job’s start against that source’s last processing read.
-[C527](../../tasks/engine-transport-pilot.md#c527-bind-each-catalogue-sources-original-mapping-before-dispatch--31-december-2026)
-carries each catalogue position’s original mapping to the receiver before reservation.
-[C528](../../tasks/engine-transport-pilot.md#c528-original-mapping-for-each-member-of-a-protected-pair--31-december-2026)
-admits each paired terminal under its own original mapping in controlled acquisition.
-[C529](../../tasks/engine-transport-pilot.md#c529-check-capture-order-before-the-second-core-publication--31-december-2026)
-checks original capture order across the pair before the second Core write.
-[C530](../../tasks/engine-transport-pilot.md#c530-check-catalogue-capture-order-at-core-handoff--31-december-2026)
-checks adjacent catalogue jobs and the first member of a renewed pass before
-either a Core proposal or a checked absence.
-[C531](../../tasks/engine-transport-pilot.md#c531-catalogue-handoff-on-the-lint-repaired-inputs--31-december-2026)
-passed the repaired ordinary GNU host checkpoint.
-[C532](../../tasks/engine-transport-pilot.md#c532-check-the-job-clock-readings-before-core-handoff--31-december-2026)
-requires ordered job readings as well as packet order ahead of Core.
-[C533](../../tasks/engine-transport-pilot.md#c533-use-one-owner-for-the-windows-history-test-clock--31-december-2026)
-passed the Windows target build and lint checks for the series handoff
-and the ordinary GNU run.
-[C534](../../tasks/engine-transport-pilot.md#c534-recheck-joined-clock-refusal-and-registration-expiry--31-december-2026)
-checks the original deadline again after one-shot registration.
-[C535](../../tasks/engine-transport-pilot.md#c535-keep-the-observed-adjustment-through-core-admission--31-december-2026)
-refuses contradictory adjustment settings before the next Core row or checked
-absence. The corrected worker passed static MSVC checks. [C540](../../tasks/engine-transport-pilot.md#c540-reconcile-the-ordinary-engine-roster-on-the-integrated-core-handoff--31-december-2026)
-reconciled the ordinary GNU run on the C538 service inputs.
-Windows discovery and mapping remain open.
-[C537](../../tasks/engine-transport-pilot.md#c537-require-an-ordered-unmapped-catalogue-before-comparison-or-repeat--31-december-2026)
-requires an ordered unmapped pass before a repeat or a missing-mapping
-operator diagnosis. [C538](../../tasks/engine-transport-pilot.md#c538-check-the-last-job-before-the-windows-client-reports-receipt-order--31-december-2026)
-checks the final job before the Windows client reports ordered receipts.
-[C542](../../tasks/engine-transport-pilot.md#c542-check-joined-processing-order-before-a-second-collection--31-december-2026)
-stops a second collection when processing precedes the terminal commit,
-even when each receipt lacks a mapping.
-[C544](../../tasks/engine-transport-pilot.md#c544-carry-joined-read-order-through-the-next-core-write--31-december-2026)
-carries a joined processing reversal through the next measured write and
-checked gap. [C545](../../tasks/engine-transport-pilot.md#c545-reconcile-the-unentered-c544-engine-profiles--1-january-2027)
-matched 897 GNU cases by target and passed x64 MSVC static checks.
-[C551](../../tasks/engine-transport-pilot.md#c551-carry-the-original-exchange-deadline-into-core--1-january-2027)
-refuses publication at the original 60 s cutoff with a longer caller window.
-[C553](../../tasks/engine-transport-pilot.md#c553-require-the-original-exchange-boundary-in-ke-evidence--1-january-2027)
-requires that library case on both KE profiles.
-[C555](../../tasks/engine-transport-pilot.md#c555-admit-the-required-engine-exchange-boundary-across-targets--1-january-2027)
-matched all 898 ordinary GNU cases across ten targets and passed static
-x64 MSVC checks. [C556](../../tasks/engine-transport-pilot.md#c556-let-an-earlier-supporter-limit-the-principals-next-send--1-january-2027) and
-[C559](../../tasks/engine-transport-pilot.md#c559-bound-the-outgoing-vote-at-the-replacement-close--1-january-2027) check outgoing support at replacement and
-renewed inputs at the proposed send. [C557](../../tasks/engine-transport-pilot.md#c557-check-the-clock-before-reusing-path-delays--1-january-2027) checks clock continuity
-before Engine reuses delay samples from an earlier acquisition. The x64 MSVC
-static checks passed. Retain C489’s optimized stop.
-[C554](../../tasks/engine-transport-pilot.md#c554-check-both-guarded-processing-reads-before-timing-export--1-january-2027)
-refuses contradictory receipt reads before timing export in the portable
-writer. The MSVC build completed. Its result reader stopped on split names.
-Keep the joined verdict separate from the native capture order.
-Require native readback on the admitted client and matching peer.
-[C463–C465](../../tasks/engine-transport-pilot.md#c465-preflight-the-ordinary-user-observer--30-december-2026) demonstrated an ordinary user with an
-inert process and checked the isolated Engine controller separately.
-
-**Next · P2 S2.1/S2.2 with S1.2–S1.4, CHECK-6/7/8/9/11/14/19/21/24/25/27.**
-[C471–C472](../../tasks/engine-transport-pilot.md#c471-and-c472-stop-before-the-first-ordinary-user-case--30-december-2026) passed host admission.
-The first permit failed before discovery. [C473](../../tasks/engine-transport-pilot.md#c473-refuse-a-permit-after-observer-exit-in-a-local-replay--30-december-2026)
-refuses a retired controller in WSL. [C474](../../tasks/engine-transport-pilot.md#c474-keep-one-grant-when-monitoring-fails-on-the-next-request--30-december-2026)
-keeps the original grant through simulated monitoring loss.
-[C476](../../tasks/engine-transport-pilot.md#c476-keep-the-original-request-until-the-permit-is-used--30-december-2026)
-shows why a live caller alone cannot establish that the original request
-still exists. [C479](../../tasks/engine-transport-pilot.md#c479-reconcile-the-original-observers-effect-after-publication-loss--30-december-2026)
-joins the local requester and writer. A visible marker can produce an
-effect before the writer records success. Require both accounts to agree
-after retirement. [C483](../../tasks/engine-transport-pilot.md#c483-match-the-saved-grant-to-the-retired-requester--30-december-2026)
-checks the saved grant and the reader assigned to each query in WSL.
-[C484](../../tasks/engine-transport-pilot.md#c484-keep-the-original-command-replies-through-reconciliation--30-december-2026)
-checks saved replies against the writer’s bytes.
-[C485](../../tasks/engine-transport-pilot.md#c485-refuse-a-plausible-reply-when-its-original-command-fails--30-december-2026)
-refuses a failed local command despite matching output. Require each original
-guest exit and cleanup before Windows dispatch. [C488](../../tasks/engine-transport-pilot.md#c488-windows-permit-admission--30-december-2026)
-requires fresh capacity and reviewed cleanup.
-[C511](../../tasks/engine-transport-pilot.md#c511-match-both-decisions-to-the-original-monitoring-interval--31-december-2026)
-refuses late host decisions offline. Native timing review remains due.
-[C513](../../tasks/engine-transport-pilot.md#c513-keep-custody-across-a-lost-guest-reply--31-december-2026)
-keeps unconfirmed guest requests open after a local client exit.
-[C520](../../tasks/engine-transport-pilot.md#c520-check-original-helper-retirement-before-publication--31-december-2026)
-requires the original inspection and helper exits before a local grant.
-[C536](../../tasks/engine-transport-pilot.md#c536-retain-the-original-session-probe-before-inspection--31-december-2026)
-stopped at fixture import. [C539](../../tasks/engine-transport-pilot.md#c539-check-the-original-login-and-a-lost-second-inspection--31-december-2026)
-restored all four inputs. Its old-controller assertion used the wrong
-dispatch instant. [C541](../../tasks/engine-transport-pilot.md#c541-distinguish-the-first-inspection-reservation-from-dispatch--31-december-2026)
-separates reservation from dispatch in a source-only correction.
-[C543](../../tasks/engine-transport-pilot.md#c543-retain-both-transfer-records-after-a-lost-second-inspection--31-december-2026)
-checks the retained request and single grant marker at refusal in source.
-[C546](../../tasks/engine-transport-pilot.md#c546-observe-the-original-helper-before-the-first-windows-inspection--1-january-2027)
-observed the live helper before cleanup. Its check omitted the outstanding
-stop call. [C547](../../tasks/engine-transport-pilot.md#c547-check-disposal-against-the-correct-outstanding-calls--1-january-2027)
-distinguishes refusal before dispatch from an outstanding login in source.
-[C550](../../tasks/engine-transport-pilot.md#c550-observe-retirement-after-an-expired-reservation--1-january-2027)
-retired the cleanup clients in WSL while keeping the expired login pending.
-Losing the second reply blocked Count. With confirmed exits, the reader
-watched one marker for over 35 s and the controller reached Count.
-[C552](../../tasks/engine-transport-pilot.md#c552-observe-the-first-guest-request-before-dispatch--1-january-2027)
-requires custody from the initial login probe through original helper
-retirement, including on reply loss. Admit that witness before dispatch.
 On re-entry demonstrate one fresh permit
 over the read-only mapping and refusal on monitoring loss with an inert
 guest actor. Require reviewed role, lifetime and cleanup evidence.
-Keep the exact C464 inputs. Re-admit the revised controller, a new actor,
-at least 6,144 MiB available, 7 GiB spare commit and every C465 check.
+Keep the exact [C464](../../tasks/engine-transport-pilot.md#c464-bind-the-observer-to-one-enrolled-user-and-one-windows-case--29-december-2026) inputs. Re-admit the revised controller, a new actor,
+at least 6,144 MiB available, 7 GiB spare commit and every [C465](../../tasks/engine-transport-pilot.md#c465-preflight-the-ordinary-user-observer--30-december-2026) check.
 Require native discovery, one registration across the gap, the original
 cutoff, one close after ten jobs and refusal of a second registration.
-No actual suspend, clock change or automatic retry. Preserve C278 for
-the separate client and peer.
+No actual suspend, clock change or automatic retry. Preserve collection-only
+mode and [C278](../../tasks/engine-transport-pilot.md#c278-link-the-current-engine-facade-and-match-its-standalone-peer--22-december-2026) for the separate client and peer.
 
 Use [bounded experiments](../windows-time-architecture.md#experiments-and-product-decisions)
 for Windows questions that can change the design. Keep alternative estimator
@@ -1855,9 +1620,15 @@ Retain the actual provider/worker, source-policy, power, receipt and mapping
 owners from acquisition through the real Core commit. Never manufacture a
 mapping or grant. Rejection preserves earlier rows, age, debit and retirement.
 
+#### Independent work while P2 is held
+
 While these dependencies remain held, continue the first genuinely ready
 independent step in the [task map](../../tasks/README.md#current-work) and
 [dependency order](#resume-in-dependency-order--23-november-2026).
+Choose a concrete consumer or open acceptance obligation with verified
+prerequisites. If none is ready, report the specific missing input or owner
+decision. A hold alone creates no new simulation or tooling assignment.
+
 The private P3 status patch passed the selected native fixture checks and is
 integrated in [C293](../../tasks/windows11-integration.md#c293-re-admit-the-native-private-status-consumer--22-december-2026).
 [C294](../../tasks/windows11-integration.md#c294-observe-the-combined-scm-record-in-the-current-native-fixture--22-december-2026) passed the native fixed-reference SCM comparison.
@@ -1991,10 +1762,20 @@ comes due. Keep first failures visible. Run focused controls while editing,
 then the [required checks for the frozen scope](#qualification-coordination-and-evidence-reuse--30-november-2026).
 Do not postpone prerequisites or substitute a focused pass for phase acceptance.
 
-Report **what the real consumer can do now**, **what has been verified and
-on which candidate**, and **what still blocks release** separately. A change
-in one can matter while the other two stand still. An unchanged estimate
-means the score has not been revised. A phase exit needs all its gates.
+At each milestone update the existing handoff with three answers.
+
+1. **What newly works?** State the observable effect at the consumer. For
+   unchanged behavior, say what the check established or why it stopped.
+2. **Which requirement closed or remains open?** Give its ID, candidate,
+   environment, status and evidence link. Separate integration, qualification
+   and release blockers. A phase exit needs all its gates.
+3. **What V1 deliverable comes next?** Name the owner, next observable
+   outcome and remaining limits. For a hold, give the changed input that
+   would permit re-entry and select independent ready work.
+
+Before spending more effort on an optional case, runner or report, identify
+which answer could change. If none can, move on. Preserve every prerequisite,
+required check and first failure even when the product behavior stays the same.
 
 For a new estimate, use the [existing weights and V1 scope](#v1-progress-estimate--28-november-2026)
 and reassess each affected phase against the prior dated baseline. Give
@@ -3360,7 +3141,10 @@ named obligations, not every available tool on every file. Documentation-only
 work needs link/canonical consistency and applicable manifest checks, not a
 fabricated product test run.
 
-Every phase/slice closeout records:
+At each phase or slice exit, cover the fields below in the existing handoff
+and its linked evidence. Retain exact case results in their owning receipts.
+Use the [three answers](#planning-effort-and-reporting-progress) for the
+summary without copying the full record for every case.
 
 ```text
 Phase/slice and bounded claim:
