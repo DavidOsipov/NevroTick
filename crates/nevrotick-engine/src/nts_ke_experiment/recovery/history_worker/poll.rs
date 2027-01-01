@@ -689,11 +689,10 @@ pub(super) fn clock_until(
     let chart: FixtureAffineChart =
         FixtureAffineChart::new(clock.reference.frames(), bounds, 0.0, 0.0)
             .map_err(|_: time_core::FixtureChartError| -> Failure { Failure::Control })?;
-    Ok(Arc::new(HistoryClock::controlled(
-        clock.profile,
-        clock.generation,
-        chart,
-    )))
+    Ok(Arc::new(
+        HistoryClock::controlled(clock.profile, clock.calendar(), clock.generation, chart)
+            .map_err(|_| Failure::Control)?,
+    ))
 }
 
 /// Fix the transport inputs and model limits before the first job.

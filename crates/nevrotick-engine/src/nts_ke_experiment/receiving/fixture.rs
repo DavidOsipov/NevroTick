@@ -9,13 +9,13 @@ use std::time::{Duration, Instant};
 use ntp_wire::RawHeader;
 
 pub(in super::super) use super::history::mapping::ReceiptCalendar as FixtureLeap;
-use super::history::mapping::{CalendarRefusal, CalendarWarning, MappingBounds, covers_captures};
+use super::history::mapping::{CalendarRefusal, MappingBounds, covers_captures};
 
 use super::super::datagram::ProtectedHistory;
 use super::super::managed_preview::SeriesMeasurement;
 use super::{
-    ActivePower, FixtureLeapWarning, GuardedReceiving, JoinedRead, ManagedPowerObservation,
-    ManagedProtectedHistory, ManagedReceivingContext, ProtectedReceiptAdmission,
+    ActivePower, GuardedReceiving, JoinedRead, ManagedPowerObservation, ManagedProtectedHistory,
+    ManagedReceivingContext, ProtectedLeapAssessment, ProtectedReceiptAdmission,
     ReceivedOrdinaryReceipt, ReceivingDecision, ReceivingGuards, peer_timestamp_refusal,
     source_scale_refusal,
 };
@@ -30,17 +30,18 @@ fn fixture_calendar_admission(leap: &FixtureLeap, header: RawHeader) -> Protecte
         FixtureLeapAmbiguousDay, FixtureLeapClaimRefused, FixtureLeapCompatible,
         FixtureLeapCrossing, FixtureLeapGuard, FixtureLeapPeerTime,
     };
-    let warning: FixtureLeapWarning = match leap.check(header) {
-        Ok(CalendarWarning::Silent) => FixtureLeapWarning::Silent,
-        Ok(CalendarWarning::Corroborated) => FixtureLeapWarning::Corroborated,
-        Ok(CalendarWarning::Uncovered) => FixtureLeapWarning::Uncovered,
+    use time_core::leap::LeapRefusal;
+    let assessment: ProtectedLeapAssessment = match leap.check(header) {
+        Ok(value) => value,
         Err(CalendarRefusal::PeerTime) => return FixtureLeapPeerTime,
-        Err(CalendarRefusal::AmbiguousDay) => return FixtureLeapAmbiguousDay,
-        Err(CalendarRefusal::Claim) => return FixtureLeapClaimRefused,
-        Err(CalendarRefusal::Crossing) => return FixtureLeapCrossing,
-        Err(CalendarRefusal::Guard) => return FixtureLeapGuard,
+        Err(CalendarRefusal::Local(LeapRefusal::AmbiguousDay)) => return FixtureLeapAmbiguousDay,
+        Err(CalendarRefusal::Local(LeapRefusal::Conflict | LeapRefusal::InvalidIndicator)) => {
+            return FixtureLeapClaimRefused;
+        }
+        Err(CalendarRefusal::Local(LeapRefusal::Crossing)) => return FixtureLeapCrossing,
+        Err(CalendarRefusal::Local(LeapRefusal::Guard)) => return FixtureLeapGuard,
     };
-    FixtureLeapCompatible(warning, leap.events())
+    FixtureLeapCompatible(assessment.warning(), assessment.exchange())
 }
 
 /// The independent mapping and admission limits selected for a controlled exchange.

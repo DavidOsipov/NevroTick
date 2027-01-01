@@ -380,8 +380,8 @@
   "native_execution": false,
   "formal_execution": false,
   "binding": {
-    "source_file_count": 883,
-    "candidate_sha256": "4e920b647db69e42976835a69fbdbe512eb9cd1dc1b07bb0cdf55ed6ba0d1c38",
+    "source_file_count": 885,
+    "candidate_sha256": "cf228aba2eb2fb9ad7444223abde30f355f8d646a9edd17fe8f53c5175a5c851",
     "inputs_sha256": {
       "Cargo.toml": "790a97c61721f7166545138938ed8896aa9fb56e737844e09ea133d5e92ea7be",
       "Cargo.lock": "a0bde08d959d457632a16eba0e0d16f00aa3e5ccc57338160141a9861470e55d",
@@ -401,14 +401,14 @@
       "scripts/verify-service-analysis.py": "58bfc2f9535f653e4d87d71706435d5ba61bc84a961177a86ea6a48e52d41db4",
       "scripts/tests/test_verify_service_analysis.py": "abc980dbe88a4988d55dc2299e2f8c83bf100d8503d04da8861a659fd3f23ab7",
       "scripts/run-service-analysis.py": "87138079ed5a6a1674a3523fa155b746299b6578059da9fba9490b7ed399e3a3",
-      "scripts/portable-analysis.py": "9a0951f0b017329696673b00130172f6528b2b646213d0af037e67bbee099d52",
+      "scripts/portable-analysis.py": "7fa1c19f5925d5e60be0e1632c2d0766e1818da3017c82aaec921129bdea2f43",
       "scripts/tests/test_portable_analysis.py": "86b56a425ea8b0ac02c3c795f610d6c8089052a58ebdacbf447ce91e3db863f7",
       "scripts/analysis-runtime.py": "2909f39190b550ffe061c136c1871792dca6f22741112d8d35723340ec5497ea",
       "scripts/check-analysis.py": "b72057df4ffe0dc9567d9e787a39d60d21f84837be165b5669f98928f3b3aad9",
       "scripts/prepare-product.py": "e4d3b33d82ab5b8049065a0eb29e380e84c559002127d452aeb492fd5bb3b29f",
       "scripts/verify.py": "71e44b69424dfda500c9e7094e5de40fe67f5cbb3508420197194995536c7654",
       "scripts/slint_dependency_profile.py": "f6bb9b56de1e0632916d4033ec9518a4cb2c4aed315e2b5ac3522e0b4227f915",
-      "policy/verification-manifest.toml": "e76626764de249ac0bc17c20c0b63611481f0c4bcbb7480fb4be1fb139a1b1b0",
+      "policy/verification-manifest.toml": "3658bd0fef8699b2f1309db68bd53ea5dc743c9f491ffa8af2f342eb442ebde0",
       "policy/analysis-tools.json": "9e92ab1a9201d39eb3d28e281753c494df6110d2455382c31136e0c42473bc8f",
       "policy/tool-manifest.json": "1ce75a0786c9fd078580b6e617ac02c4b4d7cddd102d0cfcf635c990bacf27f6",
       "policy/ui-m0-dependencies.json": "67a93c2cccc28419208a268d5c7a5b040d2ee6517d5036f5c8baf442f039af04"

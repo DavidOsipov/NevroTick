@@ -1213,7 +1213,23 @@ impl<'owner, 'control, 'scope> ActiveReceiver<'owner, 'control, 'scope> {
         Self::record_first(first, association, &receiving, writer).map(drop)
     }
 
-    /// Ordinary jobs have one continuation. Only a sealed first checkpoint on
+    /// End the original association and hand the authenticated reply to its receiver.
+    /// # Errors
+    /// Retain the first commit or binding refusal. No continuation survives.
+    fn commit_terminal(
+        completion: ProtectedCompletion<'control>,
+        association: &mut AssociationOwner<'control>,
+        receiving: BoundProtectedReceiver<'_, '_, '_, '_>,
+    ) -> Result<ManagedSuccessorEffect, Failure> {
+        match receiving.accept(completion.commit(association)?)? {
+            InvocationCompletion::ManagedProtected(history) => {
+                Ok(ManagedSuccessorEffect::Ordinary(history))
+            }
+            _ => Err(Failure::Control),
+        }
+    }
+
+    /// The single job ends with its first reply. Only a sealed first checkpoint on
     /// selected history work can issue the consuming middle writer. After it is
     /// taken, the next operation must terminate. Each adapter binds its own pool.
     /// # Errors
@@ -1234,6 +1250,14 @@ impl<'owner, 'control, 'scope> ActiveReceiver<'owner, 'control, 'scope> {
             self.bind_association(association)?;
         let mut middle: Option<MiddleReceiptWriter<'scope>> =
             match producer.exchange_initial(association, control)? {
+                RetiredProtectedResponse::Ordinary(first)
+                    if control
+                        .datagram_work
+                        .as_deref()
+                        .is_some_and(super::datagram::ProtectedDatagramWork::is_single) =>
+                {
+                    return Self::commit_terminal(first, association, receiving);
+                }
                 RetiredProtectedResponse::Ordinary(first) => {
                     Self::record_first(first, association, &receiving, writer)?
                 }
@@ -1273,12 +1297,7 @@ impl<'owner, 'control, 'scope> ActiveReceiver<'owner, 'control, 'scope> {
                         checkpoint.commit(completion, association, &receiving, clock)?;
                         continue;
                     }
-                    match receiving.accept(completion.commit(association)?)? {
-                        InvocationCompletion::ManagedProtected(history) => {
-                            Ok(ManagedSuccessorEffect::Ordinary(history))
-                        }
-                        _ => Err(Failure::Control),
-                    }
+                    Self::commit_terminal(completion, association, receiving)
                 }
                 RetiredProtectedResponse::Control(retired) => association
                     .commit_retired_protected_control(retired)

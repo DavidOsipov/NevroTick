@@ -28,18 +28,18 @@ use super::super::{ProtectedReceiptAdmission, ReceivedOrdinaryReceipt};
 #[cfg(any(windows, all(test, target_os = "linux")))]
 use super::NativeCaptureExtent;
 use super::mapping::{
-    HistoryClock, HistoryDeclaration, HistoryMappingGuard, HistoryMappingLease,
-    HistoryMappingOwner, HistoryMappingRevision,
+    CalendarGap, HistoryClock, HistoryDeclaration, HistoryMappingGuard, HistoryMappingOwner,
+    HistoryMappingRevision,
 };
-use super::{
-    ActivePower, ManagedReceivingContext, Preparation, ReceivingGuards, prepare_inputs,
-    prepare_sample,
-};
+use super::{Preparation, ReceivingGuards, prepare_sample};
 
 /// The bounded committed epoch, retaining the exact original receipt without worker custody.
 struct CommittedSource {
     /// Original immutable clock chart, without live authority.
     clock: Arc<HistoryClock>,
+    /// Original packet and enclosing job edges survive delay expiry and path changes.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    capture: NativeCaptureExtent,
     /// The actual original receipt that supplied the terminal observation.
     original: Arc<ManagedProtectedHistory>,
     /// The committed numerical owner, including the original cutoff and admission instant.
@@ -56,9 +56,6 @@ struct PathDelays {
     ratio: FixtureDelayRatio,
     /// Compare allocation identity without keeping the issuer alive.
     issuer: Weak<HistoryMappingOwner>,
-    /// Last published donor job. Refused proposals never advance this edge.
-    #[cfg(any(windows, all(test, target_os = "linux")))]
-    capture: NativeCaptureExtent,
     /// Oldest first. Only the occupied prefix participates in a decision.
     rows: [Delay; 6],
     /// Warm up on exactly six accepted observations.
@@ -113,8 +110,6 @@ impl PathDelays {
                 Self {
                     ratio,
                     issuer: prepared.mapping.issuer(),
-                    #[cfg(any(windows, all(test, target_os = "linux")))]
-                    capture: prepared.capture,
                     rows: [incoming; 6],
                     used: 0,
                 }
@@ -135,19 +130,13 @@ impl PathDelays {
                 path.rows[5] = incoming;
             }
         }
-        // The proposal is still private. Keep its closing evidence with the rows
-        // until the same guarded publication installs them together.
-        #[cfg(any(windows, all(test, target_os = "linux")))]
-        if let Some(path) = &mut proposal {
-            path.capture = prepared.capture;
-        }
         Ok(proposal)
     }
 }
 
-/// One original contribution to a protected three-reply fit.
+/// One original contribution to a protected history epoch.
 ///
-/// The key identifies a receipt only within the enclosing series context.
+/// The key identifies a receipt only within the enclosing epoch.
 /// Both times are historical coordinates on that catalogue's monotonic chart.
 #[derive(Clone, Copy, Eq, PartialEq)]
 #[must_use = "inspect the receipt within its original series context"]
@@ -187,20 +176,21 @@ impl fmt::Debug for ProtectedSeriesInput {
     }
 }
 
-/// Original committed history of one laboratory series, without live authority.
+/// Original committed history of one laboratory job, without live authority.
+/// A single row establishes warmup only. The default three rows form a series.
 /// Replacing a slot cannot change these facts or grant a new lifetime.
 #[derive(Eq, PartialEq)]
-#[must_use = "keep the original series context with all three inputs"]
-pub struct ProtectedSeriesEvidence {
+#[must_use = "keep the original context with all committed inputs"]
+pub struct ProtectedSeriesEvidence<const N: usize = 3> {
     /// Logical source and the five generations supplied to Core.
     context: DeclaredObservationContext,
     /// The actual guarded Core admission on the same chart.
     admitted: MonotonicNs,
-    /// Original input order, including both warmup replies.
-    inputs: [ProtectedSeriesInput; 3],
+    /// Original input order, including any warmup replies.
+    inputs: [ProtectedSeriesInput; N],
 }
 
-impl ProtectedSeriesEvidence {
+impl<const N: usize> ProtectedSeriesEvidence<N> {
     /// Inspect the original chart declaration. Equal labels alone do not
     /// establish common ownership or physical clock continuity.
     #[must_use]
@@ -214,14 +204,14 @@ impl ProtectedSeriesEvidence {
         self.admitted
     }
 
-    /// Borrow the three original contributions in request order.
+    /// Borrow exactly the committed contributions in request order.
     #[must_use]
-    pub const fn inputs(&self) -> &[ProtectedSeriesInput; 3] {
+    pub const fn inputs(&self) -> &[ProtectedSeriesInput; N] {
         &self.inputs
     }
 }
 
-impl fmt::Debug for ProtectedSeriesEvidence {
+impl<const N: usize> fmt::Debug for ProtectedSeriesEvidence<N> {
     /// Keep the labels and original observations private.
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         out.write_str("ProtectedSeriesEvidence { .. }")
@@ -324,6 +314,20 @@ impl SourceHistory {
         Some((self.origin, &epoch.clock))
     }
 
+    /// Borrow the measured anchor's whole exchange under the original slot lock.
+    /// # Errors
+    /// Empty history cannot supply a calendar for a comparison.
+    pub(crate) fn exchange_calendar(
+        &self,
+    ) -> Result<&time_domain::LeapInterpretation, crate::ProtectedHistoryError> {
+        let (_, clock): (Instant, &Arc<HistoryClock>) =
+            self.reference_clock()
+                .ok_or(crate::ProtectedHistoryError::Core(
+                    FixtureConditionedError::Anchor,
+                ))?;
+        Ok(clock.exchange())
+    }
+
     /// Keep the measured anchor usable throughout a new projection.
     /// # Errors
     /// Refuse a missing anchor or unavailable original chart. Historical
@@ -350,21 +354,21 @@ impl SourceHistory {
             .map_err(|_: ProtectedReceiptAdmission| FixtureConditionedError::Chronology)
     }
 
-    /// Read only the committed series belonging to this terminal allocation.
-    /// A single row or a later commit with identical numbers cannot supply it.
+    /// Read only the exact committed population belonging to this terminal allocation.
+    /// A different width or a later commit with identical numbers cannot supply it.
     /// Publication checked every stamp against its original row before the swap.
     #[must_use]
-    pub(in crate::nts_ke_experiment) fn series_for(
+    pub(in crate::nts_ke_experiment) fn series_for<const N: usize>(
         &self,
         terminal: &Arc<ManagedProtectedHistory>,
-    ) -> Option<ProtectedSeriesEvidence> {
+    ) -> Option<ProtectedSeriesEvidence<N>> {
         let epoch: &CommittedSource = self.committed.as_ref()?;
         if !Arc::ptr_eq(&epoch.original, terminal) {
             return None;
         }
         let (admitted, stamps, _): (MonotonicNs, &[FixtureContributor], FixtureProjectionTerms) =
             epoch.core.committed_timing()?;
-        let originals: &[FixtureContributor; 3] = stamps.try_into().ok()?;
+        let originals: &[FixtureContributor; N] = stamps.try_into().ok()?;
         Some(ProtectedSeriesEvidence {
             context: epoch.core.history().context(),
             admitted,
@@ -427,7 +431,7 @@ impl SourceHistory {
 
     /// Check a pass-local absence against this locked position, both at
     /// preparation and at comparison. No old input can expire *during*
-    /// acquisition to make a missing timestamp count as fresh evidence.
+    /// acquisition to let an unmeasured position displace a live fit.
     /// # Errors
     /// A changed chart, incomplete timing or any live input blocks exclusion.
     /// The prior epoch remains intact on both success and refusal.
@@ -686,14 +690,14 @@ impl SourceAttempt<'_> {
     /// Snapshot this attempt's actual publication before transferring its
     /// mapping. Never fall back to history left in the slot by a previous job.
     #[must_use]
-    pub(in crate::nts_ke_experiment) fn published_series(
+    pub(in crate::nts_ke_experiment) fn published_series<const N: usize>(
         &self,
         terminal: &Arc<ManagedProtectedHistory>,
-    ) -> Option<ProtectedSeriesEvidence> {
+    ) -> Option<ProtectedSeriesEvidence<N>> {
         if self.binding.as_ref()?.as_ref().ok()?.missing.is_some() {
             return None;
         }
-        let evidence: ProtectedSeriesEvidence = self.owner.series_for(terminal)?;
+        let evidence: ProtectedSeriesEvidence<N> = self.owner.series_for(terminal)?;
         (evidence.context.association_generation() == self.invocation).then_some(evidence)
     }
 
@@ -727,7 +731,7 @@ impl SourceAttempt<'_> {
         .then_some(self.invocation)
     }
 
-    /// Snapshot only the local missing-stamp decision before transferring
+    /// Snapshot only the local absence decision before transferring
     /// the binding. A measured publication has no such decision.
     pub(in crate::nts_ke_experiment) fn unmeasured_admission(
         &self,
@@ -842,9 +846,6 @@ impl SourceAttempt<'_> {
             .opportunity
             .take()
             .ok_or(ProtectedReceiptAdmission::HistoryDuplicate)?;
-        let Some(terminal) = receipts.last() else {
-            return Err(ProtectedReceiptAdmission::ForeignReceipt);
-        };
         if !matches!(N, 1 | 3)
             || !receipts.iter().all(|receipt: &&ReceivedOrdinaryReceipt| {
                 self.belongs_to_original(&receipt.history)
@@ -853,7 +854,6 @@ impl SourceAttempt<'_> {
             return Err(ProtectedReceiptAdmission::ForeignReceipt);
         }
         self.observe(prepared.at)?;
-        self.check_replacement(&terminal.history, prepared.at)?;
         Ok(DeclaredObservationContext::new(
             self.owner.logical,
             self.expected.generation(),
@@ -864,40 +864,35 @@ impl SourceAttempt<'_> {
         ))
     }
 
-    /// Only the requested working pass may check an ordinary triplet
-    /// with a missing stamp. Keep the first decision and all packet facts.
-    /// This records the preparation only. The joined decision must reacquire
-    /// both that mapping and the same clock, even for a nonvoting position.
+    /// Check a missing timestamp only on request. For a conflicting warning
+    /// consume the existing preparation once. The comparison must reacquire
+    /// the same mapping and clock, even for a nonvoting position.
     pub(super) fn record_unmeasured<const N: usize>(
         &mut self,
         receipts: &[&ReceivedOrdinaryReceipt; N],
-        context: &ManagedReceivingContext,
-        power: &ActivePower<'_>,
+        prepare: impl FnOnce(&mut Self) -> Result<Preparation<N>, ProtectedReceiptAdmission>,
     ) {
         if self.pass == PassUse::Working && self.binding.is_none() {
-            self.binding = Some(self.check_unmeasured(receipts, context, power));
+            self.binding = Some(if self.opportunity.is_some() {
+                prepare(self)
+                    .and_then(|inputs: Preparation<N>| self.check_unmeasured(receipts, inputs))
+            } else {
+                Err(ProtectedReceiptAdmission::HistoryDuplicate)
+            });
         }
     }
 
     /// Bind the unmeasured triplet to the original catalogue. Check complete
-    /// neighbors through Core input construction without appending them.
+    /// inputs, including any contradictory row, through numerical construction.
+    /// Never stage a Core append, even for the compatible neighbors.
     /// # Errors
     /// Preserve the first refusal from the lease, guarded inputs, neighboring
     /// measurement, cutoff conversion or original slot.
     fn check_unmeasured<const N: usize>(
         &mut self,
         receipts: &[&ReceivedOrdinaryReceipt; N],
-        context: &ManagedReceivingContext,
-        power: &ActivePower<'_>,
+        prepared: Preparation<N>,
     ) -> Result<CatalogueBinding, ProtectedReceiptAdmission> {
-        let lease: &HistoryMappingLease = context
-            .history_mapping
-            .as_ref()
-            .ok_or(ProtectedReceiptAdmission::MappingUnavailable)?;
-        if self.opportunity.is_none() {
-            return Err(ProtectedReceiptAdmission::HistoryDuplicate);
-        }
-        let prepared: Preparation<N> = prepare_inputs(context, power, self, None, receipts, lease)?;
         let chart: DeclaredObservationContext = self.take_chart(receipts, &prepared)?;
         let mut missing: bool = false;
         for (index, receipt) in receipts.iter().enumerate() {
@@ -909,12 +904,15 @@ impl SourceAttempt<'_> {
                 refusal => return Err(refusal),
             }
         }
-        if !missing {
-            return Err(ProtectedReceiptAdmission::ForeignReceipt);
+        match (missing, prepared.first_conflict()) {
+            (true, Some(conflict)) => return Err(conflict),
+            (false, None) => return Err(ProtectedReceiptAdmission::ForeignReceipt),
+            (true, None) | (false, Some(_)) => {}
         }
         let through: Instant = prepared
-            .through
+            .validity
             .into_iter()
+            .map(|value: super::ReceiptValidity| value.through)
             .min()
             .ok_or(ProtectedReceiptAdmission::Deadline)?;
         let [first, middle, last] = prepared.originals.as_slice() else {
@@ -1007,11 +1005,36 @@ impl SourceAttempt<'_> {
         Ok(Some((&previous.original, delays)))
     }
 
-    /// Recheck live donors at preparation and close. Their original terminal
-    /// binds both policy periods and the next acquisition's opening edge.
+    /// Check the original acquisition under the receiving gates at preparation
+    /// and measured close. A path restart retires delay samples, not the clock.
+    /// # Errors
+    /// Preserve donor and replay refusals. On the same chart require the whole
+    /// next job, including a noncontributing opener, to follow the committed job.
+    pub(super) fn check_continuity<const N: usize>(
+        &self,
+        prepared: &Preparation<N>,
+        guards: &ReceivingGuards<'_>,
+        at: Instant,
+    ) -> Result<(), ProtectedReceiptAdmission> {
+        self.check_delay_path(prepared, guards, at)?;
+        let terminal: &ManagedProtectedHistory = prepared
+            .originals
+            .last()
+            .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
+        self.check_replacement(terminal, at)?;
+        #[cfg(any(windows, all(test, target_os = "linux")))]
+        if let Some(previous) = &self.owner.committed
+            && Arc::ptr_eq(&previous.clock, &prepared.declaration.clock)
+        {
+            super::check_handoff(previous.capture, prepared.capture)?;
+        }
+        Ok(())
+    }
+
+    /// Recheck live donors against both policy periods at preparation and close.
     /// # Errors
     /// Reject stale policy or any expired donor, even a proposed eviction.
-    pub(super) fn check_delay_path<const N: usize>(
+    fn check_delay_path<const N: usize>(
         &self,
         prepared: &Preparation<N>,
         guards: &ReceivingGuards<'_>,
@@ -1038,8 +1061,6 @@ impl SourceAttempt<'_> {
         {
             return Err(ProtectedReceiptAdmission::Deadline);
         }
-        #[cfg(any(windows, all(test, target_os = "linux")))]
-        super::check_handoff(delays.capture, prepared.capture)?;
         Ok(())
     }
 
@@ -1051,6 +1072,9 @@ impl SourceAttempt<'_> {
         receipts: &[&ReceivedOrdinaryReceipt; N],
         prepared: &Preparation<N>,
     ) -> Result<HistoryDraft<N>, ProtectedReceiptAdmission> {
+        if let Some(conflict) = prepared.first_conflict() {
+            return Err(conflict);
+        }
         let chart: DeclaredObservationContext = self.take_chart(receipts, prepared)?;
         let Some((terminal, earlier)) = receipts.split_last() else {
             return Err(ProtectedReceiptAdmission::ForeignReceipt);
@@ -1068,6 +1092,8 @@ impl SourceAttempt<'_> {
         Ok(HistoryDraft {
             delays: PathDelays::propose(prior, prepared, &inputs)?,
             clock: Arc::clone(&prepared.declaration.clock),
+            #[cfg(any(windows, all(test, target_os = "linux")))]
+            capture: prepared.capture,
             original: Arc::clone(&terminal.history),
             origin,
             core: FixtureConditionedSource::new(chart, 3).map_err(core_error)?,
@@ -1106,6 +1132,8 @@ impl SourceAttempt<'_> {
         observe_custody();
         self.owner.committed = Some(CommittedSource {
             clock: draft.clock,
+            #[cfg(any(windows, all(test, target_os = "linux")))]
+            capture: draft.capture,
             original: draft.original,
             core: draft.core,
             delays: draft.delays,
@@ -1123,6 +1151,9 @@ impl SourceAttempt<'_> {
 pub(super) struct HistoryDraft<const N: usize> {
     /// Preserve the original chart through the consuming commit.
     clock: Arc<HistoryClock>,
+    /// Only publication advances the clock boundary. Discard it with a refused draft.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    capture: NativeCaptureExtent,
     /// Original terminal receipt identifying this epoch's association.
     original: Arc<ManagedProtectedHistory>,
     /// Source chart origin, unchanged across invocations.
@@ -1166,10 +1197,14 @@ impl HistoryInput {
         index: usize,
     ) -> Result<Self, ProtectedReceiptAdmission> {
         let original: &ManagedProtectedHistory = &receipt.history;
-        let through: Instant = *prepared
-            .through
+        let validity: &super::ReceiptValidity = prepared
+            .validity
             .get(index)
             .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
+        if validity.leap == Err(CalendarGap::MissingTimestamp) {
+            return Err(ProtectedReceiptAdmission::HistoryCalendar);
+        }
+        let through: Instant = validity.through;
         if prepared.at < original.history().committed_at() || through < prepared.at {
             return Err(ProtectedReceiptAdmission::Deadline);
         }

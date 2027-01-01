@@ -23,7 +23,7 @@
     "crates/nevrotick-engine/src/roughtime/round/recovery/proof.rs",
     "crates/nevrotick-engine/src/roughtime/interval.rs"
   ],
-  "candidate_sha256": "4e920b647db69e42976835a69fbdbe512eb9cd1dc1b07bb0cdf55ed6ba0d1c38",
+  "candidate_sha256": "cf228aba2eb2fb9ad7444223abde30f355f8d646a9edd17fe8f53c5175a5c851",
   "test_inventory": {
     "src/lib.rs": [
       "roughtime::exchange::retry::tests::floor_refuses_early_active_and_reversed_observations",

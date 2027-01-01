@@ -33,7 +33,7 @@ COMPILER_OWNER = "resume-20261220-post-publication.gLCUXH1J"
 SNAPSHOT = "33fddf77f0b6d01a52ef6fac698ef25279f8e540678e96294c402f735cd15321"
 VENDOR = "4da33026dea6ec558d05fce5e32fccf24f695552c2ffecce0ca30ae79bfd8b55"
 ZSTD = "5e7c73ad12dd7bac38a3aed9d803bf2c8be332e5b660bd394c855b830b30a902"
-GNU = "0596998976e668b3f3cd807a3ab99d69c8eff35f68ef122f7f279c9407d8e99a"
+GNU = "f1a597e27abe4d531a4448ebeea3c6d4e72581b0b928894bfe0595347b6176ab"
 READERS = "fe9163f13144ababeed9a410a3909670df20be8f52654b743fc5cd4b5bad02cc"
 GROUPS = {
     "unit-test_engine_native": "test_engine_native",
@@ -315,8 +315,8 @@ def gnu_cases(text: str, listing: bool) -> dict[str, list[str]]:
 
 
 def require_roster(cases: dict[str, list[str]]) -> None:
-    """Compare discovery and execution independently to C559 plus the observer test."""
-    require(len(cases) == 10 and sum(map(len, cases.values())) == 899
+    """Match all original identities, including the single exchange and managed probe."""
+    require(len(cases) == 10 and sum(map(len, cases.values())) == 912
             and cases.get("tests/roughtime_verification.rs") == []
             and "adjustment_observation_tests::unconfirmed_send_has_its_own_diagnostic"
             in cases.get("src/bin/nevrotick-observe.rs", []) and Q.canonical(cases) == GNU,

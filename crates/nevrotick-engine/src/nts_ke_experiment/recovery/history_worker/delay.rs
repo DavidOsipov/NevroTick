@@ -349,7 +349,8 @@ impl Read<'_> {
                 foreign.history().run_context(),
                 first.history().run_context()
             ));
-            let cases: [&[&Arc<ManagedProtectedHistory>]; 4] = [
+            let cases: [&[&Arc<ManagedProtectedHistory>]; 5] = [
+                &[first],
                 &[&last],
                 &[&last, first],
                 &[&last, &last],
@@ -578,6 +579,7 @@ impl Path {
             Instant,
             Instant,
         ) = match requests {
+            ProtectedRequests::Single => return Err(Failure::Control),
             ProtectedRequests::History => {
                 assert!(!matches!(read, Read::Challenge(_)));
                 let receipts: Originals = originals(case, joined.original_joined(), &witness)?;
@@ -768,7 +770,7 @@ impl Path {
         let ManagedProtectedTerminal::Ordinary(last) = report.terminal() else {
             return Err(Failure::Control);
         };
-        super::MissingStamp::Receive.check_admissions([
+        super::GapCase::Receive.check_admissions([
             report.first().ok_or(Failure::Control)?,
             report.middle().ok_or(Failure::Control)?,
             last,
@@ -1172,7 +1174,7 @@ fn history_worker_requires_original_delay_path() -> Result<(), Failure> {
     static ADMISSION: ProcessAdmission = ProcessAdmission::new();
     let mut path: Path = Path::new(&SLOT, &ADMISSION)?;
     path.warm()?;
-    // Both jobs agree internally. Only the live donor connects their clock reads.
+    // Both jobs agree internally. The committed clock connects their reads.
     path.run(
         [&ORDINARY; 3],
         Read::Boundary(|job, _, _| job.adjustment.adjustment += 1_u64 << 32),
@@ -1223,7 +1225,22 @@ fn history_worker_retains_path_across_unfiltered_series() -> Result<(), Failure>
     let initial: Arc<HistoryMappingOwner> = Arc::clone(&path.issuer);
 
     path.issuer = Arc::new(declare(&path.position, &path.clock, 18, false)?);
+    // A new path can discard the delays, but the original clock still applies.
+    path.pair(
+        &ORDINARY,
+        Read::Boundary(|job, qpc, wall| {
+            job.brackets[0] = JobClockBracket::fixture(NonZeroU64::MIN, [qpc, qpc], wall - 1);
+        }),
+        None,
+        Err(ProtectedReceiptAdmission::NativeFiletimeReversed),
+    )?;
     path.run([&RAISED; 3], Read::Now, Ok((0, [0.3125; 3])))?;
+    // No delay donors exist. Only the earlier publication can refute this job.
+    path.run(
+        [&ORDINARY; 3],
+        Read::Boundary(|job, _, _| job.adjustment.adjustment += 1_u64 << 32),
+        Err(ProtectedReceiptAdmission::NativeAdjustmentChanged),
+    )?;
     path.run([&ORDINARY; 3], Read::Now, Ok((0, [0.25; 3])))?;
     path.issuer = initial;
     path.run([&RAISED; 3], Read::Now, Err(ForeignMapping))?;
@@ -1306,9 +1323,9 @@ fn history_worker_checks_delay_restriction_epochs() -> Result<(), Failure> {
 /// Require exact original timing. A live row cannot become a nonvoter.
 #[test]
 fn history_worker_preserves_singleton_at_missing_stamp() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
-    static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-    for (expired, (slot, claim)) in [false, true].into_iter().zip(SLOTS.iter().zip(&CLAIMS)) {
+    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static CLAIMS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    for (index, (slot, claim)) in SLOTS.iter().zip(&CLAIMS).enumerate() {
         let mut path: Path = Path::new(slot, claim)?;
         path.issuer = Arc::new(declare(&path.position, &path.clock, 17, false)?);
         path.pair(&ORDINARY, Read::Now, None, Ok(0.25))?;
@@ -1323,7 +1340,24 @@ fn history_worker_preserves_singleton_at_missing_stamp() -> Result<(), Failure> 
             .checked_add(AGE)
             .ok_or(Failure::Deadline)?;
         assert_at(Some(end), through);
-        if expired {
+        if index == 2 {
+            // The singleton closed at tick 24. The packets still start at
+            // tick 24, but the enclosing job opens one tick too soon.
+            assert_eq!(path.clock_edge.get(), 24);
+            path.clock_edge.set(23);
+            path.missing(
+                through
+                    .checked_add(Duration::from_nanos(1))
+                    .ok_or(Failure::Deadline)?,
+                Err(ProtectedReceiptAdmission::Deadline),
+            )?;
+            path.missing(
+                Instant::now()
+                    .checked_add(Duration::from_millis(200))
+                    .ok_or(Failure::Deadline)?,
+                Ok(()),
+            )?;
+        } else if index == 1 {
             path.missing(
                 through
                     .checked_add(Duration::from_nanos(1))

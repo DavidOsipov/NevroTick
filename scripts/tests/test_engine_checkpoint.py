@@ -505,7 +505,7 @@ class SelectionTests(unittest.TestCase):
     def test_equal_counts_alone_or_lost_empty_target_do_not_match(self):
         cases = {f"tests/{i}.rs": [] for i in range(7)}
         cases["tests/roughtime_verification.rs"] = []
-        cases["src/lib.rs"] = [f"case{i}" for i in range(898)]
+        cases["src/lib.rs"] = [f"case{i}" for i in range(911)]
         cases["src/bin/nevrotick-observe.rs"] = ["adjustment_observation_tests::unconfirmed_send_has_its_own_diagnostic"]
         with patch.object(worker, "GNU", worker.Q.canonical(cases)):
             worker.require_roster(cases)

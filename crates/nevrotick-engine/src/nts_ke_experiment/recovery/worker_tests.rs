@@ -28,6 +28,22 @@ mod receiving_cases;
 #[path = "worker_tests/persistent_source.rs"]
 mod persistent_source;
 
+/// Reserve disjoint modeled coordinates per collection on this test's caller
+/// thread. One collection uses at most 48 jobs of eight ticks each. Keep
+/// packet faults relative to their job, independent of Engine history.
+/// # Panics
+/// Refuse to recycle the fixture clock after exhausting its chart.
+#[cfg(any(windows, target_os = "linux"))]
+fn next_capture_window() -> u32 {
+    thread_local! {
+        static START: Cell<u32> = const { Cell::new(0) };
+    }
+    let start: u32 = START.get();
+    assert!(start <= u32::MAX - 512);
+    START.set(start + 512);
+    start
+}
+
 use super::{
     Arc, AtomicBool, Config, Control, Duration, ExchangeCase, ExchangeMode, Failed, Failure,
     Instant, Ordering, ProcessAdmission, ProviderScope, Receiver, ScriptProducer, StopDisposition,
@@ -3223,8 +3239,38 @@ fn submit_pair_loopback(
     remote: std::net::SocketAddr,
     hooks: Hooks,
 ) -> Result<crate::nts_ke_experiment::job::SubmittedJob, SubmitError> {
+    submit_selected_loopback(
+        (
+            reservation,
+            crate::nts_ke_experiment::job::ProtectedRequests::Successor,
+        ),
+        admission,
+        provider_witness,
+        cutoff,
+        remote,
+        hooks,
+    )
+}
+
+/// Bind the actual request limit to the same worker and provider as the pair.
+/// # Errors
+/// Preserve original submission failures.
+/// # Panics
+/// Require the original provider, cutoff and packet operation.
+#[cfg(any(windows, target_os = "linux"))]
+fn submit_selected_loopback(
+    (reservation, requests): (
+        SubmissionReservation,
+        crate::nts_ke_experiment::job::ProtectedRequests,
+    ),
+    admission: &'static ProcessAdmission,
+    provider_witness: Arc<OnceLock<Weak<()>>>,
+    cutoff: Instant,
+    remote: std::net::SocketAddr,
+    hooks: Hooks,
+) -> Result<crate::nts_ke_experiment::job::SubmittedJob, SubmitError> {
     reservation.submit_selected_fixture(
-        crate::nts_ke_experiment::job::ProtectedRequests::Successor,
+        requests,
         admission,
         component_provider,
         move |config, provider, control, writer| {
@@ -9972,7 +10018,7 @@ mod history_worker {
     mod phase;
     mod poll;
 
-    use absence::MissingStamp;
+    use absence::GapCase;
     pub(super) use absence::{missing_groups, missing_refusals};
 
     use forecast::{check_forecast_difference, check_frequency_points};
@@ -12929,7 +12975,7 @@ mod history_worker {
         Resume,
         Restrict,
         ReceiveExpired,
-        MiddleOutside,
+        FirstTransmitOnly,
         ReversedSpan,
         Withdraw,
         Expired,
@@ -13153,8 +13199,8 @@ mod history_worker {
         interval: std::ops::Range<Instant>,
         claim_start: u64,
     ) -> Result<HistoryMapping, Failure> {
-        let end: u64 = if trial == SeriesTrial::MiddleOutside {
-            0x3344_5566_7788_99aa
+        let end: u64 = if trial == SeriesTrial::FirstTransmitOnly {
+            FIRST_TRANSMIT
         } else {
             0x5566_7788_99aa_bbcc
         };
@@ -13177,7 +13223,6 @@ mod history_worker {
                 accept_limit,
             ),
             Arc::clone(clock),
-            false,
             receive_limit,
             [claim_start, end],
         )
@@ -13219,24 +13264,20 @@ mod history_worker {
         originals: [&Arc<ManagedProtectedHistory>; 3],
         reversed: bool,
     ) -> ManagedReceivingContext {
-        receiving.with_fixture_native_captures(
-            &originals.map(Arc::clone),
-            [
-                FixtureNativeCapture {
-                    qpc: 10,
-                    filetime: [100, 101, 102],
-                },
-                FixtureNativeCapture {
-                    qpc: if reversed { 9 } else { 11 },
-                    filetime: [102, 103, 104],
-                },
-                FixtureNativeCapture {
-                    qpc: 12,
-                    filetime: [104, 105, 106],
-                },
-            ],
-            None,
-        )
+        let start: u32 = super::next_capture_window();
+        let captures: [FixtureNativeCapture; 3] = [0, 1, 2].map(|index: u8| {
+            let wall: u64 = 100 + u64::from(start) + 2 * u64::from(index);
+            let tick: i64 = if reversed && index == 1 {
+                -1
+            } else {
+                i64::from(index)
+            };
+            FixtureNativeCapture {
+                qpc: 10 + i64::from(start) + tick,
+                filetime: [wall, wall + 1, wall + 2],
+            }
+        });
+        receiving.with_fixture_native_captures(&originals.map(Arc::clone), captures, None)
     }
 
     /// Drive joined observations and publication on the original receipt allocations.
@@ -13353,7 +13394,7 @@ mod history_worker {
             | SeriesTrial::Equal
             | SeriesTrial::Aligned
             | SeriesTrial::Dissent => ProtectedReceiptAdmission::HistoryCommitted,
-            SeriesTrial::MiddleOutside => ProtectedReceiptAdmission::HistoryCalendar,
+            SeriesTrial::FirstTransmitOnly => ProtectedReceiptAdmission::HistoryCalendar,
             SeriesTrial::BeforeCommit | SeriesTrial::ReversedSpan => {
                 ProtectedReceiptAdmission::Deadline
             }
@@ -14392,7 +14433,7 @@ mod history_worker {
             at: Instant,
             expired: &'static [usize],
             last_valid: Option<usize>,
-            missing: Option<MissingStamp>,
+            missing: Option<GapCase>,
             request: OpeningRequest,
         },
         WithdrawLast,
@@ -14404,8 +14445,8 @@ mod history_worker {
     }
 
     impl PassTrial {
-        /// A missing stamp affects only the selected original, before grouping.
-        const fn missing_stamp(self) -> Option<MissingStamp> {
+        /// Identify the scripted absence before grouping.
+        const fn gap_case(self) -> Option<GapCase> {
             match self {
                 Self::Opening { missing, .. } => missing,
                 _ => None,
@@ -14415,16 +14456,19 @@ mod history_worker {
         /// Identify opening trials with no gap, or a fresh gap and no
         /// independent refusal, from the selected inputs alone.
         fn gap_allows_comparison(self) -> bool {
-            match self.missing_stamp() {
+            match self.gap_case() {
                 None => true,
                 Some(
-                    MissingStamp::First
-                    | MissingStamp::Every
-                    | MissingStamp::Receive
-                    | MissingStamp::Transmit
-                    | MissingStamp::Both,
+                    GapCase::First
+                    | GapCase::LeapMiddle
+                    | GapCase::LeapLast
+                    | GapCase::LeapBoth
+                    | GapCase::Every
+                    | GapCase::Receive
+                    | GapCase::Transmit
+                    | GapCase::Both,
                 ) => !matches!(self, Self::Opening { expired, .. } if expired.contains(&0)),
-                Some(MissingStamp::Retained { expected, .. }) => expected.is_ok(),
+                Some(GapCase::Retained { expected, .. }) => expected.is_ok(),
                 Some(_) => false,
             }
         }
@@ -14458,6 +14502,10 @@ mod history_worker {
                 self,
                 Self::Unmapped
                     | Self::WithdrawLast
+                    | Self::Opening {
+                        missing: Some(GapCase::LeapAll),
+                        ..
+                    }
                     | Self::Ranked {
                         calculation: PassCalculation::OutsideCalendar,
                         ..
@@ -14699,7 +14747,7 @@ mod history_worker {
     fn pass_captures(
         receiving: ManagedReceivingContext,
         joined: &ReceivingOutcome,
-        submitted: usize,
+        (start, submitted): (u32, usize),
         edge: PassBoundary,
     ) -> ManagedReceivingContext {
         let original: &JoinedOutcome = joined.original_joined();
@@ -14732,8 +14780,8 @@ mod history_worker {
                 | PassBoundary::AdjustmentMode(_)
                 | PassBoundary::AdjustmentOnGap
         );
-        let counter: i64 = 10 + i64::from(offset) * if outer { 8 } else { 2 };
-        let wall: u64 = 100 + u64::from(offset) * if outer { 8 } else { 6 };
+        let counter: i64 = 10 + i64::from(start) + i64::from(offset) * if outer { 8 } else { 2 };
+        let wall: u64 = 100 + u64::from(start) + u64::from(offset) * if outer { 8 } else { 6 };
         let mut captures: [FixtureNativeCapture; 3] = [0, 1, 2].map(|reply: u8| {
             let start: u64 = wall + 2 * u64::from(reply);
             FixtureNativeCapture {
@@ -14748,10 +14796,21 @@ mod history_worker {
             (1, PassBoundary::ReversedMiddle) => captures[1].qpc = counter - 1,
             _ => {}
         }
+        // Use touching job brackets on the same clock as the wider job probes.
+        // Keep the deliberately reversed middle packet inside its own job.
+        let job: JobClockEvidence = if outer {
+            pass_brackets(counter, wall, submitted, edge)
+        } else {
+            let opening: i64 = captures[0].qpc.min(captures[1].qpc);
+            JobClockEvidence::fixture([
+                JobClockBracket::fixture(NonZeroU64::MIN, [opening; 2], captures[0].filetime[0]),
+                JobClockBracket::fixture(NonZeroU64::MIN, [counter + 2; 2], wall + 6),
+            ])
+        };
         let receiving: ManagedReceivingContext = receiving.with_fixture_native_captures(
             &[Arc::clone(first), Arc::clone(middle), Arc::clone(last)],
             captures,
-            outer.then(|| pass_brackets(counter, wall, submitted, edge)),
+            Some(job),
         );
         if submitted == 2 && matches!(edge, PassBoundary::AtCommit | PassBoundary::BeforeCommit) {
             let commit: Instant = last.history().committed_at();
@@ -14907,20 +14966,28 @@ mod history_worker {
                 _ => interval.clone(),
             };
             if trial == PassTrial::Unmapped
-                || (index == 0 && trial.missing_stamp() == Some(MissingStamp::NoLease))
+                || (index == 0 && trial.gap_case() == Some(GapCase::NoLease))
             {
                 leases.push(None);
                 continue;
             }
+            let dates: SeriesTrial = if trial
+                .gap_case()
+                .is_some_and(|gap: GapCase| gap.narrow_claim(index))
+            {
+                SeriesTrial::FirstTransmitOnly
+            } else {
+                SeriesTrial::Aligned
+            };
             let mapping: HistoryMapping = series_evidence(
-                SeriesTrial::Aligned,
+                dates,
                 position,
                 common,
                 validity,
                 pass_claim_start(index, trial),
             )?;
-            let mapping: HistoryMapping = match (index, trial.missing_stamp()) {
-                (0, Some(MissingStamp::Subnormal)) => {
+            let mapping: HistoryMapping = match (index, trial.gap_case()) {
+                (0, Some(GapCase::Subnormal)) => {
                     assert!(matches!(
                         mapping.redeclare(|declaration: &mut HistoryDeclaration| {
                             declaration.skew = f64::from_bits(1);
@@ -14930,7 +14997,7 @@ mod history_worker {
                     leases.push(None);
                     continue;
                 }
-                (0, Some(MissingStamp::Overflow)) => overflowing_prior(mapping)?,
+                (0, Some(GapCase::Overflow)) => overflowing_prior(mapping)?,
                 _ => mapping,
             };
             let intervene: F = before.clone();
@@ -14993,7 +15060,7 @@ mod history_worker {
         /// Select the stratum-two pulse on one measured supporter only.
         PrincipalPulse,
         /// Omit the selected stamp at the requested position alone.
-        Missing(MissingStamp),
+        Missing(GapCase),
     }
 
     impl PassReplies {
@@ -15014,7 +15081,7 @@ mod history_worker {
                 | Self::NegotiatedPort(_)
                 | Self::Reacquisition
                 | Self::ThirdPulse => {
-                    if let Some(gap) = trial.missing_stamp() {
+                    if let Some(gap) = trial.gap_case() {
                         gap.configure_position(index, transport);
                     }
                 }
@@ -15137,7 +15204,7 @@ mod history_worker {
                     transport.replies[2] = match index {
                         0 | 4
                             if replies == PassReplies::Reacquisition
-                                && (index != 0 || trial.missing_stamp().is_none()) =>
+                                && (index != 0 || trial.gap_case().is_none()) =>
                         {
                             Some(FORWARD_PULSE)
                         }
@@ -15350,20 +15417,18 @@ mod history_worker {
     impl<'a> PassProbe<'a> {
         /// Distinguish an expired measured opening from a vacant slot.
         fn retained_opening(&self) -> bool {
-            matches!(
-                self.trial.missing_stamp(),
-                Some(MissingStamp::Retained { .. })
-            )
+            matches!(self.trial.gap_case(), Some(GapCase::Retained { .. }))
         }
 
         /// Borrow exactly the fixtures that should have histories at projection.
         fn measured(&self) -> &[SourceConfigurationSnapshot] {
-            match self.trial.missing_stamp() {
+            match self.trial.gap_case() {
                 Some(
-                    MissingStamp::PreviousFit
-                    | MissingStamp::At(_)
-                    | MissingStamp::AcrossCatalogue(_)
-                    | MissingStamp::Retained { .. },
+                    GapCase::PreviousFit
+                    | GapCase::LeapLive
+                    | GapCase::At(_)
+                    | GapCase::AcrossCatalogue(_)
+                    | GapCase::Retained { .. },
                 )
                 | None => self.positions,
                 Some(_) => &self.positions[1..],
@@ -15524,7 +15589,7 @@ mod history_worker {
             if let Some(epochs) = original {
                 check_epoch_prefix(epochs, &pass_epochs(self.authority, self.measured())?, 0);
             }
-            if self.trial.missing_stamp().is_some() && decision != PassDecision::CollectionOnly {
+            if self.trial.gap_case().is_some() && decision != PassDecision::CollectionOnly {
                 let request: crate::nts_ke_experiment::managed_preview::CatalogueComparison =
                     decision.request(self.trial)?.ok_or(Failure::Control)?;
                 let at: Instant = self.projected.get().ok_or(Failure::Control)?;
@@ -15672,7 +15737,7 @@ mod history_worker {
         fn abandon_successor(&self, now: Instant) {
             use crate::nts_ke_experiment::SourceHistory;
             use std::sync::MutexGuard;
-            if self.trial.missing_stamp() == Some(MissingStamp::AbandonedSuccessor)
+            if self.trial.gap_case() == Some(GapCase::AbandonedSuccessor)
                 || self.decision == PassDecision::Superseded
             {
                 let first: &SourceConfigurationSnapshot = &self.positions[0];
@@ -16081,7 +16146,7 @@ mod history_worker {
                         | PassBoundary::AdjustmentOnGap
                 ) | (2, PassBoundary::BeforeCommit)
             ) {
-                return Some(PassReplies::Missing(MissingStamp::Receive));
+                return Some(PassReplies::Missing(GapCase::Receive));
             }
             let count: usize = self.positions.len();
             if submitted >= count
@@ -16134,12 +16199,9 @@ mod history_worker {
                 let replies: PassReplies = match missing {
                     Some(gap)
                         if index == gap.renewal_position()
-                            && (gap == MissingStamp::Every
+                            && (gap == GapCase::Every
                                 || (total >= count)
-                                    == matches!(
-                                        gap,
-                                        MissingStamp::PreviousFit | MissingStamp::At(_)
-                                    )) =>
+                                    == matches!(gap, GapCase::PreviousFit | GapCase::At(_))) =>
                     {
                         PassReplies::Missing(gap)
                     }
@@ -16362,6 +16424,7 @@ mod history_worker {
             let sent: Cell<usize> = Cell::new(0);
             let (ordinary, utc): (Case, Option<SystemTime>) = series_vector(SeriesTrial::Aligned)?;
             let passes: CataloguePasses = self.planned_passes(repeat);
+            let window: u32 = super::next_capture_window();
             let mut watch = |edge: CatalogueRead| -> Instant {
                 self.check_read(sent.get(), repeat, closed.get());
                 assert_eq!(
@@ -16382,7 +16445,7 @@ mod history_worker {
                     )
                 },
                 capture: &|context, outcome| {
-                    pass_captures(context, outcome, sent.get(), self.boundary)
+                    pass_captures(context, outcome, (window, sent.get()), self.boundary)
                 },
                 read: Some(&mut watch),
                 before_close: Some(before_close),
@@ -16763,8 +16826,8 @@ mod history_worker {
             trial,
             unmapped,
             trial
-                .missing_stamp()
-                .map(|gap: MissingStamp| -> (usize, MissingStamp) { (gap.position(), gap) }),
+                .gap_case()
+                .map(|gap: GapCase| -> (usize, GapCase) { (gap.position(), gap) }),
         )
     }
 
@@ -16778,7 +16841,7 @@ mod history_worker {
         positions: &[SourceConfigurationSnapshot],
         trial: PassTrial,
         unmapped: Option<usize>,
-        missing: Option<(usize, MissingStamp)>,
+        missing: Option<(usize, GapCase)>,
     ) -> Result<(), Failure> {
         for (index, member) in report.series().iter().enumerate() {
             assert!(member.configuration().same_configuration(&positions[index]));
@@ -16812,7 +16875,8 @@ mod history_worker {
                 return Err(Failure::Control);
             };
             if let Some((position, gap)) = missing
-                && (index == position || matches!(gap, MissingStamp::AcrossCatalogue(_)))
+                && (index == position
+                    || matches!(gap, GapCase::AcrossCatalogue(_) | GapCase::LeapAll))
             {
                 assert!(member.evidence().is_none());
                 assert!(first.same_ke_association(last) && !middle.same_exchange(last));
@@ -17627,7 +17691,7 @@ mod history_worker {
         type EstimateCase = (
             OpeningRequest,
             PassDecision,
-            Option<MissingStamp>,
+            Option<GapCase>,
             Option<ProtectedHistoryError>,
         );
         let cases: [EstimateCase; COUNT] = [
@@ -17638,7 +17702,7 @@ mod history_worker {
             (COMBINE, WithdrawMapping(0), None, Some(MappingWithdrawn)),
             (COMBINE, PassDecision::Expired, None, Some(Core(Expired))),
             (COMBINE, BeforeFloor, None, Some(Core(Chronology))),
-            (COMBINE, Compare(3), Some(MissingStamp::Receive), None),
+            (COMBINE, Compare(3), Some(GapCase::Receive), None),
             // Seven original positions, three expired. The first live reply
             // advertises 16 seconds of root dispersion alone.
             (
@@ -17715,7 +17779,7 @@ mod history_worker {
     fn check_opening_roles(
         pass: &crate::ManagedProtectedCatalogueReport,
         positions: &[SourceConfigurationSnapshot],
-        missing: Option<MissingStamp>,
+        missing: Option<GapCase>,
         witnessed: bool,
     ) -> Result<(), Failure> {
         use time_core::FixturePositionRole::{ComparedOnly, ExpiredAtProjection, OuterSupporter};
@@ -19746,8 +19810,8 @@ mod history_worker {
                 last_valid: None,
                 missing: match self {
                     Self::RetainedFit => None,
-                    Self::FirstInvalid => Some(MissingStamp::Warning),
-                    _ => Some(MissingStamp::Receive),
+                    Self::FirstInvalid => Some(GapCase::Warning),
+                    _ => Some(GapCase::Receive),
                 },
                 request,
             };
@@ -19757,11 +19821,9 @@ mod history_worker {
                 expired: if expired { &[0] } else { &[] },
                 last_valid: (!expired).then_some(0),
                 missing: match self {
-                    Self::AnotherGap | Self::LateGap | Self::WithdrawGap => {
-                        Some(MissingStamp::Transmit)
-                    }
-                    Self::RetainedFit => Some(MissingStamp::PreviousFit),
-                    Self::SecondInvalid => Some(MissingStamp::Precision),
+                    Self::AnotherGap | Self::LateGap | Self::WithdrawGap => Some(GapCase::Transmit),
+                    Self::RetainedFit => Some(GapCase::PreviousFit),
+                    Self::SecondInvalid => Some(GapCase::Precision),
                     _ => None,
                 },
                 request,
@@ -19966,7 +20028,7 @@ mod history_worker {
             );
         }
         let after: Vec<PassEpoch> = pass_epochs(probe.authority, &positions[1..])?;
-        let kept: bool = next.missing_stamp() == Some(MissingStamp::PreviousFit);
+        let kept: bool = next.gap_case() == Some(GapCase::PreviousFit);
         assert_eq!(prior.len(), if kept { 5 } else { 4 });
         check_epoch_prefix(
             &prior[usize::from(kept)..],
@@ -19976,7 +20038,7 @@ mod history_worker {
         if kept {
             let retained: Vec<PassEpoch> = pass_epochs(probe.authority, &positions[..1])?;
             check_same_epoch(&prior[0], &retained[0]);
-        } else if stopped || next.missing_stamp().is_some() {
+        } else if stopped || next.gap_case().is_some() {
             assert!(
                 probe
                     .authority
@@ -20155,7 +20217,7 @@ mod history_worker {
         }
 
         /// Bind the original input and expected nonvoter before acquisition.
-        const fn initial_gap(self) -> Option<MissingStamp> {
+        const fn initial_gap(self) -> Option<GapCase> {
             match self {
                 Self::MeasuredExpired
                 | Self::MeasuredLateClose
@@ -20163,9 +20225,9 @@ mod history_worker {
                 | Self::ExpiredReplacement
                 | Self::ExpiredScoredReplacement
                 | Self::ScoredExpired => None,
-                Self::FirstGap => Some(MissingStamp::First),
-                Self::RepeatedGap => Some(MissingStamp::Every),
-                _ => Some(MissingStamp::Receive),
+                Self::FirstGap => Some(GapCase::First),
+                Self::RepeatedGap => Some(GapCase::Every),
+                _ => Some(GapCase::Receive),
             }
         }
 
@@ -20279,17 +20341,16 @@ mod history_worker {
             probe.positions,
             PassTrial::Complete,
             None,
-            case.initial_gap()
-                .map(|gap: MissingStamp| -> (usize, MissingStamp) {
-                    // The retained chart loses only its terminal receive stamp,
-                    // including when the anchor itself is the missing position.
-                    let expected: MissingStamp = if probe.retained_opening() {
-                        MissingStamp::Receive
-                    } else {
-                        gap
-                    };
-                    (case.position(), expected)
-                }),
+            case.initial_gap().map(|gap: GapCase| -> (usize, GapCase) {
+                // The retained chart loses only its terminal receive stamp,
+                // including when the anchor itself is the missing position.
+                let expected: GapCase = if probe.retained_opening() {
+                    GapCase::Receive
+                } else {
+                    gap
+                };
+                (case.position(), expected)
+            }),
         )?;
         assert_eq!(pair.second().is_some(), jobs != 0);
         if let Some(next) = pair.second() {
@@ -20311,10 +20372,8 @@ mod history_worker {
                 match case {
                     SupportRenewal::MissingOverFit
                     | SupportRenewal::ExpiredReplacement
-                    | SupportRenewal::ExpiredScoredReplacement => {
-                        Some((2, MissingStamp::PreviousFit))
-                    }
-                    SupportRenewal::RepeatedGap => Some((2, MissingStamp::Every)),
+                    | SupportRenewal::ExpiredScoredReplacement => Some((2, GapCase::PreviousFit)),
+                    SupportRenewal::RepeatedGap => Some((2, GapCase::Every)),
                     _ => None,
                 },
             )?;
@@ -20655,7 +20714,7 @@ mod history_worker {
             )
             .then_some(2),
             missing: if case == SupportRenewal::MissingOverFit {
-                Some(MissingStamp::PreviousFit)
+                Some(GapCase::PreviousFit)
             } else {
                 case.initial_gap()
             },
@@ -20669,9 +20728,9 @@ mod history_worker {
                 case,
                 SupportRenewal::ExpiredReplacement | SupportRenewal::ExpiredScoredReplacement
             ) {
-                Some(MissingStamp::At(late))
+                Some(GapCase::At(late))
             } else {
-                original.missing_stamp()
+                original.gap_case()
             },
             request,
         };
@@ -21736,6 +21795,15 @@ mod history_worker {
             decision = *pair
                 .intermediate_decision(replaced)
                 .ok_or(Failure::Control)?;
+            assert_eq!(decision.comparison().calendar_revision(), 1);
+            assert_eq!(
+                decision.comparison().exchange_events(),
+                time_domain::LeapEventKnowledge::NoEvents
+            );
+            assert_eq!(
+                decision.comparison().exchange_offset(),
+                time_domain::LeapOffsetKnowledge::Known(10)
+            );
             members = pair
                 .intermediate_members(replaced)
                 .ok_or(Failure::Control)?
@@ -23093,7 +23161,7 @@ mod history_worker {
                     Some(Err(expected)),
                     "{edge:?}"
                 );
-                MissingStamp::Receive.check_admissions([first, middle, last]);
+                GapCase::Receive.check_admissions([first, middle, last]);
             } else {
                 for receipt in [first, middle, last] {
                     assert_eq!(receipt.admission(), expected, "job {index} on {edge:?}");
@@ -23478,8 +23546,8 @@ mod history_worker {
     pub(super) fn persistent_series() -> Result<(), Failure> {
         use crate::nts_ke_experiment::{SourceAttempt, SourceHistory};
         use SeriesTrial::{
-            BeforeCommit, Equal, Expired, Foreign, Healthy, MiddleOutside, MiddleReversed, Partial,
-            ReceiveExpired, Restrict, Resume, ReversedSpan, Stop, Unmapped, Withdraw,
+            BeforeCommit, Equal, Expired, FirstTransmitOnly, Foreign, Healthy, MiddleReversed,
+            Partial, ReceiveExpired, Restrict, Resume, ReversedSpan, Stop, Unmapped, Withdraw,
         };
         use std::sync::MutexGuard;
         const CASES: [SeriesTrial; 15] = [
@@ -23488,7 +23556,7 @@ mod history_worker {
             Partial,
             BeforeCommit,
             MiddleReversed,
-            MiddleOutside,
+            FirstTransmitOnly,
             ReversedSpan,
             Withdraw,
             Foreign,
@@ -23601,8 +23669,11 @@ fn history_worker_distinguishes_rounded_contact() -> Result<(), Box<dyn std::err
     use time_domain::{MonotonicDurationNs, MonotonicNs};
 
     const TICK: f64 = 1.0 / 8_589_934_592.0;
+    let chart: Arc<crate::nts_ke_experiment::receiving::HistoryClock> =
+        persistent_source::history_clock().map_err(|_| "calendar")?;
     let one: NonZeroU64 = NonZeroU64::MIN;
     let at: MonotonicNs = MonotonicNs::new(3_000_000_000);
+    let through: MonotonicNs = MonotonicNs::new(6_000_000_000);
     let horizon: MonotonicDurationNs = at.duration_since(MonotonicNs::new(2_000_000_000))?;
     let unit: FixtureProjectionTerms = FixtureProjectionTerms::new(TICK, 0.0, 0.0)?;
     let split: FixtureProjectionTerms = FixtureProjectionTerms::new(TICK / 2.0, TICK / 2.0, 0.0)?;
@@ -23634,14 +23705,7 @@ fn history_worker_distinguishes_rounded_contact() -> Result<(), Box<dyn std::err
                 let sample: MonotonicNs = MonotonicNs::new(index * 1_000_000_000);
                 let row: ExactObservationRow =
                     ExactObservationRow::new(chart, key, sample.nanoseconds(), false, phase, 1.0)?;
-                source.append(
-                    row,
-                    1.0,
-                    sample,
-                    MonotonicNs::new(6_000_000_000),
-                    sample,
-                    terms,
-                )?;
+                source.append(row, 1.0, sample, through, sample, terms)?;
             }
             sources.push(source);
         }
@@ -23665,7 +23729,11 @@ fn history_worker_distinguishes_rounded_contact() -> Result<(), Box<dyn std::err
             // age them exactly once, even at the one-tick contact boundary.
             let close: MonotonicNs = MonotonicNs::new(3_000_000_001);
             let (summary, age): (ProtectedHistoryComparison, Option<MonotonicDurationNs>) =
-                crate::ProtectedOperatorObservation::compare_at_close(&agreement, close)?;
+                crate::ProtectedOperatorObservation::compare_at_close(
+                    &agreement,
+                    chart.exchange(),
+                    close,
+                )?;
             assert_eq!(
                 age.map(MonotonicDurationNs::nanoseconds),
                 (grouped && expected == Witnessed).then_some(1)

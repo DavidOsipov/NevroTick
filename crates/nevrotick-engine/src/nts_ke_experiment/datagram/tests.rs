@@ -3263,6 +3263,27 @@ fn send_loopback_reply<T>(
     Ok(sending)
 }
 
+/// Check the original request and send exactly one selected sealed reply.
+/// # Errors
+/// Preserve endpoint, peer I/O or independent observation failure.
+#[cfg(any(windows, target_os = "linux"))]
+pub(in crate::nts_ke_experiment) fn serve_initial<T>(
+    peer: &std::net::UdpSocket,
+    first_reply: &[u8],
+    mut observe: impl FnMut() -> Result<T, Failure>,
+) -> Result<LoopbackPeerLeg<T>, Failure> {
+    let peer_endpoint: SocketAddr = peer.local_addr().map_err(|_| Failure::Endpoint)?;
+    let (client_endpoint, received): (SocketAddr, T) =
+        loopback_request(peer, WIRE, &C2S, &[0x11; 12], 7, &mut observe)?;
+    let sending: T = send_loopback_reply(peer, client_endpoint, first_reply, observe)?;
+    Ok(LoopbackPeerLeg {
+        client_endpoint,
+        peer_endpoint,
+        received,
+        sending,
+    })
+}
+
 /// Run the independent peer for exactly two requests under finite socket timeouts.
 /// Return the peer's observations for the two selected authenticated replies.
 /// # Errors
@@ -3300,10 +3321,8 @@ pub(in crate::nts_ke_experiment) fn serve_managed_loopback_with_replies<T>(
     sends_nak: bool,
     mut observe: impl FnMut() -> Result<T, Failure>,
 ) -> Result<[LoopbackPeerLeg<T>; 2], Failure> {
-    let peer_endpoint: SocketAddr = peer.local_addr().map_err(|_| Failure::Endpoint)?;
-    let (first, first_received): (SocketAddr, T) =
-        loopback_request(peer, WIRE, &C2S, &[0x11; 12], 7, &mut observe)?;
-    let first_sending: T = send_loopback_reply(peer, first, first_reply, &mut observe)?;
+    let first: LoopbackPeerLeg<T> = serve_initial(peer, first_reply, &mut observe)?;
+    let peer_endpoint: SocketAddr = first.peer_endpoint;
     let second_uid: &[u8] = PROTECTED_DENY.get(52..84).ok_or(Failure::Control)?;
     let replacement: [u8; 12] = [
         0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xab,
@@ -3322,12 +3341,7 @@ pub(in crate::nts_ke_experiment) fn serve_managed_loopback_with_replies<T>(
     }
     let second_sending: T = send_loopback_reply(peer, second, terminal, observe)?;
     Ok([
-        LoopbackPeerLeg {
-            client_endpoint: first,
-            peer_endpoint,
-            received: first_received,
-            sending: first_sending,
-        },
+        first,
         LoopbackPeerLeg {
             client_endpoint: second,
             peer_endpoint,

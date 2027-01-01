@@ -148,6 +148,12 @@ fn history_worker_keeps_declared_ratio_after_expiry() -> Result<(), Failure> {
         end.checked_add(Duration::from_nanos(1))
             .ok_or(Failure::Deadline)?,
     )?;
+    // Expired donors cannot supply delays. The same clock still has to agree.
+    path.run(
+        [&RAISED; 3],
+        Read::Boundary(|job, _, _| job.adjustment.adjustment += 1_u64 << 32),
+        Err(ProtectedReceiptAdmission::NativeAdjustmentChanged),
+    )?;
     for rule in [None, Some(1.0), Some(1.125_f64.next_up()), Some(2.0)] {
         reissue(&mut path, 17, rule)?;
         path.run([&RAISED; 3], Read::Now, Err(ForeignMapping))?;
@@ -189,7 +195,12 @@ fn history_worker_retains_delay_path_across_clock_change() -> Result<(), Failure
     path.run([&RAISED; 3], Read::Now, Ok((0, [0.3125; 3])))?;
     path.clock = history_clock()?;
     reissue(&mut path, 18, None)?;
-    path.run([&RAISED; 3], Read::Now, Ok((0, [0.3125; 3])))?;
+    // A distinct accepted chart has its own clock readings.
+    path.run(
+        [&RAISED; 3],
+        Read::Boundary(|job, _, _| job.adjustment.adjustment += 1_u64 << 32),
+        Ok((0, [0.3125; 3])),
+    )?;
     path.clock = history_clock()?;
     reissue(&mut path, 17, None)?;
     path.run([&ORDINARY; 3], Read::Now, Err(ForeignMapping))?;

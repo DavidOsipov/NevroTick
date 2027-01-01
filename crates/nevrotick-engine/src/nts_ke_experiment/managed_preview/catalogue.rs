@@ -20,7 +20,7 @@ use time_core::{
     FixtureSeriesDeclaration, FixtureSettledDifference, FixtureTerminalFeedback,
     FixtureTerminalReference, QuorumError,
 };
-use time_domain::{MonotonicDurationNs, MonotonicNs};
+use time_domain::{LeapInterpretation, MonotonicDurationNs, MonotonicNs};
 
 use super::{
     Failed, Failure, ManagedPowerObservation, ManagedProtectedReceipt,
@@ -953,7 +953,7 @@ impl ProtectedOperatorObservation {
     /// # Errors
     /// Preserve the original evidence or chronology refusal before settlement.
     fn at_close(
-        agreement: &FixtureConditionedAgreement<'_, '_>,
+        (agreement, calendar): (&FixtureConditionedAgreement<'_, '_>, &LeapInterpretation),
         (projected, projection): (Instant, MonotonicNs),
         (checked, closing): (Instant, MonotonicNs),
         input_cutoff: MonotonicNs,
@@ -964,7 +964,7 @@ impl ProtectedOperatorObservation {
         let (comparison, oldest_supporter_age): (
             ProtectedHistoryComparison,
             Option<MonotonicDurationNs>,
-        ) = Self::compare_at_close(agreement, closing)?;
+        ) = Self::compare_at_close(agreement, calendar, closing)?;
         Ok(Self {
             projected,
             checked,
@@ -991,11 +991,12 @@ impl ProtectedOperatorObservation {
     /// Refuse missing evidence or reversed time before closing the reference.
     pub(in crate::nts_ke_experiment) fn compare_at_close(
         agreement: &FixtureConditionedAgreement<'_, '_>,
+        calendar: &LeapInterpretation,
         closing: MonotonicNs,
     ) -> Result<(ProtectedHistoryComparison, Option<MonotonicDurationNs>), ProtectedHistoryError>
     {
         let comparison: ProtectedHistoryComparison =
-            ProtectedHistoryComparison::from_agreement(agreement);
+            ProtectedHistoryComparison::from_agreement(agreement, calendar);
         if ProtectedAgreementKind::from_comparison(&comparison) != ProtectedAgreementKind::Witnessed
         {
             return Ok((comparison, None));
@@ -2118,8 +2119,8 @@ impl ManagedProtectedCatalogueReport {
 
     /// Borrow every original series with its role at the grouped decision.
     /// Completed disagreement still lists representatives and siblings.
-    /// Each independent pass distinguishes a checked missing peer stamp from a
-    /// measured history whose original inputs expired before grouping.
+    /// A missing stamp or a definite leap contradiction can leave a
+    /// checked nonvoter. Expired measured history has a separate role.
     /// For collection alone or a refusal, inspect [`Self::operator_decision`].
     /// An outer supporter need not share a guaranteed common tick.
     #[must_use = "inspect the original series and their comparison roles"]
@@ -2604,9 +2605,10 @@ impl SourcePolicyAuthority {
 
     /// Collect the entire declared loopback catalogue. Compare the first
     /// still-current position per declared operator at one common instant.
-    /// A projected fit can expire before grouping. A verified missing timestamp
-    /// can exclude a position only if all its old contributors and delay donors
-    /// had already expired before the first send or it had no history.
+    /// A projected fit can expire before grouping. A missing timestamp or
+    /// a definite leap contradiction can exclude a position only if all
+    /// old contributors and delay donors expired before its first send or
+    /// it had no history. A mixed gap or ambiguous warning refuses the pass.
     /// The requested quorum stays fixed. All original revisions must remain
     /// current and every included input must survive the final check.
     /// No retry, operator-independence check, production mapping or clock effect follows.
@@ -2635,7 +2637,7 @@ impl SourcePolicyAuthority {
 
     /// Compare the first still-current position per declared operator and
     /// rank its witnesses at the same instant. Keep the same expiry and
-    /// missing-timestamp rules as the quorum comparison. All revisions and the
+    /// nonvoting rules as the quorum comparison. All revisions and the
     /// working inputs must survive the closing gates. No repeated vote,
     /// persistent score, production eligibility or clock correction follows.
     /// # Errors
@@ -2663,7 +2665,7 @@ impl SourcePolicyAuthority {
 
     /// Acquire one declared laboratory catalogue, score and combine compatible
     /// representatives under the original observer, policy and mapping revisions.
-    /// Apply the quorum comparison's expiry and missing-timestamp rules.
+    /// Apply the quorum comparison's expiry and nonvoting rules.
     /// Check aged root distance before voting and at closing for every
     /// projected position, including nonvoters and dissenters. Retain every
     /// original position and check all revisions.
@@ -2700,7 +2702,7 @@ impl SourcePolicyAuthority {
 
     /// Acquire one declared laboratory catalogue and bound the offsets
     /// supported under a fault assumption fixed before the first submission.
-    /// Apply the quorum comparison's expiry and missing-timestamp rules.
+    /// Apply the quorum comparison's expiry and nonvoting rules.
     /// Check every original revision and enforce the distance limit on every
     /// projected source at both projection and closing.
     /// Disagreement can still yield support. Shared failures can affect more
@@ -2734,7 +2736,7 @@ impl SourcePolicyAuthority {
     /// once in order. After each replacement evaluate all original positions
     /// under the same fault assumption, distance limit and exclusive cutoff.
     /// A fit expired at projection contributes no vote. At opening or on
-    /// replacement, a verified missing timestamp needs an empty slot or
+    /// replacement, a checked absence needs an empty slot or
     /// complete expiry before acquisition. This unscored pass does not
     /// carry reference scores. A returning group needs new evidence.
     /// Retain untouched positions' original ages, identities and mappings.
@@ -2768,7 +2770,7 @@ impl SourcePolicyAuthority {
 
     /// Track the chosen reference across one ordered laboratory refresh.
     /// Each position supplies three authenticated receipts, then one measured
-    /// replacement series in the same order. A checked missing timestamp
+    /// replacement series in the same order. A checked absence
     /// can open an empty or fully expired position without voting. Its
     /// evidence must remain current until replacement. A retained measured
     /// fit leaves the vote only after its original cutoff at projection.
@@ -3250,7 +3252,7 @@ impl SourcePolicyAuthority {
                     .map_err(ProtectedHistoryError::Core)?;
                 let mut report: ProtectedOperatorObservation =
                     ProtectedOperatorObservation::at_close(
-                        agreement,
+                        (agreement, clock.exchange()),
                         (projected, projection),
                         (checked, closing),
                         input_cutoff,

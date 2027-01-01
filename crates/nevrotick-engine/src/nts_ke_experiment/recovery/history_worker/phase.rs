@@ -2074,12 +2074,16 @@ fn reacquire(
         [const { ProcessAdmission::new() }; TRIALS.len()];
     static RENEW: WorkerSlot = WorkerSlot::new();
     static CLAIM: ProcessAdmission = ProcessAdmission::new();
-    let copy: Arc<HistoryClock> = Arc::new(HistoryClock::controlled(
-        next.profile,
-        next.generation,
-        FixtureAffineChart::new(next_frames(43, 47)?, next.reference.domain(), 0.0, 0.0)
-            .map_err(|_| Failure::Control)?,
-    ));
+    let copy: Arc<HistoryClock> = Arc::new(
+        HistoryClock::controlled(
+            next.profile,
+            next.calendar(),
+            next.generation,
+            FixtureAffineChart::new(next_frames(43, 47)?, next.reference.domain(), 0.0, 0.0)
+                .map_err(|_| Failure::Control)?,
+        )
+        .map_err(|_| Failure::Control)?,
+    );
     reject_detached(old)?;
     let mut published: usize = 0;
     for ((trial, slot), claim) in TRIALS.into_iter().zip(&SLOTS).zip(&CLAIMS) {
@@ -2554,7 +2558,7 @@ fn blocked_chart(
     withdraw: Option<usize>,
     owners: (&'static WorkerSlot, &'static ProcessAdmission),
 ) -> Result<(), Failure> {
-    use super::{MissingStamp, OpeningRequest, assert_quorum, check_pass_jobs};
+    use super::{GapCase, OpeningRequest, assert_quorum, check_pass_jobs};
 
     let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
         operator_catalogue([44, 22, 33])?;
@@ -2568,7 +2572,7 @@ fn blocked_chart(
         at,
         expired: &[],
         last_valid: None,
-        missing: Some(MissingStamp::Receive),
+        missing: Some(GapCase::Receive),
         request: OpeningRequest::Ranked(PassCalculation::Pulses),
     };
     let leases: Vec<Option<HistoryMappingLease>> =

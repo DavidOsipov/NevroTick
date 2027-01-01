@@ -32,6 +32,9 @@
 //! ```
 #![forbid(unsafe_code)]
 
+/// Guard complete exchange intervals and assess independent leap warnings.
+pub mod leap;
+
 /// Sole checked owner for synthetic point, batch, geometry and result contracts.
 mod regression;
 

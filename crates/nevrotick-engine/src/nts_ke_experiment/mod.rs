@@ -244,6 +244,34 @@ impl PartialEq for ExchangeMode {
 
 impl Eq for ExchangeMode {}
 
+/// Parse a numeric laboratory address without normalizing away a scope.
+/// # Errors
+/// Refuse non-Unicode, oversized, scoped, non-loopback and port-zero inputs.
+fn probe_peer(value: OsString) -> Result<SocketAddr, Failure> {
+    if value.len() > 128 {
+        return Err(Failure::Arguments);
+    }
+    let text: String = value.into_string().map_err(|_| Failure::Arguments)?;
+    if text.contains('%') {
+        return Err(Failure::Arguments);
+    }
+    let peer: SocketAddr = text.parse().map_err(|_| Failure::Arguments)?;
+    crate::lab_peer_is_valid(peer)
+        .then_some(peer)
+        .ok_or(Failure::Arguments)
+}
+
+/// Admit the KE endpoint and its separate bounded verification name.
+/// # Errors
+/// Reject either invalid argument before touching the process policy.
+fn probe_target(peer: OsString, identity: OsString) -> Result<crate::KePreviewTarget, Failure> {
+    if identity.len() > 253 {
+        return Err(Failure::Arguments);
+    }
+    let name: String = identity.into_string().map_err(|_| Failure::Arguments)?;
+    crate::KePreviewTarget::new(probe_peer(peer)?, &name).map_err(|_| Failure::Arguments)
+}
+
 impl Config {
     /// Admit two required arguments and at most one exact operation flag.
     /// # Errors
@@ -272,17 +300,7 @@ impl Config {
     /// Refuses invalid Unicode, lengths, address/name syntax, port zero, non-loopback peers
     /// and every scoped IPv6 spelling before effects.
     fn new(peer: OsString, identity: OsString) -> Result<Self, Failure> {
-        if peer.len() > 128 || identity.len() > 253 {
-            return Err(Failure::Arguments);
-        }
-        let peer: String = peer.into_string().map_err(|_| Failure::Arguments)?;
-        if peer.contains('%') {
-            return Err(Failure::Arguments);
-        }
-        let peer: SocketAddr = peer.parse().map_err(|_| Failure::Arguments)?;
-        let identity: String = identity.into_string().map_err(|_| Failure::Arguments)?;
-        let target: crate::KePreviewTarget =
-            crate::KePreviewTarget::new(peer, &identity).map_err(|_| Failure::Arguments)?;
+        let target: crate::KePreviewTarget = probe_target(peer, identity)?;
         Ok(Self {
             peer: target.peer(),
             identity: target.identity().to_owned(),
@@ -1697,7 +1715,7 @@ fn run_managed_observed<Close: FnOnce() -> Result<(), NonZeroU32>>(
         Option<Instant>,
     ),
     (history, requested): (&mut SourceAttempt<'_>, job::ProtectedRequests),
-    slot: &'static job::WorkerSlot,
+    worker: impl std::borrow::Borrow<job::ManagedWorker>,
     subscribe: impl FnOnce(Arc<power_target::PowerTarget>) -> Result<Close, ()>,
     submit: impl FnOnce(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
     #[cfg(test)] captures: impl FnOnce(
@@ -1706,7 +1724,6 @@ fn run_managed_observed<Close: FnOnce() -> Result<(), NonZeroU32>>(
     ) -> receiving::ManagedReceivingContext,
     #[cfg(windows)] mut read_clock: Option<&mut ManagedClockReader<'_>>,
 ) -> Result<ObservedInvocation, ObserverStartError> {
-    let worker: job::ManagedWorker = job::ManagedWorker::new(slot);
     let target: Arc<power_target::PowerTarget> = Arc::new(power_target::PowerTarget::new());
     let ManagedObservedJob {
         reservation,
@@ -1716,7 +1733,7 @@ fn run_managed_observed<Close: FnOnce() -> Result<(), NonZeroU32>>(
     } = prepare_managed_observed(
         config,
         owner_cutoff,
-        &worker,
+        worker.borrow(),
         &target,
         None,
         mapping,
@@ -1728,7 +1745,8 @@ fn run_managed_observed<Close: FnOnce() -> Result<(), NonZeroU32>>(
         reservation,
         |reservation: job::SubmissionReservation| {
             let submitted: Result<job::SubmittedJob, job::SubmitError> = submit(reservation);
-            // This facade owns one job. The slot retains provider custody until actual join.
+            // Release an owned one-job handle. A serial caller keeps its original owner.
+            // The slot retains provider custody until actual join in either case.
             drop(worker);
             submitted
         },
@@ -1965,11 +1983,20 @@ fn prepare_synchronous(
     config: Config,
     owner_cutoff: Option<Instant>,
 ) -> Result<job::PreparedInvocation, RunFailed> {
+    check_synchronous_caller()?;
+    job::PreparedInvocation::prepare_with_cutoff(config, owner_cutoff)
+        .map_err(RunFailed::Preparation)
+}
+
+/// Refuse the synchronous entry before spending permanent process state.
+/// # Errors
+/// Preserve an entered runtime as its own caller error.
+#[cfg(any(windows, test))]
+fn check_synchronous_caller() -> Result<(), RunFailed> {
     if tokio::runtime::Handle::try_current().is_ok() {
         return Err(RunFailed::CallerContext);
     }
-    job::PreparedInvocation::prepare_with_cutoff(config, owner_cutoff)
-        .map_err(RunFailed::Preparation)
+    Ok(())
 }
 
 /// Submit and consume only after the existing worker confirms actual join.
@@ -2171,11 +2198,103 @@ fn report_failure(failure: &Failed, code: std::process::ExitCode) -> std::proces
 #[cfg(any(windows, test))]
 mod output {
     use std::io::{self, Cursor, Write};
+    use std::process::ExitCode;
 
-    use super::{Failed, RunFailed, datagram, failure_labels, io_label, job};
+    use super::{Failed, Failure, RunFailed, datagram, failure_labels, io_label, job};
+    use crate::{
+        ManagedPowerObservation, ManagedProtectedReceipt, ManagedProtectedReport,
+        ManagedProtectedTerminal, ProtectedLeapWarning, ProtectedReceiptAdmission,
+        SourceProtectedProbeFailure,
+    };
 
     /// Maximum encoded bytes per complete record, including its terminal LF.
     const RECORD_BYTES: usize = 384;
+
+    /// Report the original receiver's decision without native values or names.
+    /// No admission label supplies current freshness, agreement or correction authority.
+    const fn admission_label(admission: ProtectedReceiptAdmission) -> &'static str {
+        use ProtectedReceiptAdmission as A;
+        match admission {
+            A::NotEvaluated => "not-evaluated",
+            A::ControlUnavailable => "control-unavailable",
+            A::PowerInvalidated => "power-invalidated",
+            A::PowerUnavailable => "power-unavailable",
+            A::ForeignReceipt => "foreign-receipt",
+            A::Deadline => "deadline",
+            A::SourcePolicy(_) => "source-policy",
+            #[cfg(windows)]
+            A::ClockObservations(_) => "clock-observations",
+            #[cfg(windows)]
+            A::NativeCaptures(_) => "native-captures",
+            #[cfg(any(windows, all(test, target_os = "linux")))]
+            A::NativeJobCaptures(_) => "native-job-captures",
+            #[cfg(any(windows, all(test, target_os = "linux")))]
+            A::NativeAdjustmentChanged => "adjustment-changed",
+            A::NativeFiletimeReversed => "filetime-reversed",
+            A::SourceScaleUnknown => "source-scale-unknown",
+            A::SourceScaleSmeared => "source-scale-smeared",
+            A::PeerTimestampUnavailable => "peer-timestamp-unavailable",
+            A::MappingUnavailable => "mapping-unavailable",
+            A::MappingWithdrawn => "mapping-withdrawn",
+            A::ForeignMapping => "foreign-mapping",
+            A::MappingValidity => "mapping-validity",
+            A::MappingUncertainty => "mapping-uncertainty",
+            A::ReceiptAge => "receipt-age",
+            A::HistoryCalendar => "history-calendar",
+            A::HistoryLeapConflict { .. } => "leap-conflict",
+            A::HistoryNumerics => "history-numerics",
+            A::ExcessPeerDelay => "excess-peer-delay",
+            A::HistoryDuplicate => "history-duplicate",
+            A::HistoryPresent => "history-present",
+            A::HistoryCommitted => "history-committed",
+            #[cfg(test)]
+            A::FixtureHandoff
+            | A::FixtureLeapCompatible(..)
+            | A::FixtureLeapPeerTime
+            | A::FixtureLeapAmbiguousDay
+            | A::FixtureLeapClaimRefused
+            | A::FixtureLeapCrossing
+            | A::FixtureLeapGuard => "fixture",
+        }
+    }
+
+    /// Encode the original LI and each independent historical conclusion. No
+    /// assessment is distinct from an assessment with incomplete coverage.
+    /// # Errors
+    /// Fail before sink output if the bounded local record is full.
+    fn write_leap(
+        receipt: &ManagedProtectedReceipt,
+        record: &mut Cursor<&mut [u8]>,
+    ) -> io::Result<()> {
+        use time_domain::{LeapAtDayEnd, LeapEventKnowledge};
+        let (warning, day_end, exchange): (&str, &str, &str) = match receipt.leap_assessment() {
+            None => ("absent", "absent", "absent"),
+            Some(assessment) => (
+                match assessment.warning() {
+                    ProtectedLeapWarning::Silent => "silent",
+                    ProtectedLeapWarning::Corroborated => "corroborated",
+                    ProtectedLeapWarning::Uncovered => "uncovered",
+                },
+                match assessment.day_end() {
+                    LeapAtDayEnd::Positive => "positive",
+                    LeapAtDayEnd::Negative => "negative",
+                    LeapAtDayEnd::NoEvent => "no-event",
+                    LeapAtDayEnd::AmbiguousDay => "ambiguous-day",
+                    LeapAtDayEnd::Unknown => "unknown",
+                },
+                match assessment.exchange() {
+                    LeapEventKnowledge::NoEvents => "no-events",
+                    LeapEventKnowledge::KnownEvents => "known-events",
+                    LeapEventKnowledge::Unknown => "unknown",
+                },
+            ),
+        };
+        write!(
+            record,
+            " li={} warning={warning} day_end={day_end} exchange={exchange}",
+            receipt.leap_indicator()
+        )
+    }
 
     /// Stack-only record minted from the actual joined projection or typed failure.
     struct Record {
@@ -2186,6 +2305,60 @@ mod output {
     }
 
     impl Record {
+        /// Encode only this joined one-request operation, including its actual debits.
+        /// # Errors
+        /// Refuse a crossed selection, inconsistent Core receipt or oversized row before output.
+        fn managed(report: &ManagedProtectedReport) -> io::Result<Self> {
+            let (outcome, cause, authenticated, committed): (&str, &str, &str, bool) = match report
+                .terminal()
+            {
+                ManagedProtectedTerminal::Ordinary(receipt) => (
+                    "ordinary",
+                    admission_label(receipt.admission()),
+                    "1",
+                    receipt.admission() == ProtectedReceiptAdmission::HistoryCommitted,
+                ),
+                ManagedProtectedTerminal::Restriction(control) => (
+                    "restriction",
+                    control.code(),
+                    if control.authenticated() { "1" } else { "0" },
+                    false,
+                ),
+                ManagedProtectedTerminal::Refused(_) => ("refused", "operation", "unknown", false),
+            };
+            if report.plan() != crate::ManagedProtectedPlan::OneAuthenticatedExchange
+                || report.evidence().is_some() != committed
+                || matches!(report.terminal(), ManagedProtectedTerminal::Ordinary(receipt)
+                    if receipt.leap_assessment().is_some() != committed)
+            {
+                return Err(io::Error::from(io::ErrorKind::InvalidData));
+            }
+            let mut bytes: [u8; RECORD_BYTES] = [0; RECORD_BYTES];
+            let used: usize = {
+                let mut record: Cursor<&mut [u8]> = Cursor::new(bytes.as_mut_slice());
+                write!(
+                    record,
+                    "scope=engine-ke-managed-utc eligible=0 fresh_sync=0 outcome={outcome} cause={cause} authenticated={authenticated} history_rows={} attempted_sends={} fully_submitted_sends={}",
+                    u8::from(committed),
+                    report.attempted_sends(),
+                    report.fully_submitted_sends()
+                )?;
+                if let ManagedProtectedTerminal::Ordinary(receipt) = report.terminal() {
+                    write_leap(receipt, &mut record)?;
+                }
+                let power: &str = match report.power_observation() {
+                    Some(ManagedPowerObservation::NoEventObserved) => "no-event",
+                    Some(ManagedPowerObservation::Invalidated) => "invalidated",
+                    Some(ManagedPowerObservation::Unavailable) => "unavailable",
+                    None => "absent",
+                };
+                writeln!(record, " power={power} native_cleanup_qualified=0")?;
+                usize::try_from(record.position())
+                    .map_err(|_| io::Error::other("bounded CLI record length is unrepresentable"))?
+            };
+            Ok(Self { bytes, used })
+        }
+
         /// Encode only immutable counts and closed codes from the same joined owner.
         /// # Errors
         /// Reject an unrepresentable or oversized record before any sink output.
@@ -2317,6 +2490,66 @@ mod output {
         }
     }
 
+    /// Preserve outer refusal separately from a joined operation and its cleanup.
+    /// Success means the ordinary diagnostic completed, including a stated mapping absence.
+    /// # Errors
+    /// Stop on the first sink failure. Never retry the acquisition or claim an unconfirmed send.
+    pub(super) fn write_managed(
+        result: &Result<ManagedProtectedReport, SourceProtectedProbeFailure>,
+        output: &mut impl Write,
+        diagnostics: &mut impl Write,
+    ) -> io::Result<ExitCode> {
+        let (status, stopped, close_failed): (ExitCode, bool, bool) = match result {
+            Err(failure) => {
+                write_run_failure(failure.run_failure(), diagnostics)?;
+                let status: ExitCode = if matches!(
+                    failure.run_failure(),
+                    RunFailed::Preparation(Failed {
+                        primary: Failure::Arguments,
+                        ..
+                    })
+                ) {
+                    ExitCode::from(2)
+                } else {
+                    ExitCode::FAILURE
+                };
+                (
+                    status,
+                    failure.power_stop_failed(),
+                    failure.power_unregistration_error().is_some(),
+                )
+            }
+            Ok(report) => {
+                Record::managed(report)?.write_to(output)?;
+                let status: ExitCode = match report.terminal() {
+                    ManagedProtectedTerminal::Ordinary(receipt)
+                        if report.power_observation()
+                            == Some(ManagedPowerObservation::NoEventObserved)
+                            && matches!(
+                                receipt.admission(),
+                                ProtectedReceiptAdmission::HistoryCommitted
+                                    | ProtectedReceiptAdmission::MappingUnavailable
+                            ) =>
+                    {
+                        ExitCode::SUCCESS
+                    }
+                    ManagedProtectedTerminal::Ordinary(_)
+                    | ManagedProtectedTerminal::Restriction(_) => ExitCode::FAILURE,
+                    ManagedProtectedTerminal::Refused(failure) => {
+                        write_run_failure(failure.run_failure(), diagnostics)?;
+                        ExitCode::FAILURE
+                    }
+                };
+                (status, false, report.power_unregistration_error().is_some())
+            }
+        };
+        if stopped || close_failed {
+            write_power_cleanup(stopped, close_failed, diagnostics)?;
+            return Ok(ExitCode::FAILURE);
+        }
+        Ok(status)
+    }
+
     /// Emit one actual joined completion without reconstructing or refreshing its facts.
     /// # Errors
     /// Refuse encoding/write/flush failure; never retry acquisition or emit another record.
@@ -2413,7 +2646,7 @@ fn write_observed_run(
     completed
 }
 
-/// Admit two bounded CLI arguments and an optional exact protected-datagram flag.
+/// Admit an explicit managed UTC source or the original two standalone probe forms.
 ///
 /// Successful counts and ordinary operation failures follow actual joined retirement.
 /// Post-submission collection refusals report unconfirmed completion while permanent
@@ -2422,6 +2655,15 @@ fn write_observed_run(
 pub(super) fn entry(mut arguments: impl Iterator<Item = OsString>) -> std::process::ExitCode {
     use std::process::ExitCode;
     let _program = arguments.next();
+    let mut arguments = arguments.peekable();
+    if let Some(result) = managed_preview::selected_probe(
+        &mut arguments,
+        crate::SourcePolicyAuthority::install,
+        crate::SourcePolicyAuthority::invoke_nts_protected,
+    ) {
+        return output::write_managed(&result, &mut io::stdout().lock(), &mut io::stderr().lock())
+            .unwrap_or(ExitCode::FAILURE);
+    }
     let config = match Config::from_arguments(arguments) {
         Ok(config) => config,
         Err(primary) => return report_failure(&Failed::from(primary), ExitCode::from(2)),

@@ -163,6 +163,30 @@ checker binds the launcher's exact bytes and the Cargo role/feature map;
 actual build provenance, PE/PDB, native provider behavior and guest policy
 remain under separate admission and qualification owners.
 
+## Managed loopback probe
+
+The Windows `nevrotick-nts-ke-probe` accepts the exact form
+`--managed-protected-utc TLS-SOCKET TLS-VERIFICATION-NAME UDP-SOCKET`.
+Both sockets must use the same numeric loopback IP and nonzero ports.
+The name identifies the TLS peer. The negotiated UDP destination must
+match the supplied socket. This mode installs one process policy and
+declares unsmeared UTC for the laboratory source.
+
+A joined result reports send counts, authentication, admission and power
+observation through retirement. Ordinary replies include the authenticated
+`li`. The probe supplies no qualified mapping, so `warning`, `day_end`
+and `exchange` stay `absent`. A controlled commit can report `unknown`
+when its calendar covers only part of the interval.
+
+An ordinary reply with `cause=mapping-unavailable` and `history_rows=0`
+can complete the diagnostic successfully. Success requires `power=no-event`
+and successful cleanup and output. Restrictions, other refusals and late
+resume return failure. Invalid arguments return 2 if reported.
+No result grants synchronization or clock authority. See
+[C565](../../tasks/engine-transport-pilot.md#c565-run-a-source-owned-exchange-from-the-existing-probe--1-january-2027)
+and [C566](../../tasks/engine-transport-pilot.md#c566-preserve-the-leap-and-power-observations-on-the-managed-result--1-january-2027)
+for the controlled checks. **Windows execution remains held.**
+
 ## Bounded ordinary-validation KE producer source
 
 **11 November Engine continuation:** the live CLI delegates to Engine. Its

@@ -53,9 +53,10 @@ pub use {
         ManagedProtectedPairReport, ManagedProtectedPlan, ManagedProtectedReceipt,
         ManagedProtectedReport, ManagedProtectedRestriction, ManagedProtectedSeriesReport,
         ManagedProtectedTerminal, ProtectedAgreementKind, ProtectedCorrectionObservation,
-        ProtectedOperatorObservation, ProtectedReceiptAdmission, ProtectedSeriesEvidence,
-        ProtectedSeriesInput, SourceKePreviewFailure, SourceKePreviewReport,
-        SourceProtectedProbeFailure, SourceProtectedProbeReport, TlsCause,
+        ProtectedLeapAssessment, ProtectedLeapWarning, ProtectedOperatorObservation,
+        ProtectedReceiptAdmission, ProtectedSeriesEvidence, ProtectedSeriesInput,
+        SourceKePreviewFailure, SourceKePreviewReport, SourceProtectedProbeFailure,
+        SourceProtectedProbeReport, TlsCause,
     },
     source_policy::{ProtectedHistoryComparison, ProtectedHistoryError},
 };
@@ -69,7 +70,10 @@ pub use {
 /// permanent job custody. This supplies no bounded service-stop or native-cleanup claim.
 /// The default seals a never-send
 /// preview; `--protected-datagram` explicitly selects one bounded UDP operation.
-/// Neither mode changes a clock or grants production sample/freshness authority.
+/// A leading `--managed-protected-utc` requires a KE socket, verification name
+/// and a same-IP UDP socket. It selects one source-owned request with a declared
+/// laboratory UTC scale, spending the process's single policy installation.
+/// No mode changes a clock or grants production sample/freshness authority.
 /// Unsupported hosts refuse without invoking a substitute TLS provider.
 #[cfg(feature = "ke-association-prototype")]
 pub fn experimental_nts_ke_probe(

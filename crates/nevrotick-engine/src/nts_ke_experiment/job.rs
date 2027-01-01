@@ -555,6 +555,8 @@ pub(super) enum StackRequest {
 /// commit. A selection never increases the original driver's work allowance.
 #[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) enum ProtectedRequests {
+    /// Commit the first authenticated response as terminal, without a continuation.
+    Single,
     /// The existing plan ends at the first successor.
     Successor,
     /// The distinct history invocation can earn one more successor.
@@ -1122,10 +1124,7 @@ impl SubmissionReservation {
             return Err(SubmitError::Control);
         }
         let configuration: SourceConfigurationSnapshot = source.definition().snapshot().clone();
-        let work: ProtectedDatagramWork = match requests {
-            ProtectedRequests::Successor => ProtectedDatagramWork::new(configuration),
-            ProtectedRequests::History => ProtectedDatagramWork::for_history(configuration),
-        };
+        let work: ProtectedDatagramWork = ProtectedDatagramWork::selected(configuration, requests);
         prepared.control.datagram_work = Some(Arc::new(work));
         let managed_provider: ManagedProvider = self
             .owner

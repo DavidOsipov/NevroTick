@@ -2570,7 +2570,7 @@ fn check_joined_rollover_receipts(
             (
                 ReceivingEvidence::Mapping(&owner),
                 ProtectedReceiptAdmission::FixtureLeapCompatible(
-                    crate::nts_ke_experiment::receiving::FixtureLeapWarning::Silent,
+                    crate::ProtectedLeapWarning::Silent,
                     time_domain::LeapEventKnowledge::NoEvents,
                 ),
             )
@@ -2630,7 +2630,10 @@ fn rollover_leap_evidence() -> Result<FixtureLeap, Failure> {
         LeapDataIdentity::new(1, [1; 32], [2; 32]).map_err(|_| Failure::Control)?,
     )
     .map_err(|_| Failure::Control)?;
-    FixtureLeap::new(&knowledge, scope, window, window, None).map_err(|_| Failure::Control)
+    let calendar: time_core::leap::LeapContext<'_> =
+        time_core::leap::LeapContext::new(knowledge, window, scope)
+            .map_err(|_| Failure::Control)?;
+    FixtureLeap::new(&calendar, window, None).map_err(|_| Failure::Control)
 }
 
 /// Both required peer stamps must be present even when no measurement is available.
@@ -2815,7 +2818,10 @@ fn claim_evidence(calendar: ClaimCalendar, extent: ClaimExtent) -> Result<Fixtur
         assert_eq!(exchange.latest().ticks(), expected_end);
         assert!(guard.is_none());
     }
-    FixtureLeap::new(&knowledge, scope, claim_time, exchange, guard).map_err(|_| Failure::Control)
+    let calendar: time_core::leap::LeapContext<'_> =
+        time_core::leap::LeapContext::new(knowledge, exchange, scope)
+            .map_err(|_| Failure::Control)?;
+    FixtureLeap::new(&calendar, claim_time, guard).map_err(|_| Failure::Control)
 }
 
 /// Inputs and independently expected results for one genuine joined case.
@@ -2931,9 +2937,7 @@ fn managed_joined_receiving_checks_leap_claims_and_full_exchange() -> Result<(),
     use SourceScale::{Smeared, Unknown, UnsmearedUtc};
     use time_domain::LeapEventKnowledge;
 
-    use crate::nts_ke_experiment::receiving::FixtureLeapWarning::{
-        Corroborated, Silent, Uncovered as UncoveredWarning,
-    };
+    use crate::ProtectedLeapWarning::{Corroborated, Silent, Uncovered as UncoveredWarning};
 
     static SLOTS: [WorkerSlot; 13] = [const { WorkerSlot::new() }; 13];
     static ADMISSIONS: [ProcessAdmission; 13] = [const { ProcessAdmission::new() }; 13];
@@ -3034,7 +3038,7 @@ fn managed_joined_receiving_checks_bundled_leap_claims_at_midnight() -> Result<(
     use SourceScale::UnsmearedUtc;
     use time_domain::LeapEventKnowledge;
 
-    use crate::nts_ke_experiment::receiving::FixtureLeapWarning::{Corroborated, Silent};
+    use crate::ProtectedLeapWarning::{Corroborated, Silent};
 
     const COUNT: usize = 6;
     static SLOTS: [WorkerSlot; COUNT] = [const { WorkerSlot::new() }; COUNT];
@@ -3076,7 +3080,7 @@ fn managed_joined_calendar_requires_fresh_receipts_after_withdrawal() -> Result<
     use SourceScale::UnsmearedUtc;
     use time_domain::LeapEventKnowledge;
 
-    use crate::nts_ke_experiment::receiving::FixtureLeapWarning::Corroborated;
+    use crate::ProtectedLeapWarning::Corroborated;
 
     static SLOT: WorkerSlot = WorkerSlot::new();
     static ADMISSION: ProcessAdmission = ProcessAdmission::new();
@@ -3213,7 +3217,7 @@ fn managed_joined_receiving_checks_leap_peer_and_guard_endpoints() -> Result<(),
     use SourceScale::UnsmearedUtc;
     use time_domain::LeapEventKnowledge;
 
-    use crate::nts_ke_experiment::receiving::FixtureLeapWarning::{Corroborated, Uncovered};
+    use crate::ProtectedLeapWarning::Uncovered;
 
     static SLOTS: [WorkerSlot; 4] = [const { WorkerSlot::new() }; 4];
     static ADMISSIONS: [ProcessAdmission; 4] = [const { ProcessAdmission::new() }; 4];
@@ -3244,10 +3248,7 @@ fn managed_joined_receiving_checks_leap_peer_and_guard_endpoints() -> Result<(),
             EventAtEarlierEdge,
             UnsmearedUtc,
             1,
-            [
-                FixtureLeapCompatible(Corroborated, LeapEventKnowledge::KnownEvents),
-                FixtureLeapClaimRefused,
-            ],
+            [FixtureLeapGuard; 2],
         ),
     ];
     for ((case, slot), admission) in cases.into_iter().zip(&SLOTS).zip(&ADMISSIONS) {

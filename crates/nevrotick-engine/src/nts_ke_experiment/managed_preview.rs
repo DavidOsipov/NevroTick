@@ -2,6 +2,7 @@
 //! Source-owned laboratory KE results after actual worker retirement.
 
 use std::error::Error;
+use std::ffi::OsString;
 use std::fmt;
 use std::net::SocketAddr;
 use std::num::{NonZeroU32, NonZeroU64};
@@ -32,8 +33,8 @@ use super::{
 pub use super::{
     power_target::ManagedPowerObservation,
     profile::CertificateTimeProvenance,
-    receiving::ProtectedReceiptAdmission,
     receiving::history::{ProtectedSeriesEvidence, ProtectedSeriesInput},
+    receiving::{ProtectedLeapAssessment, ProtectedLeapWarning, ProtectedReceiptAdmission},
     transport_fault::{CertificateCause, TlsCause},
 };
 use crate::{
@@ -461,9 +462,21 @@ impl fmt::Debug for SourceProtectedProbeReport {
 /// Explicit finite operation plan for the source-owned protected laboratory invocation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ManagedProtectedPlan {
+    /// One verified KE and one terminal protected request. No successor or retry.
+    OneAuthenticatedExchange,
     /// One fresh verified KE, one initial protected request and at most one
     /// successor earned by the first committed ordinary authenticated reply.
     OneAuthenticatedSuccessor,
+}
+
+impl ManagedProtectedPlan {
+    /// Fix the worker selection before submission and require it again at join.
+    pub(super) const fn requests(self) -> job::ProtectedRequests {
+        match self {
+            Self::OneAuthenticatedExchange => job::ProtectedRequests::Single,
+            Self::OneAuthenticatedSuccessor => job::ProtectedRequests::Successor,
+        }
+    }
 }
 
 /// Retain original native history or the checked form moved from the joined receiver.
@@ -488,6 +501,8 @@ pub struct ManagedProtectedReceipt {
     history: Arc<ManagedProtectedHistory>,
     /// Disposition of this exact receipt at the joined receiving boundary.
     admission: ProtectedReceiptAdmission,
+    /// Calendar facts from the original guarded commit of this contributor.
+    leap: Option<ProtectedLeapAssessment>,
     /// Actual complete local request length.
     packet_bytes: usize,
     /// Checked population before the operation's first checkout.
@@ -697,6 +712,7 @@ impl super::receiving::FixtureHistory<'_> {
                 ManagedProtectedReceipt::project(
                     Arc::clone(history),
                     ProtectedReceiptAdmission::FixtureHandoff,
+                    None,
                     Some(delay),
                     #[cfg(windows)]
                     None,
@@ -720,6 +736,7 @@ impl ManagedProtectedReceipt {
             Arc::clone(managed),
             ProtectedReceiptAdmission::NotEvaluated,
             None,
+            None,
             #[cfg(windows)]
             None,
         )
@@ -730,6 +747,7 @@ impl ManagedProtectedReceipt {
         let OrdinaryReportFacts {
             history,
             admission,
+            leap,
             acceptance_to_join,
             #[cfg(windows)]
             checked_span,
@@ -737,6 +755,7 @@ impl ManagedProtectedReceipt {
         Self::project(
             history,
             admission,
+            leap,
             acceptance_to_join,
             #[cfg(windows)]
             checked_span,
@@ -747,6 +766,7 @@ impl ManagedProtectedReceipt {
     pub(super) fn project(
         managed: Arc<ManagedProtectedHistory>,
         admission: ProtectedReceiptAdmission,
+        leap: Option<ProtectedLeapAssessment>,
         acceptance_to_join: Option<Duration>,
         #[cfg(windows)] checked_span: Option<ProtectedNativeCaptureSpan>,
     ) -> Self {
@@ -757,6 +777,7 @@ impl ManagedProtectedReceipt {
         Self {
             configuration: managed.configuration().clone(),
             admission,
+            leap,
             packet_bytes: summary.packet_bytes,
             initial_cookie_population: (summary.cookies, summary.cookie_bytes),
             leap_indicator: header.leap_indicator(),
@@ -814,6 +835,13 @@ impl ManagedProtectedReceipt {
     /// Return the original receiving decision, without re-admitting this receipt.
     pub const fn admission(&self) -> ProtectedReceiptAdmission {
         self.admission
+    }
+
+    /// Return the original guarded assessment for a committed history row.
+    /// An opener, a refusal or a receipt without a mapping has no assessment.
+    #[must_use]
+    pub const fn leap_assessment(&self) -> Option<ProtectedLeapAssessment> {
+        self.leap
     }
 
     /// Return the original local endpoint for pairing with an independent packet observation.
@@ -1185,7 +1213,7 @@ impl fmt::Debug for ManagedProtectedRestriction {
 )]
 #[must_use = "inspect the original terminal protected operation outcome"]
 pub enum ManagedProtectedTerminal {
-    /// The successor produced a committed ordinary authenticated receipt.
+    /// The terminal request produced a committed ordinary authenticated receipt.
     Ordinary(ManagedProtectedReceipt),
     /// A protected request produced an applied restriction.
     Restriction(ManagedProtectedRestriction),
@@ -1200,6 +1228,20 @@ const MAX_INLINE_MANAGED_TERMINAL_BYTES: usize = 512;
 const _: () = assert!(size_of::<ManagedProtectedTerminal>() <= MAX_INLINE_MANAGED_TERMINAL_BYTES);
 
 impl ManagedProtectedTerminal {
+    /// Snapshot only this attempt's complete published epoch while the slot is held.
+    fn publication<const N: usize>(
+        &self,
+        attempt: &SourceAttempt<'_>,
+    ) -> Option<ProtectedSeriesEvidence<N>> {
+        let Self::Ordinary(last) = self else {
+            return None;
+        };
+        if last.admission() != ProtectedReceiptAdmission::HistoryCommitted {
+            return None;
+        }
+        attempt.published_series(&last.history)
+    }
+
     /// Preserve the actual joined packet outcome independently of observer close.
     fn from_joined(
         result: Result<super::ManagedSuccessorEffect<ReceivedOrdinaryReceipt>, Failed>,
@@ -1279,6 +1321,10 @@ pub enum ProtectedTimingObservationRefusal {
 /// The counts describe the original invocation's finite aggregate work.
 #[must_use = "inspect the original protected receipts and terminal outcome"]
 pub struct ManagedProtectedReport {
+    /// Original worker selection, even if no packet was submitted.
+    plan: ManagedProtectedPlan,
+    /// Actual committed single-row epoch. Never inherited from a previous job.
+    evidence: Option<ProtectedSeriesEvidence<1>>,
     /// Exact checked definition of the submitted invocation.
     configuration: SourceConfigurationSnapshot,
     /// Only a genuine first commit recorded before successor admission can supply this.
@@ -1319,19 +1365,25 @@ impl ManagedProtectedReport {
     pub(super) fn from_observed(
         observed: Result<ObservedInvocation, ObserverStartError>,
     ) -> Result<Self, SourceProtectedProbeFailure> {
-        Self::from_successor(observed)
+        Self::from_plan(
+            observed,
+            ManagedProtectedPlan::OneAuthenticatedSuccessor,
+            None,
+        )
     }
 
-    /// Consume only joined custody for the explicitly selected successor invocation.
+    /// Consume only joined custody for the explicitly selected managed invocation.
     ///
     /// # Errors
     /// Preserve pre-worker, worker and abnormal-join refusals and observer cleanup.
     /// Reject a joined result produced by a different invocation mode.
-    fn from_successor(
+    pub(super) fn from_plan(
         observed: Result<ObservedInvocation, ObserverStartError>,
+        plan: ManagedProtectedPlan,
+        attempt: Option<&SourceAttempt<'_>>,
     ) -> Result<Self, SourceProtectedProbeFailure> {
         let (received, cleanup): (Box<ReceivedManagedSuccessor>, PowerObserverCleanup) =
-            joined_selection(observed, job::ProtectedRequests::Successor)?;
+            joined_selection(observed, plan.requests())?;
         #[cfg(windows)]
         let clock_reads: Option<[super::ManagedClockRead; 2]> = received.clock_reads();
         #[cfg(any(windows, all(test, target_os = "linux")))]
@@ -1357,6 +1409,8 @@ impl ManagedProtectedReport {
         let terminal: ManagedProtectedTerminal =
             ManagedProtectedTerminal::from_joined(result, cleanup);
         Ok(Self {
+            plan,
+            evidence: attempt.and_then(|owner: &SourceAttempt<'_>| terminal.publication(owner)),
             configuration,
             first: first.map(ManagedProtectedReceipt::from_joined),
             terminal,
@@ -1480,7 +1534,20 @@ impl ManagedProtectedReport {
         }
     }
 
-    /// Borrow the genuine first committed receipt, when the worker recorded it.
+    /// Return the plan bound to this original submission, regardless of outcome.
+    #[must_use]
+    pub const fn plan(&self) -> ManagedProtectedPlan {
+        self.plan
+    }
+
+    /// Read the sole row installed by the terminal receipt, if any.
+    /// This historical warmup observation grants no current freshness or vote.
+    #[must_use]
+    pub const fn evidence(&self) -> Option<&ProtectedSeriesEvidence<1>> {
+        self.evidence.as_ref()
+    }
+
+    /// Borrow the nonterminal opener. A single exchange has only a terminal.
     #[must_use]
     pub const fn first(&self) -> Option<&ManagedProtectedReceipt> {
         self.first.as_ref()
@@ -1633,13 +1700,13 @@ impl ManagedProtectedReport {
         super::check_managed_job_clock_reads(self.clock_reads).map(|_| ())
     }
 
-    /// Return the total number of actual local send calls across both operations.
+    /// Return the total number of actual local send calls for this job.
     #[must_use]
     pub const fn attempted_sends(&self) -> usize {
         self.attempted_sends
     }
 
-    /// Return the number of complete local submissions across both operations.
+    /// Return the number of complete local submissions across the original job.
     #[must_use]
     pub const fn fully_submitted_sends(&self) -> usize {
         self.fully_submitted_sends
@@ -1746,16 +1813,7 @@ impl ManagedProtectedSeriesReport {
         };
         let outcome: ManagedProtectedTerminal =
             ManagedProtectedTerminal::from_joined(terminal.result, cleanup);
-        let evidence: Option<ProtectedSeriesEvidence> = match &outcome {
-            ManagedProtectedTerminal::Ordinary(last)
-                if last.admission() == ProtectedReceiptAdmission::HistoryCommitted =>
-            {
-                attempt.published_series(&last.history)
-            }
-            ManagedProtectedTerminal::Ordinary(_)
-            | ManagedProtectedTerminal::Restriction(_)
-            | ManagedProtectedTerminal::Refused(_) => None,
-        };
+        let evidence: Option<ProtectedSeriesEvidence> = outcome.publication(attempt);
         Ok(Self {
             configuration,
             greatest_receiving_read,
@@ -1776,7 +1834,8 @@ impl ManagedProtectedSeriesReport {
     }
 
     /// Historical local check of an authenticated triplet with a missing
-    /// peer timestamp. `None` means no gap check was attempted, including
+    /// timestamp or a definite leap contradiction. A mixture refuses.
+    /// `None` means no gap check was attempted, including
     /// collection only, a required measurement or an earlier receipt failure.
     /// Success sealed a nonvoting position. The catalogue can still refuse
     /// it at projection or closing. No current authority follows.
@@ -1810,7 +1869,8 @@ impl ManagedProtectedSeriesReport {
     /// Reconcile a pass-local absence with all three actual joined allocations.
     /// A report from a different invocation or a committed series cannot match.
     pub(super) fn matches_unmeasured(&self, expected: &[Arc<ManagedProtectedHistory>; 3]) -> bool {
-        self.evidence.is_none()
+        self.unmeasured == Some(Ok(()))
+            && self.evidence.is_none()
             && self
                 .completed_series()
                 .is_some_and(|originals: [&ManagedProtectedReceipt; 3]| {
@@ -2209,19 +2269,23 @@ fn run_member(
 fn run_pair_member(
     job: super::ManagedObservedJob<'_>,
     submit: &mut impl FnMut(job::SubmissionReservation) -> Result<job::SubmittedJob, job::SubmitError>,
-    history: Option<&mut SourceAttempt<'_>>,
+    mut history: Option<&mut SourceAttempt<'_>>,
     #[cfg(test)] capture: PairCapture,
     #[cfg(windows)] read_clock: &mut Option<&mut super::ManagedClockReader<'_>>,
 ) -> Result<ManagedProtectedReport, SourceProtectedProbeFailure> {
-    ManagedProtectedReport::from_successor(Ok(run_member(
+    let plan: ManagedProtectedPlan = ManagedProtectedPlan::OneAuthenticatedSuccessor;
+    let observed: ObservedInvocation = run_member(
         job,
         submit,
-        history.map(|attempt: &mut SourceAttempt<'_>| (attempt, job::ProtectedRequests::Successor)),
+        history
+            .as_deref_mut()
+            .map(|attempt: &mut SourceAttempt<'_>| (attempt, plan.requests())),
         #[cfg(windows)]
         read_clock,
         #[cfg(test)]
         capture,
-    )))
+    );
+    ManagedProtectedReport::from_plan(Ok(observed), plan, history.as_deref())
 }
 
 /// Borrow only a genuine preceding result for the following job.
@@ -2566,6 +2630,11 @@ pub struct SourceProtectedProbeFailure {
 }
 
 impl SourceProtectedProbeFailure {
+    /// Borrow the original worker result for the existing bounded CLI writer.
+    pub(super) const fn run_failure(&self) -> &RunFailed {
+        &self.worker.failure
+    }
+
     /// Preserve the actual worker or operation failure without projecting success.
     pub(super) fn from_run_failure(failure: RunFailed) -> Self {
         Self::with_cleanup(failure, PowerObserverCleanup::default())
@@ -2750,8 +2819,10 @@ impl SourcePolicyAuthority {
     /// Run the explicitly selected protected loopback plan at the original revision.
     ///
     /// The plan uses one verified KE and the original finite worker allowance.
-    /// The first committed ordinary reply can earn one successor. The joined
-    /// report retains original packet outcomes and independent observer cleanup.
+    /// Only a successor plan can continue after the first ordinary reply.
+    /// A single exchange ends there. The joined report retains the original
+    /// packet outcome and independent observer cleanup. The Windows laboratory
+    /// supplies no qualified mapping and therefore cannot publish a row.
     ///
     /// # Errors
     /// Preserve source, caller, submission, observer and abnormal worker refusals.
@@ -2852,27 +2923,64 @@ impl SourcePolicyAuthority {
         plan: ManagedProtectedPlan,
         owner_cutoff: Option<Instant>,
     ) -> Result<ManagedProtectedReport, SourceProtectedProbeFailure> {
-        match plan {
-            ManagedProtectedPlan::OneAuthenticatedSuccessor => self.with_protected_attempt(
-                expected,
-                |config: super::Config, attempt: &mut SourceAttempt<'_>| {
-                    ManagedProtectedReport::from_successor(super::run_managed_observed(
-                        (config, None, owner_cutoff),
-                        (attempt, job::ProtectedRequests::Successor),
-                        &super::PROCESS_WORKER,
-                        super::subscribe_managed_power,
-                        job::SubmissionReservation::try_submit_successor,
-                        #[cfg(test)]
-                        super::unmodified_receiving,
-                        Some(&mut super::read_managed_clock),
-                    ))
-                },
-            ),
-        }
+        self.invoke_plan_with(
+            (expected, None, owner_cutoff, plan),
+            job::ManagedWorker::new(&super::PROCESS_WORKER),
+            super::subscribe_managed_power,
+            job::SubmissionReservation::try_submit_managed,
+            #[cfg(test)]
+            super::unmodified_receiving,
+            Some(&mut super::read_managed_clock),
+        )
     }
 }
 
 impl SourcePolicyAuthority {
+    /// Reserve one source and bind the request count before the original submission.
+    /// A crossed submission must fail both at publication and at report projection.
+    /// # Errors
+    /// Preserve preparation, observer, worker and join refusals, including cleanup.
+    pub(super) fn invoke_plan_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
+        &self,
+        (expected, mapping, cutoff, plan): (
+            &SourceConfigurationSnapshot,
+            Option<super::receiving::HistoryMappingLease>,
+            Option<Instant>,
+            ManagedProtectedPlan,
+        ),
+        worker: impl std::borrow::Borrow<job::ManagedWorker>,
+        subscribe: impl FnOnce(Arc<super::power_target::PowerTarget>) -> Result<Close, ()>,
+        submit: impl FnOnce(
+            job::SubmissionReservation,
+            job::ProtectedRequests,
+        ) -> Result<job::SubmittedJob, job::SubmitError>,
+        #[cfg(test)] captures: impl FnOnce(
+            super::receiving::ManagedReceivingContext,
+            &job::ReceivingOutcome,
+        ) -> super::receiving::ManagedReceivingContext,
+        #[cfg(windows)] read_clock: Option<&mut super::ManagedClockReader<'_>>,
+    ) -> Result<ManagedProtectedReport, SourceProtectedProbeFailure> {
+        self.with_protected_attempt(
+            expected,
+            |config: super::Config, attempt: &mut SourceAttempt<'_>| {
+                let requests: job::ProtectedRequests = plan.requests();
+                let observed: Result<ObservedInvocation, ObserverStartError> =
+                    super::run_managed_observed(
+                        (config, mapping, cutoff),
+                        (attempt, requests),
+                        worker,
+                        subscribe,
+                        |reservation: job::SubmissionReservation| submit(reservation, requests),
+                        #[cfg(test)]
+                        captures,
+                        #[cfg(windows)]
+                        read_clock,
+                    );
+                ManagedProtectedReport::from_plan(observed, plan, Some(attempt))
+            },
+        )
+    }
+
     /// Substitute the laboratory slot, registration and submitter in tests only.
     /// The controlled caller provides no Windows clock observations.
     /// # Errors
@@ -2940,7 +3048,7 @@ impl SourcePolicyAuthority {
                     super::run_managed_observed(
                         (config, mapping, Some(cutoff)),
                         (attempt, job::ProtectedRequests::History),
-                        slot,
+                        job::ManagedWorker::new(slot),
                         subscribe,
                         |reservation: job::SubmissionReservation| {
                             submit(reservation, job::ProtectedRequests::History)
@@ -2989,6 +3097,79 @@ impl SourcePolicyAuthority {
             .map(super::Config::from_managed_protected)
             .map_err(SourceProtectedProbeFailure::from_source_policy)
     }
+}
+
+/// Check both literal loopback destinations and the name before process installation.
+/// The CLI supplies no DNS alternatives, operator group, mapping or trust authority.
+/// # Errors
+/// Refuse missing, excessive, scoped or crossed input without touching a process root.
+fn probe_inputs(
+    mut arguments: impl Iterator<Item = OsString>,
+) -> Result<(crate::KePreviewTarget, crate::SourceAddressSet), Failure> {
+    let target: crate::KePreviewTarget = super::probe_target(
+        arguments.next().ok_or(Failure::Arguments)?,
+        arguments.next().ok_or(Failure::Arguments)?,
+    )?;
+    let udp: SocketAddr = super::probe_peer(arguments.next().ok_or(Failure::Arguments)?)?;
+    if arguments.next().is_some() || udp.ip() != target.peer().ip() {
+        return Err(Failure::Arguments);
+    }
+    let addresses: crate::SourceAddressSet =
+        crate::SourceAddressSet::new(&[udp]).map_err(Failure::SourcePolicy)?;
+    Ok((target, addresses))
+}
+
+/// Spend the process root only for a fully checked synchronous request.
+/// The fixed loopback policy matches the single-job facade fixture. Installation
+/// is permanent even if a later step fails. Only the UTC replacement can run.
+/// # Errors
+/// Preserve input, caller and policy failures. Never fall back to another mode.
+fn probe_source(
+    arguments: impl Iterator<Item = OsString>,
+    install: impl FnOnce(crate::SourcePolicyLimits) -> Result<SourcePolicyAuthority, SourcePolicyError>,
+) -> Result<(SourcePolicyAuthority, SourceConfigurationSnapshot), SourceProtectedProbeFailure> {
+    let (target, addresses) = probe_inputs(arguments).map_err(|failure: Failure| {
+        SourceProtectedProbeFailure::from_run_failure(RunFailed::Preparation(Failed::from(failure)))
+    })?;
+    super::check_synchronous_caller().map_err(SourceProtectedProbeFailure::from_run_failure)?;
+    let limits: crate::SourcePolicyLimits =
+        crate::SourcePolicyLimits::new(1, 1, Duration::from_millis(1), Duration::from_millis(4))
+            .map_err(SourceProtectedProbeFailure::from_source_policy)?;
+    let mut authority: SourcePolicyAuthority =
+        install(limits).map_err(SourceProtectedProbeFailure::from_source_policy)?;
+    let source: crate::SourceHandle = authority
+        .source(0)
+        .map_err(SourceProtectedProbeFailure::from_source_policy)?;
+    let original: SourceConfigurationSnapshot = authority
+        .install_ke_preview_configuration(&source, addresses, target)
+        .map_err(SourceProtectedProbeFailure::from_source_policy)?;
+    let expected: SourceConfigurationSnapshot = authority
+        .replace_source_scale(&original, crate::SourceScale::UnsmearedUtc)
+        .map_err(SourceProtectedProbeFailure::from_source_policy)?;
+    Ok((authority, expected))
+}
+
+/// Select only the exact leading flag, leaving earlier probe forms unconsumed.
+/// A selected invocation returns its own outcome, including any failure, once.
+pub(super) fn selected_probe(
+    arguments: &mut std::iter::Peekable<impl Iterator<Item = OsString>>,
+    install: impl FnOnce(crate::SourcePolicyLimits) -> Result<SourcePolicyAuthority, SourcePolicyError>,
+    invoke: impl FnOnce(
+        &SourcePolicyAuthority,
+        &SourceConfigurationSnapshot,
+        ManagedProtectedPlan,
+    ) -> Result<ManagedProtectedReport, SourceProtectedProbeFailure>,
+) -> Option<Result<ManagedProtectedReport, SourceProtectedProbeFailure>> {
+    arguments.next_if(|flag: &OsString| flag == "--managed-protected-utc")?;
+    Some(
+        probe_source(arguments, install).and_then(|(authority, expected)| {
+            invoke(
+                &authority,
+                &expected,
+                ManagedProtectedPlan::OneAuthenticatedExchange,
+            )
+        }),
+    )
 }
 
 #[cfg(windows)]

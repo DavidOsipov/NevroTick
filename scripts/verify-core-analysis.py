@@ -7957,8 +7957,8 @@ CONDITIONED_WINDOW_FIXED: dict[str, object] = {
 # fail even when the submitted log repeats them. Keep case names below as a
 # separate minimum for the selected owners when renewing the full roster.
 CONDITIONED_GROUPED_ROSTERS = {
-    "coverage": (751, "4b04bb662bd5d26aa8f5c1a7af8e147d7fd92c9e44fddcac593a958804fd8eb3"),
-    "baseline": (906, "6512946d0ae682682c097082b626517c66992a2bd92664a161c91b32b51f6b42"),
+    "coverage": (755, "14bfdc798c1b7e311058bde4da5668678385929402fe12078361a27cd09ae43a"),
+    "baseline": (910, "8012f99c63ef20bb86ccf50d41ac403b80147b89bf3696b4aa2a6d7e825afb6e"),
 }
 CONDITIONED_WINDOW_REQUIRED_TESTS = frozenset({
     "conditioned_window::diagnostics_redact_payloads_and_preserve_typed_causes",

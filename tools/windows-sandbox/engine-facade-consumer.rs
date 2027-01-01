@@ -279,8 +279,8 @@ enum Mode {
     LoopbackEof,
     /// Refuse a stale managed definition, then observe one current managed EOF.
     ManagedProtectedEof,
-    /// Observe one explicit managed protected invocation with an earned successor.
-    ManagedProtectedSuccessor(SuccessorWitness),
+    /// Observe one explicit managed protected invocation with a fixed request limit.
+    ManagedProtected(ManagedWitness),
     /// Observe two managed protected invocations in the same acquisition owner.
     ManagedProtectedPair,
     /// Repeat the two-position pass through the same catalogue owner.
@@ -298,9 +298,11 @@ enum CatalogueRequest {
     Quorum,
 }
 
-/// Select the output of the explicitly invoked protected successor fixture.
+/// Select the request count and output for one managed job.
 #[derive(Clone, Copy)]
-enum SuccessorWitness {
+enum ManagedWitness {
+    /// Require one healthy ordinary reply and no Core publication.
+    Single,
     /// Write the ordinary joined summary.
     Summary,
     /// Also export the original native coordinates of a healthy two-leg exchange.
@@ -321,11 +323,14 @@ impl Mode {
             Some(value) if value == OsStr::new("managed-protected-eof") => {
                 Self::ManagedProtectedEof
             }
+            Some(value) if value == OsStr::new("managed-protected-single") => {
+                Self::ManagedProtected(ManagedWitness::Single)
+            }
             Some(value) if value == OsStr::new("managed-protected-successor") => {
-                Self::ManagedProtectedSuccessor(SuccessorWitness::Summary)
+                Self::ManagedProtected(ManagedWitness::Summary)
             }
             Some(value) if value == OsStr::new("managed-protected-successor-timing") => {
-                Self::ManagedProtectedSuccessor(SuccessorWitness::Timing)
+                Self::ManagedProtected(ManagedWitness::Timing)
             }
             Some(value) if value == OsStr::new("managed-protected-pair") => {
                 Self::ManagedProtectedPair
@@ -818,6 +823,11 @@ fn check_successor_report(
     report: &ManagedProtectedReport,
     expected: &SourceConfigurationSnapshot,
 ) -> Result<(), SetupFailure> {
+    if report.plan() != ManagedProtectedPlan::OneAuthenticatedSuccessor
+        || report.evidence().is_some()
+    {
+        return Err(SetupFailure::ManagedSuccessorHistory);
+    }
     let first: Option<&ManagedProtectedReceipt> = report.first();
     let first_commit: Option<Instant> = first.map(ManagedProtectedReceipt::committed_at);
     let nak: Option<Instant> = report.first_nak_at();
@@ -1977,13 +1987,56 @@ mod timing_rows {
     }
 }
 
-/// Invoke the actual protected successor facade once with both admitted peers.
+/// Check the single-datagram peer's exact receipt and debits before emitting
+/// a fixed diagnostic. A missing mapping confers no vote or fresh model.
+/// # Errors
+/// Refuse a different operation, incomplete chronology or any publication.
+fn check_single_report(
+    report: &ManagedProtectedReport,
+    expected: &SourceConfigurationSnapshot,
+    peer: SocketAddr,
+) -> Result<ExitCode, SetupFailure> {
+    let ManagedProtectedTerminal::Ordinary(receipt) = report.terminal() else {
+        return Err(SetupFailure::ManagedSuccessorHistory);
+    };
+    let [send, ..]: [SoftwareClock; 3] = receipt.application_clock_captures();
+    if report.plan() != ManagedProtectedPlan::OneAuthenticatedExchange
+        || !report.configuration().same_configuration(expected)
+        || report.first().is_some()
+        || report.first_nak_at().is_some()
+        || report.evidence().is_some()
+        || report.power_unregistration_error().is_some()
+        || report.check_timing_observations().is_err()
+        || (report.attempted_sends(), report.fully_submitted_sends()) != (1, 1)
+        || report.remaining_driver_work() > 61
+        || report.remaining_association_work() != Some((31, 31, 130_932))
+        || !paired_receipt_matches(receipt, expected, peer)
+        || receipt.initial_cookie_population() != (1, 12)
+        || receipt.admission() != ProtectedReceiptAdmission::MappingUnavailable
+        || receipt.age_at_join().is_none()
+        || receipt.native_capture_span().is_err()
+        || receipt
+            .full_authentication_bracket()
+            .is_none_or(|[start, end]| start > end || end > send.monotonic())
+    {
+        return Err(SetupFailure::ManagedSuccessorHistory);
+    }
+    writeln!(
+        io::stderr().lock(),
+        "scope=managed-protected-single-native attempted_sends=1 fully_submitted_sends=1 \
+         measurement=mapping-unavailable history_rows=0 eligible=0 fresh_sync=0 observer_close_error=none"
+    )
+    .map_err(|_| SetupFailure::PeerWitness)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Invoke the managed protected facade once with both admitted peers.
 /// A joined observation exits zero, including a typed terminal refusal. An outer
 /// refusal exits with the managed setup code after its separate typed witness.
 /// The timing selector additionally requires a healthy ordinary exchange.
 /// # Errors
 /// Preserve endpoint admission, installation, witness continuity and output refusals.
-fn managed_protected_successor(witness: SuccessorWitness) -> Result<ExitCode, SetupFailure> {
+fn managed_protected(witness: ManagedWitness) -> Result<ExitCode, SetupFailure> {
     let ke_peer: SocketAddr = successor_peer(SUCCESSOR_KE_PEER)?;
     let udp_peer: SocketAddr = successor_peer(SUCCESSOR_UDP_PEER)?;
     let (mut authority, source, addresses, target): (
@@ -1995,11 +2048,26 @@ fn managed_protected_successor(witness: SuccessorWitness) -> Result<ExitCode, Se
     let alias: SourceHandle = authority
         .source(1)
         .map_err(|_| SetupFailure::ManagedPolicy)?;
-    let expected: SourceConfigurationSnapshot = authority
+    let mut expected: SourceConfigurationSnapshot = authority
         .install_ke_preview_configuration(&source, addresses, target)
         .map_err(|_| SetupFailure::ManagedPolicy)?;
+    let plan: ManagedProtectedPlan = match witness {
+        ManagedWitness::Single => {
+            declare_loopback_utc(&mut authority, &mut expected, None)?;
+            ManagedProtectedPlan::OneAuthenticatedExchange
+        }
+        ManagedWitness::Summary | ManagedWitness::Timing => {
+            ManagedProtectedPlan::OneAuthenticatedSuccessor
+        }
+    };
     let outcome: Result<ManagedProtectedReport, SourceProtectedProbeFailure> =
-        authority.invoke_nts_protected(&expected, ManagedProtectedPlan::OneAuthenticatedSuccessor);
+        authority.invoke_nts_protected(&expected, plan);
+    if matches!(witness, ManagedWitness::Single) {
+        let report: &ManagedProtectedReport = outcome
+            .as_ref()
+            .map_err(|_| SetupFailure::ManagedSuccessorHistory)?;
+        return check_single_report(report, &expected, udp_peer);
+    }
     let code: ExitCode = match outcome.as_ref() {
         Ok(report) => {
             check_successor_report(report, &expected)?;
@@ -2015,7 +2083,7 @@ fn managed_protected_successor(witness: SuccessorWitness) -> Result<ExitCode, Se
     };
     write_successor_report(&mut io::stderr().lock(), outcome.as_ref())
         .map_err(|_| SetupFailure::PeerWitness)?;
-    if matches!(witness, SuccessorWitness::Timing) {
+    if matches!(witness, ManagedWitness::Timing) {
         let report: &ManagedProtectedReport = outcome
             .as_ref()
             .map_err(|_| SetupFailure::ManagedSuccessorTiming)?;
@@ -2453,27 +2521,39 @@ fn catalogue_outcome(
     }
 }
 
+/// Declare the fixed peer's laboratory scale before testing mapping availability.
+/// Preserve the operator and require a fresh revision. This grants no timing authority.
+///
+/// # Errors
+/// Refuse a stale or inconsistent replacement before invoking the worker.
+fn declare_loopback_utc(
+    authority: &mut SourcePolicyAuthority,
+    original: &mut SourceConfigurationSnapshot,
+    operator: Option<DeclaredOperator>,
+) -> Result<(), SetupFailure> {
+    let replacement: SourceConfigurationSnapshot = authority
+        .replace_source_scale(original, SourceScale::UnsmearedUtc)
+        .map_err(|_| SetupFailure::ManagedPolicy)?;
+    if original.same_configuration(&replacement) {
+        return Err(SetupFailure::ManagedStale);
+    }
+    if replacement.declared_operator() != operator
+        || replacement.declared_scale() != SourceScale::UnsmearedUtc
+    {
+        return Err(SetupFailure::ManagedPolicy);
+    }
+    *original = replacement;
+    Ok(())
+}
+
 /// Install the two loopback positions with the selected operator declarations.
-/// These laboratory declarations confer neither a mapping nor production trust.
 ///
 /// # Errors
 /// Preserve invalid setup or inconsistent replacement of the original scale.
 fn catalogue_sources(operator: Option<DeclaredOperator>) -> Result<ManagedSources, SetupFailure> {
     let mut sources: ManagedSources = managed_sources(operator)?;
     for original in &mut sources.expected {
-        let replacement: SourceConfigurationSnapshot = sources
-            .authority
-            .replace_source_scale(original, SourceScale::UnsmearedUtc)
-            .map_err(|_| SetupFailure::ManagedPolicy)?;
-        if original.same_configuration(&replacement) {
-            return Err(SetupFailure::ManagedStale);
-        }
-        if replacement.declared_operator() != operator
-            || replacement.declared_scale() != SourceScale::UnsmearedUtc
-        {
-            return Err(SetupFailure::ManagedPolicy);
-        }
-        *original = replacement;
+        declare_loopback_utc(&mut sources.authority, original, operator)?;
     }
     Ok(sources)
 }
@@ -2634,7 +2714,7 @@ fn run(mode: &Mode) -> Result<ExitCode, SetupFailure> {
         }
         Mode::LoopbackEof => loopback_eof(),
         Mode::ManagedProtectedEof => managed_protected_eof(),
-        Mode::ManagedProtectedSuccessor(witness) => managed_protected_successor(*witness),
+        Mode::ManagedProtected(witness) => managed_protected(*witness),
         Mode::ManagedProtectedPair => managed_protected_pair(),
         Mode::ManagedProtectedCataloguePair => managed_protected_catalogue_pair(),
         Mode::ManagedProtectedCatalogue(request) => managed_protected_catalogue(*request),

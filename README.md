@@ -102,14 +102,16 @@ Start with the [skills index](.agents/skills/README.md) for ideas to adapt.
 
 | Area | What works today | What remains |
 | --- | --- | --- |
-| Engine and Core | A [disposable test build](tasks/engine-transport-pilot.md#c132-keep-original-gates-through-core-history-commit--20-december-2026) updated Core history and preserved prior rows on late withdrawal. | [Share the Rust path](tasks/engine-transport-pilot.md#shared-engine-to-core-publication) and admit the first eligible production observation exactly once. The [receiver](crates/nevrotick-engine/src/nts_ke_experiment/receiving.rs) reports `MappingUnavailable` without a qualified clock mapping. |
+| Engine and Core | [One managed exchange](tasks/engine-transport-pilot.md#c564-one-authenticated-request-into-the-managed-core-slot--1-january-2027) committed one Core warmup row with controlled timing. The [loopback probe](tasks/engine-transport-pilot.md#c565-run-a-source-owned-exchange-from-the-existing-probe--1-january-2027) reported an authenticated reply and zero rows without a mapping. | [Production admission](docs/plans/development-plan.md#current-v1-continuation) still requires qualified timing, current trust and verified original Broker withdrawal. |
 | Windows services | Both roles [cross-linked](tasks/windows11-integration.md#c236-re-enter-the-guarded-two-role-cross-link-on-the-admitted-alias--21-december-2026) and the laboratory fixture checks [private status replies](tasks/windows11-integration.md#c206-private-status-observation-prerequisites--21-december-2026). | Establish installed identity, effective protections, native behavior and recovery before real clock control. |
 | Desktop and delivery | The [Slint interface](tasks/slint-gui-handoff.md) uses sample data and the [v0.4 design](docs/nevrotick-design-v0.4/README.md). | Connect the live backend and qualify the complete signed package, updater and installed product. |
 
-The default-off NTS prototype uses a one-shot probe. By default it prepares
-a preview without sending it. Explicit `--protected-datagram` selects one
-bounded UDP operation. Experimental observations remain ineligible for clock
-control. No production-supported stable release is declared.
+The default-off NTS probe prepares a preview without sending it.
+`--protected-datagram` selects one bounded UDP operation. The Windows
+[managed probe](tools/crypto-cng-lifecycle/README.md#managed-loopback-probe)
+also checks the source policy and reports the Core admission decision.
+Native execution remains held. No experiment authorizes clock control.
+No production-supported stable release is declared.
 
 See [current work](tasks/README.md#current-work) for blockers and results,
 [development §7](docs/plans/development-plan.md#current-v1-continuation) for the

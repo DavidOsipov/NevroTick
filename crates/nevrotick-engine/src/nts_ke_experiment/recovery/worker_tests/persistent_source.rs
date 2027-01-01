@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! Actual successive joined workers directed at one persistent source history.
 
+use std::ffi::OsString;
 use std::net::{SocketAddr, UdpSocket};
 use std::num::NonZeroU64;
 use std::ops::Range;
+use std::process::ExitCode;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, MutexGuard, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
+use time_core::leap::LeapContext;
 use time_core::{
     DeclaredObservationContext, ExactObservationRow, FixtureConditionedSource, FixtureContributor,
     FixtureProjectionTerms,
 };
 use time_domain::{
-    EraWindow, LeapDataIdentity, LeapDateScope, LeapHistoryBefore, LeapKnowledge, MonotonicNs,
+    EraWindow, LeapAtDayEnd, LeapDataIdentity, LeapDateScope, LeapEventKnowledge,
+    LeapHistoryBefore, LeapKnowledge, MonotonicNs,
 };
 
 use super::{
@@ -22,28 +26,30 @@ use super::{
     numerics_tests, pair_loopback_config, prepare_loopback_source, spawn_pair_loopback_peer,
     submit_pair_loopback,
 };
+use crate::nts_ke_experiment::datagram::tests::{LoopbackPeerLeg, serve_initial};
 use crate::nts_ke_experiment::datagram::{ManagedProtectedHistory, ReceivedInvocation};
 use crate::nts_ke_experiment::job::{
     CollectError, Hooks, ManagedWorker, Observation, ProtectedRequests, ReceivingOutcome,
     SubmittedJob, Termination, WorkerSlot,
 };
+use crate::nts_ke_experiment::managed_preview::selected_probe;
 use crate::nts_ke_experiment::power_target::{
     ActivePower, ManagedPowerObservation, PowerEvent, PowerTarget,
 };
 use crate::nts_ke_experiment::receiving::{
     FixtureNativeCapture, HistoryClock, HistoryDeclaration, HistoryMapping, HistoryMappingLease,
-    HistoryMappingOwner, ManagedReceivingContext, MappingBounds, ReceiptCalendar, SourceAttempt,
-    SourceHistory,
+    HistoryMappingOwner, ManagedReceivingContext, MappingBounds, SourceAttempt, SourceHistory,
 };
 use crate::nts_ke_experiment::{
     Config, Failure, InvocationCompletion, ManagedObservedJob, ManagedSuccessorEffect,
-    ObservedInvocation, ProcessAdmission, StopDisposition, finish_observing,
+    ObservedInvocation, ProcessAdmission, StopDisposition, finish_observing, output,
     prepare_managed_observed, receive_managed_joined,
 };
 use crate::{
-    ConditionalQuality, DeclaredQualityAssumptions, ExperimentalProfile, ManagedProtectedReceipt,
-    ManagedProtectedReport, ManagedProtectedTerminal, ProtectedReceiptAdmission, SoftwareClock,
-    SourcePolicyError, SourcePolicySnapshot, SourceScale,
+    ConditionalQuality, DeclaredQualityAssumptions, ExperimentalProfile, ManagedProtectedPlan,
+    ManagedProtectedReceipt, ManagedProtectedReport, ManagedProtectedTerminal,
+    ProtectedLeapAssessment, ProtectedLeapWarning, ProtectedReceiptAdmission, SoftwareClock,
+    SourcePolicyError, SourcePolicySnapshot, SourceProtectedProbeFailure, SourceScale,
 };
 
 const PRECISION: f64 = 1.0 / 256.0;
@@ -179,8 +185,7 @@ pub(super) fn controlled_mapping(
             Duration::from_nanos(1),
             accept_limit,
         ),
-        history_clock()?,
-        crossing,
+        clock_on_calendar(23, ledger(crossing, 6_000_000_001, 1)?)?,
         receive_limit,
         [PEER_RECEIVE, PEER_TRANSMIT],
     )
@@ -198,6 +203,43 @@ pub(super) fn history_clock() -> Result<Arc<HistoryClock>, Failure> {
 /// # Errors
 /// Reject an invalid label, profile or domain before starting any work.
 pub(super) fn history_clock_on_mapping(mapping: u64) -> Result<Arc<HistoryClock>, Failure> {
+    clock_on_calendar(mapping, ledger(false, 6_000_000_001, 1)?)
+}
+
+/// Issue a second revision with coverage ending at the last whole second.
+/// # Errors
+/// Preserve domain and clock construction failures.
+pub(super) fn uncovered_clock() -> Result<Arc<HistoryClock>, Failure> {
+    clock_on_calendar(23, ledger(false, 6_000_000_000, 2)?)
+}
+
+/// Supply one immutable release fixture before any member is issued.
+/// # Errors
+/// Refuse an invalid label, profile or domain before starting any work.
+fn clock_on_calendar(
+    mapping: u64,
+    calendar: LeapKnowledge<'static>,
+) -> Result<Arc<HistoryClock>, Failure> {
+    // This model reserves 120 seconds on each side for the 60-second job,
+    // 30-second residual and 30 seconds of additional timing uncertainty.
+    // It selects no bounds for a Windows clock or an actuation.
+    clock_for_interval(mapping, calendar, profile()?, 2_272_060_800_i128 << 32)
+}
+
+/// Supply the complete independent exchange support before issuing a lease.
+/// # Errors
+/// Preserve invalid chart, date and calendar declarations.
+fn clock_for_interval(
+    mapping: u64,
+    calendar: LeapKnowledge<'static>,
+    exchange: ExperimentalProfile,
+    protection_start: i128,
+) -> Result<Arc<HistoryClock>, Failure> {
+    let span: EraWindow = EraWindow::new(protection_start, (6_000_000_121_i128 << 32) - 1)
+        .map_err(|_| Failure::Control)?;
+    let protection: LeapDateScope = LeapDateScope::new(span).map_err(|_| Failure::Control)?;
+    let context: LeapContext<'static> =
+        LeapContext::new(calendar, exchange.dates(), protection).map_err(|_| Failure::Control)?;
     // The ordered series fixture declares mapping 23 independently at issue.
     // Its identity chart is relative to the policy's common monotonic origin.
     let generation: NonZeroU64 = label(CLOCK_GENERATION)?;
@@ -208,12 +250,16 @@ pub(super) fn history_clock_on_mapping(mapping: u64) -> Result<Arc<HistoryClock>
     let domain: time_core::FixtureChartDomain =
         time_core::FixtureChartDomain::new(zero, zero, MonotonicNs::new(1 << 53))
             .map_err(|_: time_core::FixtureChartError| Failure::Control)?;
-    Ok(Arc::new(HistoryClock::controlled(
-        profile()?,
-        generation,
-        time_core::FixtureAffineChart::new(frames, domain, 0.0, 0.0)
-            .map_err(|_: time_core::FixtureChartError| Failure::Control)?,
-    )))
+    Ok(Arc::new(
+        HistoryClock::controlled(
+            exchange,
+            &context,
+            generation,
+            time_core::FixtureAffineChart::new(frames, domain, 0.0, 0.0)
+                .map_err(|_: time_core::FixtureChartError| Failure::Control)?,
+        )
+        .map_err(|_| Failure::Control)?,
+    ))
 }
 
 /// Bind an independently selected claim interval before joining the worker.
@@ -222,31 +268,50 @@ pub(super) fn history_clock_on_mapping(mapping: u64) -> Result<Arc<HistoryClock>
 pub(super) fn mapping_for_claims(
     bounds: MappingBounds,
     clock: Arc<HistoryClock>,
+    receive_limit: Duration,
+    claims: [u64; 2],
+) -> Result<HistoryMapping, Failure> {
+    let calendar: LeapContext<'static> = *clock.calendar();
+    mapping_with_calendar(bounds, clock, receive_limit, claims, &calendar)
+}
+
+/// Keep these fixtures independent of host time. Public labels may coincide.
+/// # Errors
+/// Reject invalid coverage, revision or signed records.
+fn ledger(
     crossing: bool,
+    history_before: u64,
+    revision: u64,
+) -> Result<LeapKnowledge<'static>, Failure> {
+    // A controlled month boundary on 1 January 2077 lies strictly between T2 and T3.
+    const BASELINE: [(u64, i32); 1] = [(2_272_060_800, 10)];
+    const CHANGED: [(u64, i32); 2] = [(2_272_060_800, 10), (5_585_673_600, 11)];
+    LeapKnowledge::new(
+        if crossing { &CHANGED } else { &BASELINE },
+        LeapHistoryBefore::new(history_before).map_err(|_| Failure::Control)?,
+        None,
+        None,
+        LeapDataIdentity::new(revision, [1; 32], [2; 32]).map_err(|_| Failure::Control)?,
+    )
+    .map_err(|_| Failure::Control)
+}
+
+/// Supply the clock's own inputs, except in the substitution control.
+/// # Errors
+/// Refuse unsupported coverage, claims or clock and quality declarations.
+fn mapping_with_calendar(
+    bounds: MappingBounds,
+    clock: Arc<HistoryClock>,
     receive_limit: Duration,
     [earliest, latest]: [u64; 2],
+    calendar: &LeapContext<'static>,
 ) -> Result<HistoryMapping, Failure> {
-    let span: EraWindow = clock.profile.dates();
-    let scope: LeapDateScope = LeapDateScope::new(span).map_err(|_| Failure::Control)?;
     let claim: EraWindow = EraWindow::new(ERA + i128::from(earliest), ERA + i128::from(latest))
         .map_err(|_| Failure::Control)?;
-    // A controlled month boundary on 1 January 2077 lies strictly between T2 and T3.
-    let baseline: [(u64, i32); 1] = [(2_272_060_800, 10)];
-    let changed: [(u64, i32); 2] = [(2_272_060_800, 10), (5_585_673_600, 11)];
-    let records: &[(u64, i32)] = if crossing { &changed } else { &baseline };
-    let knowledge: LeapKnowledge<'_> = LeapKnowledge::new(
-        records,
-        LeapHistoryBefore::new(6_000_000_001).map_err(|_| Failure::Control)?,
-        None,
-        None,
-        LeapDataIdentity::new(1, [1; 32], [2; 32]).map_err(|_| Failure::Control)?,
-    )
-    .map_err(|_| Failure::Control)?;
-    let calendar: ReceiptCalendar =
-        ReceiptCalendar::new(&knowledge, scope, claim, span, None).map_err(|_| Failure::Control)?;
     HistoryMapping::controlled(
         bounds,
         calendar,
+        claim,
         HistoryDeclaration {
             clock,
             quality: assumptions()?,
@@ -265,7 +330,7 @@ pub(super) fn mapping_for_claims(
 /// Refuse a declaration outside the admitted numeric domain.
 fn profile() -> Result<ExperimentalProfile, Failure> {
     ExperimentalProfile::new(
-        2_272_060_800,
+        2_272_060_920,
         6_000_000_000,
         super::LOOPBACK_MEASUREMENT_ALLOWANCE_NS,
     )
@@ -503,7 +568,7 @@ struct OriginalTimes {
 struct WorkerReadback {
     report: ManagedProtectedReport,
     times: OriginalTimes,
-    peer: [super::LoopbackPeerLeg<Instant>; 2],
+    peer: [LoopbackPeerLeg<Instant>; 2],
 }
 
 /// Retained source state, historical report and independent original times.
@@ -800,10 +865,13 @@ fn run_worker(
             }
             let observed: ObservedInvocation =
                 finish_observing(result, &stop, Some(active), || Ok(()));
-            let report: ManagedProtectedReport =
-                ManagedProtectedReport::from_observed(Ok(observed))
-                    .map_err(|_| Failure::Control)?;
-            let peer: [super::LoopbackPeerLeg<Instant>; 2] =
+            let report: ManagedProtectedReport = ManagedProtectedReport::from_plan(
+                Ok(observed),
+                ManagedProtectedPlan::OneAuthenticatedSuccessor,
+                Some(attempt),
+            )
+            .map_err(|_| Failure::Control)?;
+            let peer: [LoopbackPeerLeg<Instant>; 2] =
                 peer_join.join().map_err(|_| Failure::Control)??;
             Ok(WorkerReadback {
                 report,
@@ -903,17 +971,18 @@ fn original_times(
 impl OriginalTimes {
     /// Attach only the original pair's native brackets and controlled processing reads.
     fn receiving(&self, receiving: ManagedReceivingContext) -> ManagedReceivingContext {
-        let base: u64 = 134_413_641_600_000_000;
+        let start: u32 = super::next_capture_window();
+        let base: u64 = 134_413_641_600_000_000 + u64::from(start);
         receiving
             .with_fixture_native_captures(
                 &[Arc::clone(&self.opener), Arc::clone(&self.original)],
                 [
                     FixtureNativeCapture {
-                        qpc: 10,
+                        qpc: 10 + i64::from(start),
                         filetime: [base, base + 1, base + 2],
                     },
                     FixtureNativeCapture {
-                        qpc: 11,
+                        qpc: 11 + i64::from(start),
                         filetime: [base + 2, base + 3, base + 4],
                     },
                 ],
@@ -938,6 +1007,7 @@ fn assert_commit(
     ordinal: u64,
     revision: u64,
 ) -> Result<Instant, Failure> {
+    assert_publication(row, report)?;
     let ManagedProtectedTerminal::Ordinary(receipt) = report.terminal() else {
         return Err(Failure::Control);
     };
@@ -1034,6 +1104,1074 @@ fn assert_commit(
         "committed receive or eligibility cutoff changed"
     );
     Ok(origin)
+}
+
+/// Compare the public historical receipt with the locked Core contribution.
+/// # Errors
+/// Refuse a missing admission or an unrepresentable input.
+/// # Panics
+/// Fail on any change of original identity, time or cutoff.
+fn assert_publication(row: &Snapshot, report: &ManagedProtectedReport) -> Result<(), Failure> {
+    let evidence: &crate::ProtectedSeriesEvidence<1> = report.evidence().ok_or(Failure::Control)?;
+    let [input] = evidence.inputs();
+    assert!(evidence.context() == row.context && evidence.admitted_at() == row.admission);
+    assert_eq!(input.observation_key(), row.key);
+    assert_eq!(input.observation_key(), row.contributor.0);
+    assert_eq!(input.received_at(), row.contributor.1);
+    assert_eq!(input.valid_through(), row.contributor.2);
+    Ok(())
+}
+
+/// Original era-one T2 and T3 of the existing sealed first reply.
+const SINGLE_STAMPS: [u64; 2] = [0x2233_4455_6677_8899, 0x3344_5566_7788_99aa];
+
+impl Fixture {
+    /// Bound the controlled calendar to the original installed source and job lifetime.
+    fn single_bounds(&self) -> MappingBounds {
+        MappingBounds::new(
+            self.installed.expected.clone(),
+            self.origin_bracket.start..self.mapping_end,
+            Duration::ZERO,
+            Duration::from_nanos(1),
+            ACCEPT_LIMIT,
+        )
+    }
+
+    /// Retain the original source and chart for fresh issuance.
+    /// # Errors
+    /// Preserve invalid calendar, bounds and quality declarations.
+    fn single_mapping(&self, clock: &Arc<HistoryClock>) -> Result<HistoryMapping, Failure> {
+        mapping_for_claims(
+            self.single_bounds(),
+            Arc::clone(clock),
+            RECEIVE_LIMIT,
+            SINGLE_STAMPS,
+        )
+    }
+
+    /// Read exactly one committed original from the installed slot.
+    /// # Errors
+    /// Refuse a changed owner, missing epoch or additional row.
+    fn single_row(&self) -> Result<Snapshot, Failure> {
+        let owner: MutexGuard<'_, SourceHistory> = self
+            .installed
+            .authority
+            .history_slot(&self.installed.expected)
+            .map_err(Failure::SourcePolicy)?;
+        Snapshot::inspect(owner.committed().ok_or(Failure::Control)?)
+    }
+}
+
+/// Check the single job before the real join consumer. Vary only the
+/// guarded closing instant and the controlled local clock observations.
+/// # Panics
+/// Fail if another packet was sent, a nonterminal exists or the worker did not retire.
+fn single_capture(
+    context: ManagedReceivingContext,
+    joined: &ReceivingOutcome,
+    close: Option<Duration>,
+) -> ManagedReceivingContext {
+    let original = joined.original_joined();
+    assert_eq!(original.termination, Termination::Returned);
+    assert!(
+        original.retired
+            && original.first_receipt().is_none()
+            && original.middle_receipt().is_none()
+    );
+    assert!(matches!(
+        original.datagram_work_snapshot(),
+        Some((1, 1, 0..=61))
+    ));
+    let Some(Ok(InvocationCompletion::ManagedSuccessor(result))) = original.operation.as_ref()
+    else {
+        return context;
+    };
+    let Ok(ManagedSuccessorEffect::Ordinary(last)) = &result.result else {
+        return context;
+    };
+    let committed: Instant = last.history().committed_at();
+    let end: Instant = match close {
+        None => committed,
+        Some(age) => {
+            let Some(end) = last.history().received_at().checked_add(age) else {
+                return context;
+            };
+            end
+        }
+    };
+    let start: u32 = super::next_capture_window();
+    let wall: u64 = 134_413_641_600_000_000 + u64::from(start);
+    context
+        .with_fixture_native_captures(
+            &[Arc::clone(last)],
+            [FixtureNativeCapture {
+                qpc: 10 + i64::from(start),
+                filetime: [wall, wall + 1, wall + 2],
+            }],
+            None,
+        )
+        .with_observed_at(committed)
+        .with_history_publication_reads([committed, end])
+}
+
+/// Exercise the normal owned facade and one real loopback request. Only the
+/// submitted plan can be crossed for the refusal control.
+/// # Errors
+/// Preserve setup, worker, peer and admission failures.
+/// # Panics
+/// Require exact packet accounting, plan selection and the expected disposition.
+fn single_job(
+    fixture: &Fixture,
+    worker: ReusableTrialWorker<'_>,
+    admission: &'static ProcessAdmission,
+    issuer: Option<&Arc<HistoryMappingOwner>>,
+    close: Option<Duration>,
+    expected: Option<ProtectedReceiptAdmission>,
+    reply: &'static [u8],
+) -> Result<Option<ManagedProtectedReport>, Failure> {
+    fixture.wait_for_floor()?;
+    let cutoff: Instant = Instant::now().checked_add(WAIT).ok_or(Failure::Deadline)?;
+    let mapping: Option<HistoryMappingLease> = issuer
+        .map(|owner| owner.lease().ok_or(Failure::Control))
+        .transpose()?;
+    let plan: ManagedProtectedPlan = if expected.is_some() {
+        ManagedProtectedPlan::OneAuthenticatedExchange
+    } else {
+        ManagedProtectedPlan::OneAuthenticatedSuccessor
+    };
+    let (outcome, seen): (
+        Result<ManagedProtectedReport, SourceProtectedProbeFailure>,
+        LoopbackPeerLeg<Instant>,
+    ) = std::thread::scope(|scope| -> Result<_, Failure> {
+        let peer = std::thread::Builder::new()
+            .spawn_scoped(scope, || {
+                serve_initial(&fixture.socket, reply, || Ok(Instant::now()))
+            })
+            .map_err(|_| Failure::Control)?;
+        let outcome = fixture.installed.authority.invoke_plan_with(
+            (&fixture.installed.expected, mapping, Some(cutoff), plan),
+            worker.worker,
+            |_| Ok(|| Ok(())),
+            |reservation, requests| {
+                let selected: ProtectedRequests = if expected.is_some() {
+                    assert!(requests == ProtectedRequests::Single);
+                    requests
+                } else {
+                    assert!(requests == ProtectedRequests::Successor);
+                    ProtectedRequests::Single
+                };
+                super::submit_selected_loopback(
+                    (reservation, selected),
+                    admission,
+                    Arc::clone(worker.provider),
+                    cutoff,
+                    fixture.remote,
+                    Hooks::none(),
+                )
+            },
+            |context, joined| single_capture(context, joined, close),
+            #[cfg(windows)]
+            None,
+        );
+        Ok((outcome, peer.join().map_err(|_| Failure::Control)??))
+    })?;
+    assert_eq!(worker.provider.get().map(Weak::strong_count), Some(1));
+    let Some(disposition) = expected else {
+        let Err(error) = outcome else {
+            return Err(Failure::Control);
+        };
+        assert_eq!(error.labels(), ("currentness", "control"));
+        return Ok(None);
+    };
+    let report: ManagedProtectedReport = outcome.map_err(|_| Failure::Control)?;
+    assert_single_job(
+        &report,
+        seen,
+        disposition,
+        ManagedPowerObservation::NoEventObserved,
+        reply.len(),
+    )?;
+    assert_eq!(report.power_unregistration_error(), None);
+    Ok(Some(report))
+}
+
+/// Match a terminal report to the one request observed by the peer.
+/// # Errors
+/// Refuse a non-ordinary result for the sealed ordinary fixture.
+/// # Panics
+/// Require the selected plan, work, endpoint, chronology and publication.
+fn assert_single_job(
+    report: &ManagedProtectedReport,
+    seen: LoopbackPeerLeg<Instant>,
+    admission: ProtectedReceiptAdmission,
+    power: ManagedPowerObservation,
+    reply_bytes: usize,
+) -> Result<(), Failure> {
+    let ManagedProtectedTerminal::Ordinary(receipt) = report.terminal() else {
+        return Err(Failure::Control);
+    };
+    assert_eq!(
+        report.plan(),
+        ManagedProtectedPlan::OneAuthenticatedExchange
+    );
+    assert!(report.first().is_none() && report.native_capture_pair().is_none());
+    assert!(report.receive_ages_at_terminal_join().is_none() && report.first_nak_at().is_none());
+    assert_eq!(report.power_observation(), Some(power));
+    assert_eq!(
+        (report.attempted_sends(), report.fully_submitted_sends()),
+        (1, 1)
+    );
+    assert_eq!(
+        report.remaining_association_work(),
+        Some((31, 31, 131_072 - reply_bytes))
+    );
+    assert!(report.remaining_driver_work() <= 61);
+    assert_eq!(receipt.local_endpoint(), seen.client_endpoint);
+    assert_eq!(receipt.peer_endpoint(), seen.peer_endpoint);
+    assert!(seen.received <= seen.sending && seen.sending <= receipt.received_at());
+    assert_eq!(receipt.admission(), admission);
+    assert_eq!(
+        receipt.leap_assessment().is_some(),
+        admission == ProtectedReceiptAdmission::HistoryCommitted
+    );
+    assert_eq!(
+        report.evidence().is_some(),
+        admission == ProtectedReceiptAdmission::HistoryCommitted
+    );
+    Ok(())
+}
+
+/// Accept, withdraw after preparation and reissue through the same owner.
+/// # Errors
+/// Preserve failed joins, construction and checked clock arithmetic.
+/// # Panics
+/// Fail if a refusal changes the source, an older report changes or a new row uses a freshened age.
+#[test]
+fn single_exchange_commits_original_and_reissues() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    let fixture: Fixture = Fixture::new()?;
+    let worker: ManagedWorker = ManagedWorker::new(&SLOT);
+    let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+    let shared: ReusableTrialWorker<'_> = ReusableTrialWorker {
+        worker: &worker,
+        provider: &provider,
+    };
+    let clock: Arc<HistoryClock> = history_clock()?;
+    let visits: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
+    let count: Arc<AtomicUsize> = Arc::clone(&visits);
+    let issuer: Arc<HistoryMappingOwner> = Arc::new(
+        HistoryMappingOwner::new(label(INITIAL_REVISION)?, fixture.single_mapping(&clock)?)
+            .with_before_publish(move |owner| {
+                if count.fetch_add(1, Ordering::AcqRel) == 1 {
+                    assert!(owner.replace(None).is_ok());
+                }
+            }),
+    );
+    let run = |close, expected| -> Result<ManagedProtectedReport, Failure> {
+        single_job(
+            &fixture,
+            shared,
+            &ADMISSION,
+            Some(&issuer),
+            close,
+            Some(expected),
+            LoopbackSuccessor::ApplyOrdinary.first_reply(),
+        )?
+        .ok_or(Failure::Control)
+    };
+    let first: ManagedProtectedReport = run(None, ProtectedReceiptAdmission::HistoryCommitted)?;
+    let original: Snapshot = fixture.single_row()?;
+    assert_publication(&original, &first)?;
+    let ManagedProtectedTerminal::Ordinary(receipt) = first.terminal() else {
+        return Err(Failure::Control);
+    };
+    let assessment: ProtectedLeapAssessment = receipt.leap_assessment().ok_or(Failure::Control)?;
+    assert_eq!(assessment.warning(), ProtectedLeapWarning::Silent);
+    assert_eq!(assessment.day_end(), LeapAtDayEnd::AmbiguousDay);
+    assert_eq!(assessment.exchange(), LeapEventKnowledge::NoEvents);
+    let origin: Instant = receipt
+        .committed_at()
+        .checked_sub(Duration::from_nanos(original.admission.nanoseconds()))
+        .ok_or(Failure::Deadline)?;
+    assert!(fixture.origin_bracket.start <= origin && origin <= fixture.origin_bracket.end);
+    assert_eq!(
+        origin.checked_add(Duration::from_nanos(original.contributor.1.nanoseconds())),
+        Some(receipt.received_at())
+    );
+    assert_eq!(
+        origin.checked_add(Duration::from_nanos(original.contributor.2.nanoseconds())),
+        receipt.received_at().checked_add(RECEIVE_LIMIT)
+    );
+    let [send, _, receive] = receipt.application_clock_captures();
+    let wall: i128 = numerics_tests::ntp_nanoseconds(send.utc())?
+        + numerics_tests::ntp_nanoseconds(receive.utc())?;
+    let [t2, t3] = SINGLE_STAMPS;
+    assert_eq!(
+        original.phase,
+        1_000_000_000 * (ERA * 2 + i128::from(t2) + i128::from(t3)) - (1_i128 << 32) * wall
+    );
+    let refused: ManagedProtectedReport = run(None, ProtectedReceiptAdmission::MappingWithdrawn)?;
+    assert!(refused.evidence().is_none() && original == fixture.single_row()?);
+    issuer
+        .replace(Some(fixture.single_mapping(&clock)?))
+        .map_err(|_| Failure::Control)?;
+    let fresh: ManagedProtectedReport = run(
+        Some(RECEIVE_LIMIT),
+        ProtectedReceiptAdmission::HistoryCommitted,
+    )?;
+    let current: Snapshot = fixture.single_row()?;
+    assert_publication(&current, &fresh)?;
+    assert_eq!(visits.load(Ordering::Acquire), 3);
+    assert_eq!((original.key.get(), current.key.get()), (1, 3));
+    assert!(
+        current.admission == current.contributor.2
+            && current.contributor.1 > original.contributor.1
+    );
+    assert_publication(&original, &first)?;
+    drop(worker);
+    assert_eq!(provider.get().map(Weak::strong_count), Some(0));
+    Ok(())
+}
+
+/// Send the same authenticated, silent reply through both sides of one
+/// independent calendar edge. Reacquisition must use another real request.
+/// # Errors
+/// Preserve invalid mapping, loopback, clock and publication failures.
+/// # Panics
+/// A guarded job must leave the prior row and its freshness untouched.
+fn check_event_edge(
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    calendar: LeapKnowledge<'static>,
+    event: u64,
+) -> Result<(), Failure> {
+    use ProtectedReceiptAdmission::{HistoryCalendar, HistoryCommitted};
+    let fixture: Fixture = Fixture::new()?;
+    let worker: ManagedWorker = ManagedWorker::new(slot);
+    let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+    let issue = |start: u64, edge: i128| -> Result<Arc<HistoryClock>, Failure> {
+        let exchange: ExperimentalProfile = ExperimentalProfile::new(
+            start,
+            6_000_000_000,
+            super::LOOPBACK_MEASUREMENT_ALLOWANCE_NS,
+        )
+        .map_err(|_| Failure::Control)?;
+        clock_for_interval(INITIAL_REVISION, calendar, exchange, edge)
+    };
+    let run = |clock: &Arc<HistoryClock>,
+               expected: ProtectedReceiptAdmission|
+     -> Result<ManagedProtectedReport, Failure> {
+        let issuer: Arc<HistoryMappingOwner> = Arc::new(HistoryMappingOwner::new(
+            label(INITIAL_REVISION)?,
+            fixture.single_mapping(clock)?,
+        ));
+        single_job(
+            &fixture,
+            ReusableTrialWorker {
+                worker: &worker,
+                provider: &provider,
+            },
+            admission,
+            Some(&issuer),
+            None,
+            Some(expected),
+            LoopbackSuccessor::ApplyOrdinary.first_reply(),
+        )?
+        .ok_or(Failure::Control)
+    };
+    let after: u64 = event.checked_add(121).ok_or(Failure::Control)?;
+    let at: i128 = i128::from(event) << 32;
+    let healthy: Arc<HistoryClock> = issue(after, at + 1)?;
+    let first: ManagedProtectedReport = run(&healthy, HistoryCommitted)?;
+    let row: Snapshot = fixture.single_row()?;
+    assert_publication(&row, &first)?;
+    // First touch the exchange itself, then change only the outer guard
+    // by one Q32 tick, leaving all peer and local exchange dates intact.
+    for touching in [issue(event, at)?, issue(after, at)?] {
+        assert!(!touching.exchange().crosses_leap_boundary());
+        let refused: ManagedProtectedReport = run(&touching, HistoryCalendar)?;
+        assert!(refused.evidence().is_none() && fixture.single_row()? == row);
+    }
+    let foreign: Arc<HistoryClock> = issue(after, at)?;
+    assert!(matches!(
+        fixture
+            .single_mapping(&healthy)?
+            .redeclare(|declaration: &mut HistoryDeclaration| declaration.clock = foreign),
+        Err(HistoryCalendar)
+    ));
+    let fresh: ManagedProtectedReport = run(&healthy, HistoryCommitted)?;
+    let later: Snapshot = fixture.single_row()?;
+    assert_publication(&later, &fresh)?;
+    assert_eq!((row.key.get(), later.key.get()), (1, 4));
+    assert!(later.contributor.1 > row.contributor.1);
+    Ok(())
+}
+
+/// Exercise the last positive event in the reviewed release ledger.
+/// # Errors
+/// Preserve ledger admission and actual worker failures.
+#[test]
+fn single_exchange_guards_bundled_event() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    check_event_edge(
+        &SLOT,
+        &ADMISSION,
+        time_domain::bundled_leap_knowledge().map_err(|_| Failure::Control)?,
+        3_692_217_600,
+    )
+}
+
+/// Only 1 March 2017 is uncovered. A later continuous rule cannot fill the gap.
+/// # Errors
+/// Preserve ledger admission and actual worker failures.
+#[test]
+fn single_exchange_guards_possible_month_start() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    const MARCH: u64 = 3_697_315_200;
+    let calendar: LeapKnowledge<'static> = LeapKnowledge::new(
+        &[(2_272_060_800, 10)],
+        LeapHistoryBefore::new(MARCH).map_err(|_| Failure::Control)?,
+        None,
+        Some(time_domain::LeapContinuousFrom::new(MARCH + 86_400).map_err(|_| Failure::Control)?),
+        LeapDataIdentity::new(2, [3; 32], [4; 32]).map_err(|_| Failure::Control)?,
+    )
+    .map_err(|_| Failure::Control)?;
+    check_event_edge(&SLOT, &ADMISSION, calendar, MARCH)
+}
+
+/// Keep one chart through a healthy commit, a foreign interval answer
+/// with identical date and dataset labels, and a fresh valid job.
+/// # Errors
+/// Propagate invalid leases, execution and independent history failures.
+/// # Panics
+/// Calendar substitution must leave every prior row and time unchanged.
+#[test]
+fn single_exchange_rejects_changed_calendar_on_same_chart() -> Result<(), Failure> {
+    use ProtectedReceiptAdmission::{HistoryCalendar, HistoryCommitted};
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    let fixture: Fixture = Fixture::new()?;
+    let worker: ManagedWorker = ManagedWorker::new(&SLOT);
+    let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+    let clock: Arc<HistoryClock> = history_clock()?;
+    let run = |history_before, expected| -> Result<ManagedProtectedReport, Failure> {
+        let calendar: LeapContext<'static> = LeapContext::new(
+            ledger(false, history_before, 1)?,
+            clock.profile.dates(),
+            clock.calendar().protection(),
+        )
+        .map_err(|_| Failure::Control)?;
+        let mapping: HistoryMapping = mapping_with_calendar(
+            fixture.single_bounds(),
+            Arc::clone(&clock),
+            RECEIVE_LIMIT,
+            SINGLE_STAMPS,
+            &calendar,
+        )?;
+        let issuer: Arc<HistoryMappingOwner> =
+            Arc::new(HistoryMappingOwner::new(label(INITIAL_REVISION)?, mapping));
+        single_job(
+            &fixture,
+            ReusableTrialWorker {
+                worker: &worker,
+                provider: &provider,
+            },
+            &ADMISSION,
+            Some(&issuer),
+            None,
+            Some(expected),
+            LoopbackSuccessor::ApplyOrdinary.first_reply(),
+        )?
+        .ok_or(Failure::Control)
+    };
+    let first: ManagedProtectedReport = run(6_000_000_001, HistoryCommitted)?;
+    let original: Snapshot = fixture.single_row()?;
+    assert_publication(&original, &first)?;
+    let refused: ManagedProtectedReport = run(6_000_000_000, HistoryCalendar)?;
+    assert!(refused.evidence().is_none() && fixture.single_row()? == original);
+    // All answers over these dates match, but the independent coverage end differs.
+    let later: ManagedProtectedReport = run(6_000_000_002, HistoryCalendar)?;
+    assert!(later.evidence().is_none() && fixture.single_row()? == original);
+    let foreign: Arc<HistoryClock> = uncovered_clock()?;
+    assert!(matches!(
+        fixture
+            .single_mapping(&clock)?
+            .redeclare(|declaration: &mut HistoryDeclaration| {
+                declaration.clock = foreign;
+            }),
+        Err(HistoryCalendar)
+    ));
+    let fresh: ManagedProtectedReport = run(6_000_000_001, HistoryCommitted)?;
+    let current: Snapshot = fixture.single_row()?;
+    assert_publication(&current, &fresh)?;
+    assert_eq!((original.key.get(), current.key.get()), (1, 4));
+    Ok(())
+}
+
+/// Keep the same folded T2/T3, original source, calendar and worker through
+/// a silent success, a conflicting deletion warning and fresh recovery.
+/// # Errors
+/// Reject invalid setup, missing report facts or a failed probe write.
+/// # Panics
+/// A conflicting alert cannot substitute a row or advance its freshness.
+#[test]
+fn single_exchange_reports_original_calendar() -> Result<(), Failure> {
+    use crate::nts_ke_experiment::response::fixtures::{
+        LOOPBACK_DELETION_QUALITY_REPLY as DELETION, LOOPBACK_FIRST_QUALITY_REPLY as SILENT,
+    };
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    let fixture: Fixture = Fixture::new()?;
+    let worker: ManagedWorker = ManagedWorker::new(&SLOT);
+    let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+    let shared: ReusableTrialWorker<'_> = ReusableTrialWorker {
+        worker: &worker,
+        provider: &provider,
+    };
+    // T3 falls mid-month on 11 May 2063. The exchange support extends
+    // one second beyond event coverage without reaching a possible event.
+    let mapping: HistoryMapping = mapping_for_claims(
+        fixture.single_bounds(),
+        uncovered_clock()?,
+        RECEIVE_LIMIT,
+        [SINGLE_STAMPS[1]; 2],
+    )?;
+    let issuer: Arc<HistoryMappingOwner> =
+        Arc::new(HistoryMappingOwner::new(label(INITIAL_REVISION)?, mapping));
+    let run = |reply, expected| -> Result<ManagedProtectedReport, Failure> {
+        single_job(
+            &fixture,
+            shared,
+            &ADMISSION,
+            Some(&issuer),
+            None,
+            Some(expected),
+            reply,
+        )?
+        .ok_or(Failure::Control)
+    };
+    assert_eq!((SILENT.len(), DELETION.len()), (156, 140));
+    let first: ManagedProtectedReport = run(SILENT, ProtectedReceiptAdmission::HistoryCommitted)?;
+    let original: Snapshot = fixture.single_row()?;
+    assert_publication(&original, &first)?;
+    let refused: ManagedProtectedReport = run(
+        DELETION,
+        ProtectedReceiptAdmission::HistoryLeapConflict { contributor: 0 },
+    )?;
+    assert!(original == fixture.single_row()?);
+    let fresh: ManagedProtectedReport = run(SILENT, ProtectedReceiptAdmission::HistoryCommitted)?;
+    let current: Snapshot = fixture.single_row()?;
+    assert_publication(&current, &fresh)?;
+    assert_eq!((original.key.get(), current.key.get()), (1, 3));
+    assert!(current.contributor.1 > original.contributor.1);
+    issuer.replace(None).map_err(|_| Failure::Control)?;
+    for (report, li) in [(first, 0), (refused, 2), (fresh, 0)] {
+        let ManagedProtectedTerminal::Ordinary(receipt) = report.terminal() else {
+            return Err(Failure::Control);
+        };
+        assert_eq!(receipt.leap_indicator(), li);
+        assert_eq!(
+            receipt
+                .peer_timestamps()
+                .map(|stamp: ntp_wire::NtpTimestamp| stamp.bits()),
+            SINGLE_STAMPS
+        );
+        let (status, cause, rows, facts): (ExitCode, &str, u8, &str) = if li == 0 {
+            let value: ProtectedLeapAssessment =
+                receipt.leap_assessment().ok_or(Failure::Control)?;
+            assert_eq!(value.warning(), ProtectedLeapWarning::Silent);
+            assert_eq!(value.day_end(), LeapAtDayEnd::NoEvent);
+            assert_eq!(value.exchange(), LeapEventKnowledge::Unknown);
+            (
+                ExitCode::SUCCESS,
+                "history-committed",
+                1,
+                "warning=silent day_end=no-event exchange=unknown",
+            )
+        } else {
+            assert_eq!(receipt.leap_assessment(), None);
+            (
+                ExitCode::FAILURE,
+                "leap-conflict",
+                0,
+                "warning=absent day_end=absent exchange=absent",
+            )
+        };
+        let mut stdout: Vec<u8> = Vec::new();
+        let mut stderr: Vec<u8> = Vec::new();
+        let code: ExitCode = output::write_managed(&Ok(report), &mut stdout, &mut stderr)
+            .map_err(|_| Failure::Control)?;
+        assert_eq!(code, status);
+        assert_eq!(stderr, b"");
+        assert_eq!(stdout, format!("scope=engine-ke-managed-utc eligible=0 fresh_sync=0 outcome=ordinary cause={cause} authenticated=1 history_rows={rows} attempted_sends=1 fully_submitted_sends=1 li={li} {facts} power=no-event native_cleanup_qualified=0\n").as_bytes());
+    }
+    drop(worker);
+    assert_eq!(provider.get().map(Weak::strong_count), Some(0));
+    Ok(())
+}
+
+/// Cross a complete single exchange with the pair selection and refuse a late close.
+/// # Errors
+/// Preserve real acquisition, timing and publication failures.
+/// # Panics
+/// Refusals must retain the original row, freshness and provider custody.
+#[test]
+fn single_exchange_rejects_crossed_plan_and_late_authority() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static ADMISSION: ProcessAdmission = ProcessAdmission::new();
+    let fixture: Fixture = Fixture::new()?;
+    let worker: ManagedWorker = ManagedWorker::new(&SLOT);
+    let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+    let shared: ReusableTrialWorker<'_> = ReusableTrialWorker {
+        worker: &worker,
+        provider: &provider,
+    };
+    let issuer: Arc<HistoryMappingOwner> = Arc::new(HistoryMappingOwner::new(
+        label(INITIAL_REVISION)?,
+        fixture.single_mapping(&history_clock()?)?,
+    ));
+    let run = |mapping, close, expected| {
+        single_job(
+            &fixture,
+            shared,
+            &ADMISSION,
+            mapping,
+            close,
+            expected,
+            LoopbackSuccessor::ApplyOrdinary.first_reply(),
+        )
+    };
+    let first: ManagedProtectedReport = run(
+        Some(&issuer),
+        None,
+        Some(ProtectedReceiptAdmission::HistoryCommitted),
+    )?
+    .ok_or(Failure::Control)?;
+    let before: Snapshot = fixture.single_row()?;
+    assert!(run(Some(&issuer), None, None)?.is_none());
+    assert!(fixture.single_row()? == before);
+    assert!(
+        run(
+            None,
+            None,
+            Some(ProtectedReceiptAdmission::MappingUnavailable)
+        )?
+        .is_some()
+    );
+    assert!(fixture.single_row()? == before);
+    let late: Duration = RECEIVE_LIMIT
+        .checked_add(Duration::from_nanos(1))
+        .ok_or(Failure::Deadline)?;
+    assert!(
+        run(
+            Some(&issuer),
+            Some(late),
+            Some(ProtectedReceiptAdmission::ReceiptAge)
+        )?
+        .is_some()
+    );
+    assert!(fixture.single_row()? == before);
+    assert_publication(&before, &first)?;
+    drop(worker);
+    assert_eq!(provider.get().map(Weak::strong_count), Some(0));
+    Ok(())
+}
+
+/// Result from the selected managed mode, before any sink access.
+type ProbeOutcome = Result<ManagedProtectedReport, SourceProtectedProbeFailure>;
+
+/// Return the actual peer observation alongside the independent worker outcome.
+type ProbeExchange = (ProbeOutcome, LoopbackPeerLeg<Instant>);
+
+/// Build only CLI atoms, leaving all destination and policy checks to the probe.
+fn probe_arguments(udp: &str) -> [OsString; 4] {
+    [
+        "--managed-protected-utc",
+        "127.0.0.1:4460",
+        "Time.Example",
+        udp,
+    ]
+    .map(OsString::from)
+}
+
+/// Neither a rejected request nor either older mode may install the permanent root.
+/// # Errors
+/// Preserve a missing refusal or an unexpected diagnostic failure.
+/// # Panics
+/// Fail if the probe changes an older form, installs or submits before full admission.
+#[test]
+fn probe_rejects_invalid_inputs_before_installation() -> Result<(), Failure> {
+    let reject = |args: Vec<OsString>, expected: Option<(&str, &str)>| -> Result<(), Failure> {
+        let mut values: std::iter::Peekable<std::vec::IntoIter<OsString>> =
+            args.clone().into_iter().peekable();
+        let installed: std::cell::Cell<bool> = std::cell::Cell::new(false);
+        let result: Option<ProbeOutcome> = selected_probe(
+            &mut values,
+            |_| {
+                installed.set(true);
+                Err(SourcePolicyError::AlreadyInstalled)
+            },
+            |_, _, _| {
+                Err(SourceProtectedProbeFailure::from_run_failure(
+                    super::RunFailed::CallerContext,
+                ))
+            },
+        );
+        assert!(!installed.get());
+        let Some(labels) = expected else {
+            assert!(result.is_none() && values.eq(args));
+            return Ok(());
+        };
+        let outcome: ProbeOutcome = result.ok_or(Failure::Control)?;
+        let error: &SourceProtectedProbeFailure = outcome.as_ref().err().ok_or(Failure::Control)?;
+        assert_eq!(error.labels(), labels);
+        let mut stdout: Vec<u8> = Vec::new();
+        let mut stderr: Vec<u8> = Vec::new();
+        let code: ExitCode = output::write_managed(&outcome, &mut stdout, &mut stderr)
+            .map_err(|_| Failure::Control)?;
+        assert_eq!(
+            code,
+            if labels.1 == "arguments" {
+                ExitCode::from(2)
+            } else {
+                ExitCode::FAILURE
+            }
+        );
+        assert!(stdout.is_empty() && !stderr.is_empty() && stderr.len() <= 384);
+        assert!(
+            !stderr
+                .windows(4)
+                .any(|chunk| chunk == b"127." || chunk == b"Time")
+        );
+        Ok(())
+    };
+    let valid: Vec<OsString> = probe_arguments("127.0.0.1:123").into();
+    reject(valid[1..3].to_vec(), None)?;
+    let mut legacy: Vec<OsString> = valid[1..3].to_vec();
+    legacy.push("--protected-datagram".into());
+    reject(legacy, None)?;
+    let invalid: Option<(&str, &str)> = Some(("admission", "arguments"));
+    for (slot, value) in [
+        (1, "192.0.2.1:4460"),
+        (2, "invalid name"),
+        (3, "127.0.0.1:0"),
+        (3, "127.0.0.2:123"),
+        (3, "[::1]:123"),
+        (3, "192.0.2.1:123"),
+    ] {
+        let mut bad: Vec<OsString> = valid.clone();
+        bad[slot] = value.into();
+        reject(bad, invalid)?;
+    }
+    for slot in [1, 3] {
+        let mut bad: Vec<OsString> = valid.clone();
+        bad[1] = "[::1]:4460".into();
+        bad[3] = "[::1]:123".into();
+        bad[slot] = "[::1%0]:123".into();
+        reject(bad, invalid)?;
+    }
+    reject(valid[..3].to_vec(), invalid)?;
+    let mut extra: Vec<OsString> = valid.clone();
+    extra.push("extra".into());
+    reject(extra, invalid)?;
+    let runtime: tokio::runtime::Runtime = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .map_err(|_| Failure::Control)?;
+    let _entered: tokio::runtime::EnterGuard<'_> = runtime.enter();
+    reject(valid, Some(("caller-context", "entered-runtime")))
+}
+
+/// A failed observer close alone must override an otherwise successful probe.
+/// # Errors
+/// Preserve either exchange failure.
+/// # Panics
+/// Check that only observer failure changes the diagnostic exit.
+#[test]
+fn probe_observes_single_exchange_and_original_admission() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    let (success, clean): (ExitCode, Vec<u8>) =
+        ordinary_probe(&SLOTS[0], &CLAIMS[0], Ok(()), false)?;
+    assert_eq!(success, ExitCode::SUCCESS);
+    assert_eq!(clean, b"");
+    let (failed, diagnostic): (ExitCode, Vec<u8>) =
+        ordinary_probe(&SLOTS[1], &CLAIMS[1], Err(std::num::NonZeroU32::MIN), false)?;
+    assert_eq!(failed, ExitCode::FAILURE);
+    assert_eq!(
+        diagnostic,
+        b"scope=engine-ke-prototype eligible=0 fresh_sync=0 stage=power-cleanup stop_failed=0 unregistration_failed=1\n"
+    );
+    Ok(())
+}
+
+/// Deliver a resume after receiving but before retirement of the real binding.
+/// # Errors
+/// Preserve setup, observer, command and peer failures.
+/// # Panics
+/// A historical ordinary packet cannot make an invalidated invocation succeed.
+#[test]
+fn probe_preserves_late_resume() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static CLAIM: ProcessAdmission = ProcessAdmission::new();
+    let (status, diagnostic): (ExitCode, Vec<u8>) = ordinary_probe(&SLOT, &CLAIM, Ok(()), true)?;
+    assert_eq!(status, ExitCode::FAILURE);
+    assert_eq!(diagnostic, b"");
+    Ok(())
+}
+
+/// Submit the actual managed command to one controlled provider.
+/// The healthy UDP peer stays bound until the worker and observer have retired.
+/// # Errors
+/// Preserve acquisition, peer, receiver and output failures.
+/// # Panics
+/// Require one original request and the exact unmapped disposition with no Core row.
+fn ordinary_probe(
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    close: Result<(), std::num::NonZeroU32>,
+    resume: bool,
+) -> Result<(ExitCode, Vec<u8>), Failure> {
+    let (socket, remote): (UdpSocket, SocketAddr) = bind_managed_loopback_peer()?;
+    let cutoff: Instant = Instant::now().checked_add(WAIT).ok_or(Failure::Deadline)?;
+    let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+    let mut args: std::iter::Peekable<std::array::IntoIter<OsString, 4>> =
+        probe_arguments(&remote.to_string()).into_iter().peekable();
+    let (result, seen): ProbeExchange =
+        std::thread::scope(|scope| -> Result<ProbeExchange, Failure> {
+            let peer: std::thread::ScopedJoinHandle<'_, Result<LoopbackPeerLeg<Instant>, Failure>> =
+                std::thread::Builder::new()
+                    .spawn_scoped(scope, || {
+                        serve_initial(
+                            &socket,
+                            LoopbackSuccessor::ApplyOrdinary.first_reply(),
+                            || Ok(Instant::now()),
+                        )
+                    })
+                    .map_err(|_| Failure::Control)?;
+            let result: ProbeOutcome = selected_probe(
+                &mut args,
+                crate::source_policy::isolated_authority,
+                |authority, expected, plan| {
+                    assert_eq!(plan, ManagedProtectedPlan::OneAuthenticatedExchange);
+                    assert_eq!(expected.declared_scale(), SourceScale::UnsmearedUtc);
+                    assert_eq!(expected.addresses().len(), 1);
+                    assert!(expected.addresses().allows(remote));
+                    assert!(
+                        authority
+                            .authorize_protected_ke(expected)
+                            .is_ok_and(|selected| {
+                                let target: &crate::KePreviewTarget =
+                                    selected.definition().target();
+                                target.identity() == "Time.Example"
+                                    && target.peer().port() == 4460
+                                    && target.peer().ip() == remote.ip()
+                            })
+                    );
+                    let outcome: ProbeOutcome = authority.invoke_plan_with(
+                        (expected, None, Some(cutoff), plan),
+                        ManagedWorker::new(slot),
+                        |target| {
+                            if resume {
+                                target.schedule_receiving_resume().map_err(|_| ())?;
+                            }
+                            Ok(move || close)
+                        },
+                        |reservation, requests| {
+                            super::submit_selected_loopback(
+                                (reservation, requests),
+                                admission,
+                                Arc::clone(&provider),
+                                cutoff,
+                                remote,
+                                Hooks::none(),
+                            )
+                        },
+                        |context, joined| single_capture(context, joined, None),
+                        #[cfg(windows)]
+                        None,
+                    );
+                    assert!(
+                        authority
+                            .history_slot(expected)
+                            .is_ok_and(|owner| owner.committed().is_none())
+                    );
+                    outcome
+                },
+            )
+            .ok_or(Failure::Control)?;
+            Ok((result, peer.join().map_err(|_| Failure::Control)??))
+        })?;
+    let report: &ManagedProtectedReport = result.as_ref().map_err(|_| Failure::Control)?;
+    let (power, label): (ManagedPowerObservation, &str) = if resume {
+        (ManagedPowerObservation::Invalidated, "invalidated")
+    } else {
+        (ManagedPowerObservation::NoEventObserved, "no-event")
+    };
+    assert_single_job(
+        report,
+        seen,
+        ProtectedReceiptAdmission::MappingUnavailable,
+        power,
+        156,
+    )?;
+    assert_eq!(provider.get().map(Weak::strong_count), Some(0));
+    socket.set_nonblocking(true).map_err(|_| Failure::Control)?;
+    assert!(
+        socket
+            .recv_from(&mut [0; 1])
+            .is_err_and(|error| error.kind() == std::io::ErrorKind::WouldBlock)
+    );
+    let mut stdout: Vec<u8> = Vec::new();
+    let mut stderr: Vec<u8> = Vec::new();
+    let code: ExitCode =
+        output::write_managed(&result, &mut stdout, &mut stderr).map_err(|_| Failure::Control)?;
+    assert_eq!(report.power_unregistration_error(), close.err());
+    assert_eq!(
+        stdout,
+        format!("scope=engine-ke-managed-utc eligible=0 fresh_sync=0 outcome=ordinary cause=mapping-unavailable authenticated=1 history_rows=0 attempted_sends=1 fully_submitted_sends=1 li=0 warning=absent day_end=absent exchange=absent power={label} native_cleanup_qualified=0\n").as_bytes()
+    );
+    Ok((code, stderr))
+}
+
+/// The controlled KE selects port 123. A different command pin must stop
+/// before exchange. A matching pin receives an authenticated DENY.
+/// # Errors
+/// Refuse missing selection, worker failure or deadline overflow.
+/// # Panics
+/// Check actual exchange count, absence of Core writes and source restriction.
+fn probe_control(
+    slot: &'static WorkerSlot,
+    admission: &'static ProcessAdmission,
+    matches_port: bool,
+) -> Result<ManagedProtectedReport, Failure> {
+    let remote: SocketAddr =
+        SocketAddr::from(([127, 0, 0, 1], if matches_port { 123 } else { 124 }));
+    let mut args: std::iter::Peekable<std::array::IntoIter<OsString, 4>> =
+        probe_arguments(&remote.to_string()).into_iter().peekable();
+    let cutoff: Instant = Instant::now().checked_add(WAIT).ok_or(Failure::Deadline)?;
+    selected_probe(
+        &mut args,
+        crate::source_policy::isolated_authority,
+        |authority, expected, plan| {
+            let result: ProbeOutcome = authority.invoke_plan_with(
+                (expected, None, Some(cutoff), plan),
+                ManagedWorker::new(slot),
+                |_| Ok(|| Err(std::num::NonZeroU32::MIN)),
+                |reservation, requests| {
+                    reservation.submit_selected_fixture(
+                        requests,
+                        admission,
+                        super::component_provider,
+                        move |config, provider, control, writer| {
+                            let mut producer: super::ScriptProducer<'_> =
+                                super::ScriptProducer::new(
+                                    config,
+                                    provider,
+                                    vec![Ok(())],
+                                    super::ExchangeCase::Healthy,
+                                );
+                            producer.managed_initial_control =
+                                Some(super::ProtectedControlKind::Deny);
+                            let outcome: crate::nts_ke_experiment::job::Operation =
+                                super::drive_successor_fixture(
+                                    config,
+                                    provider,
+                                    control,
+                                    &mut producer,
+                                    writer,
+                                );
+                            assert_eq!(
+                                (producer.establish_calls, producer.exchange_calls),
+                                (1, usize::from(matches_port))
+                            );
+                            outcome
+                        },
+                        Hooks::none(),
+                    )
+                },
+                |context, _| context,
+                #[cfg(windows)]
+                None,
+            );
+            assert!(
+                authority
+                    .history_slot(expected)
+                    .is_ok_and(|owner| owner.committed().is_none())
+            );
+            if matches_port {
+                assert!(
+                    authority
+                        .source(0)
+                        .and_then(|source| source.policy_snapshot(remote))
+                        .is_ok_and(
+                            |snapshot| snapshot.source().refused() && snapshot.endpoint().refused()
+                        )
+                );
+            }
+            result
+        },
+    )
+    .ok_or(Failure::Control)?
+    .map_err(|_| Failure::Control)
+}
+
+/// Keep control, port refusal, independent observer failure and sink loss distinct.
+/// # Errors
+/// Preserve original worker and encoding failures.
+/// # Panics
+/// Verify exact typed outcomes, work and no secondary write after a failed sink.
+#[test]
+fn probe_preserves_control_and_sink_failures() -> Result<(), Failure> {
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    for (i, matching) in [false, true].into_iter().enumerate() {
+        let report: ManagedProtectedReport = probe_control(&SLOTS[i], &CLAIMS[i], matching)?;
+        assert_eq!(
+            (report.attempted_sends(), report.fully_submitted_sends()),
+            (usize::from(matching), usize::from(matching))
+        );
+        assert!(report.evidence().is_none());
+        let expected: &str = if matching {
+            assert!(
+                matches!(report.terminal(),ManagedProtectedTerminal::Restriction(control) if control.code()=="DENY" && control.authenticated())
+            );
+            "outcome=restriction cause=DENY authenticated=1 history_rows=0 attempted_sends=1 fully_submitted_sends=1"
+        } else {
+            assert!(
+                matches!(report.terminal(),ManagedProtectedTerminal::Refused(error) if error.labels()==("source-policy","refused"))
+            );
+            "outcome=refused cause=operation authenticated=unknown history_rows=0 attempted_sends=0 fully_submitted_sends=0"
+        };
+        let outcome: ProbeOutcome = Ok(report);
+        let mut stdout: Vec<u8> = Vec::new();
+        let mut stderr: Vec<u8> = Vec::new();
+        let mut short: [u8; 4] = [0; 4];
+        let error: std::io::Error =
+            output::write_managed(&outcome, &mut short.as_mut_slice(), &mut stderr)
+                .err()
+                .ok_or(Failure::Control)?;
+        assert_eq!(error.kind(), std::io::ErrorKind::WriteZero);
+        assert_eq!(&short, b"scop");
+        assert_eq!(stderr, b"");
+        let code: ExitCode = output::write_managed(&outcome, &mut stdout, &mut stderr)
+            .map_err(|_| Failure::Control)?;
+        assert_eq!(code, ExitCode::FAILURE);
+        assert_eq!(
+            stdout,
+            format!("scope=engine-ke-managed-utc eligible=0 fresh_sync=0 {expected} power=no-event native_cleanup_qualified=0\n").as_bytes()
+        );
+        let refusal: &str = if matching {
+            ""
+        } else {
+            "scope=engine-ke-prototype eligible=0 fresh_sync=0 stage=source-policy cause=refused cleanup_stage=none cleanup_cause=none admission_stage=none admission_cause=none\n"
+        };
+        let cleanup: &str = "scope=engine-ke-prototype eligible=0 fresh_sync=0 stage=power-cleanup stop_failed=0 unregistration_failed=1\n";
+        assert_eq!(stderr, format!("{refusal}{cleanup}").as_bytes());
+    }
+    Ok(())
 }
 
 /// Begin with a real committed row; withdraw the original issuer after the next
@@ -1655,8 +2793,7 @@ fn refuse_crossed_successor(
                         times.receiving(receiving)
                     },
                 );
-            let _: [super::LoopbackPeerLeg<Instant>; 2] =
-                peer.join().map_err(|_| Failure::Control)??;
+            let _: [LoopbackPeerLeg<Instant>; 2] = peer.join().map_err(|_| Failure::Control)??;
             outcome.err().ok_or(Failure::Control)
         })?;
     assert_eq!(rejected.labels(), ("currentness", "control"));

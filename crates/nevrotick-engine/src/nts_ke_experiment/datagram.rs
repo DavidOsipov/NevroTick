@@ -66,7 +66,7 @@ mod reached {
         RequestPhase, RetiredCommit, RetiredReplyCommit, SendOutcome, StagedProtectedControl,
         StagedProtectedSuccessor, Ticket,
     };
-    use crate::nts_ke_experiment::job::{NormalOperation, ReceivingOutcome};
+    use crate::nts_ke_experiment::job::{NormalOperation, ProtectedRequests, ReceivingOutcome};
     use crate::nts_ke_experiment::power_target::ActivePower;
     use crate::nts_ke_experiment::profile::{CertificateTimeProvenance, FullAuthenticationBracket};
     #[cfg(any(windows, all(test, target_os = "linux")))]
@@ -103,7 +103,7 @@ mod reached {
         /// Definition from the original submitted configuration.
         configuration: SourceConfigurationSnapshot,
         /// Original selection, including failures before any datagram was sent.
-        history: bool,
+        requests: ProtectedRequests,
         /// Send entries, full local submissions and unused driver credits.
         counts: (usize, usize, usize),
     }
@@ -111,7 +111,7 @@ mod reached {
     impl JoinedDatagramWork {
         /// A partial or complete history selection cannot be projected as a pair.
         pub(in super::super) const fn is_history(&self) -> bool {
-            self.history
+            matches!(self.requests, ProtectedRequests::History)
         }
 
         /// Move the detached history to the report without observing live state.
@@ -136,61 +136,74 @@ mod reached {
         remaining_driver_work: AtomicUsize,
         /// First admitted NAK observed in the actual pending receive path.
         first_nak_at: OnceLock<Instant>,
-        /// Only an explicitly selected history series has this irreversible entry.
-        /// A failed setup consumes it even before the first cookie checkout.
-        history_start: Option<OnceLock<()>>,
+        /// The caller's original request limit survives even a failure before first send.
+        requests: ProtectedRequests,
+        /// A single or history job spends this entry before backend setup.
+        start: OnceLock<()>,
     }
 
     impl ProtectedDatagramWork {
         /// Bind the submitted definition before any backend or driver work.
-        pub(in super::super) const fn new(configuration: SourceConfigurationSnapshot) -> Self {
+        pub(in super::super) const fn selected(
+            configuration: SourceConfigurationSnapshot,
+            requests: ProtectedRequests,
+        ) -> Self {
             Self {
                 configuration,
                 attempted_sends: AtomicUsize::new(0),
                 fully_submitted_sends: AtomicUsize::new(0),
                 remaining_driver_work: AtomicUsize::new(ATTEMPTS),
                 first_nak_at: OnceLock::new(),
-                history_start: None,
+                requests,
+                start: OnceLock::new(),
             }
         }
 
-        /// Select up to three operations only at original history issuance.
-        /// The ordinary successor plan has no series entry.
+        /// Exercise the original successor selection in component controls.
+        #[cfg(test)]
+        pub(in super::super) const fn new(configuration: SourceConfigurationSnapshot) -> Self {
+            Self::selected(configuration, ProtectedRequests::Successor)
+        }
+
+        /// Exercise the original history selection in component controls.
+        #[cfg(test)]
         pub(in super::super) fn for_history(configuration: SourceConfigurationSnapshot) -> Self {
-            Self {
-                history_start: Some(OnceLock::new()),
-                ..Self::new(configuration)
-            }
+            Self::selected(configuration, ProtectedRequests::History)
         }
 
         /// Distinguish selection from success, including before checkout.
         pub(in super::super) const fn is_history(&self) -> bool {
-            self.history_start.is_some()
+            matches!(self.requests, ProtectedRequests::History)
         }
 
-        /// Spend the original series entry before setup without refund on failure.
+        /// A single request cannot earn or spend a continuation.
+        pub(in super::super) const fn is_single(&self) -> bool {
+            matches!(self.requests, ProtectedRequests::Single)
+        }
+
+        /// Spend the original driver entry before setup without refund on failure.
         /// # Errors
         /// Refuse another definition, a different plan or any repeated start.
-        pub(in super::super) fn start_history(
+        pub(in super::super) fn start_driver(
             &self,
             configuration: &SourceConfigurationSnapshot,
         ) -> Result<(), Failure> {
-            if !self.configuration.same_configuration(configuration) {
+            if self.requests == ProtectedRequests::Successor
+                || !self.configuration.same_configuration(configuration)
+            {
                 return Err(Failure::Control);
             }
-            self.history_start
-                .as_ref()
-                .ok_or(Failure::Control)?
-                .set(())
-                .map_err(|()| Failure::Control)
+            self.start.set(()).map_err(|()| Failure::Control)
+        }
+
+        /// A single request cannot check out another cookie after any charged attempt.
+        pub(in super::super) fn admits_checkout(&self, fresh: bool) -> bool {
+            self.start.get().is_some() && (self.is_history() || (self.is_single() && fresh))
         }
 
         /// A second continuation requires actual entry on the original selection.
         pub(in super::super) fn history_started(&self) -> bool {
-            self.history_start
-                .as_ref()
-                .and_then(OnceLock::get)
-                .is_some()
+            self.is_history() && self.start.get().is_some()
         }
 
         /// Read attempted sends, full local submissions and unused driver credits, in order.
@@ -207,7 +220,7 @@ mod reached {
         pub(in super::super) fn joined(&self) -> JoinedDatagramWork {
             JoinedDatagramWork {
                 configuration: self.configuration.clone(),
-                history: self.is_history(),
+                requests: self.requests,
                 counts: self.snapshot(),
             }
         }
@@ -953,6 +966,8 @@ mod reached {
     pub(in super::super) struct ManagedProtectedHistory {
         /// Same genuine packet history as the unmanaged protected result.
         history: ProtectedHistory,
+        /// Selection on the actual control, even after the worker has retired.
+        requests: Option<ProtectedRequests>,
         /// Immutable revision checked by both the sender and final reply consumer.
         configuration: SourceConfigurationSnapshot,
         /// Exact policy epochs from the original request, detached from live policy.
@@ -963,6 +978,12 @@ mod reached {
     }
 
     impl ManagedProtectedHistory {
+        /// A pair opener also has serial one. Only its original selection
+        /// distinguishes it from the terminal of a single request.
+        pub(in super::super) const fn is_single(&self) -> bool {
+            matches!(self.requests, Some(ProtectedRequests::Single))
+        }
+
         /// Borrow only the original immutable pair chart.
         #[cfg(any(windows, test))]
         pub(in super::super) const fn pair_chart(
@@ -1063,23 +1084,22 @@ mod reached {
 
     impl ReceivedManagedSuccessor {
         /// Match the original submission even if it never reached the first send.
-        /// A third ordinary result requires both earlier committed receipts.
-        pub(in super::super) fn matches_requests(
-            &self,
-            requests: super::super::job::ProtectedRequests,
-        ) -> bool {
-            use super::super::{ManagedSuccessorEffect, job::ProtectedRequests};
+        /// An ordinary terminal needs exactly the selected number of predecessors.
+        /// A failed job can retain any committed prefix of that selection.
+        pub(in super::super) fn matches_requests(&self, requests: ProtectedRequests) -> bool {
+            if self.work.requests != requests {
+                return false;
+            }
             let [first, middle]: &[Option<ReceivedOrdinaryReceipt>; 2] = &self.earlier;
+            let ordinary: bool = matches!(
+                self.terminal.result,
+                Ok(super::super::ManagedSuccessorEffect::Ordinary(_))
+            );
             match requests {
-                ProtectedRequests::Successor => !self.work.is_history() && middle.is_none(),
+                ProtectedRequests::Single => first.is_none() && middle.is_none(),
+                ProtectedRequests::Successor => middle.is_none() && (!ordinary || first.is_some()),
                 ProtectedRequests::History => {
-                    self.work.is_history()
-                        && (middle.is_none() || first.is_some())
-                        && (middle.is_some()
-                            || !matches!(
-                                self.terminal.result,
-                                Ok(ManagedSuccessorEffect::Ordinary(_))
-                            ))
+                    (middle.is_none() || first.is_some()) && (!ordinary || middle.is_some())
                 }
             }
         }
@@ -1129,7 +1149,7 @@ mod reached {
                 Result<NativeCaptureExtent, ProtectedNativePairRefusal>,
             > = match (&earlier[0], &result) {
                 (Some(first), Ok(ManagedSuccessorEffect::Ordinary(successor)))
-                    if !work.is_history() =>
+                    if work.requests == ProtectedRequests::Successor =>
                 {
                     first.native_capture().zip(successor.native_capture()).map(
                         |(first, successor): (NativeCaptureExtent, NativeCaptureExtent)| {
@@ -1177,7 +1197,7 @@ mod reached {
             self.greatest_receiving_read
         }
 
-        /// Finish the terminal sample of the normal plan or all three originals
+        /// Finish the sole sample, the terminal of a pair, or all three originals
         /// of the explicitly selected history plan. Never promote a partial series.
         /// Preserve spent original work and each previously refused receipt.
         /// Check the caller's plan against the joined allocation before publication.
@@ -1187,7 +1207,7 @@ mod reached {
             context: &ManagedReceivingContext,
             power: &ActivePower<'_>,
             history: &mut SourceAttempt<'_>,
-            requested: super::super::job::ProtectedRequests,
+            requested: ProtectedRequests,
         ) {
             use super::super::ManagedSuccessorEffect;
 
@@ -1223,7 +1243,7 @@ mod reached {
                         if original.admission()
                             == ProtectedReceiptAdmission::MappingUnavailable =>
                     {
-                        original.set_history_admission(refusal);
+                        original.set_history_admission(refusal, None);
                     }
                     Err(_) => {}
                 }
@@ -2020,6 +2040,7 @@ mod reached {
                 Some(configuration) => {
                     InvocationCompletion::ManagedProtected(Arc::new(ManagedProtectedHistory {
                         history,
+                        requests: control.datagram_work.as_deref().map(|work| work.requests),
                         configuration,
                         policy: self.policy,
                         #[cfg(any(windows, test))]

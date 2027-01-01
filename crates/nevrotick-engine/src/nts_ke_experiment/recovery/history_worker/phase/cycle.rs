@@ -1267,9 +1267,10 @@ mod acquisition {
     use std::sync::{Arc, OnceLock, Weak};
     use std::time::{Duration, Instant, SystemTime};
 
+    use super::super::super::super::next_capture_window;
     use super::super::super::super::persistent_source::await_processing_floor;
     use super::super::super::{
-        Case, Config, ManagedPowerObservation, ManagedWorker, MissingStamp, PassBoundary::Ordered,
+        Case, Config, GapCase, ManagedPowerObservation, ManagedWorker, PassBoundary::Ordered,
         PassEpoch, PassReplies, PassTrial, PassWorker, PowerTarget, ProcessAdmission,
         ProtectedRequests, Readback, ReturnTrial, SeriesTrial, SubmissionReservation, SubmitError,
         SubmittedJob, WorkerSlot, assert_quorum, check_epoch_prefix, check_same_epoch,
@@ -1394,11 +1395,15 @@ mod acquisition {
                 0.0,
             )
             .map_err(|_| Failure::Control)?;
-            Ok(Arc::new(HistoryClock::controlled(
-                issued.profile,
-                issued.generation,
-                copied,
-            )))
+            Ok(Arc::new(
+                HistoryClock::controlled(
+                    issued.profile,
+                    issued.calendar(),
+                    issued.generation,
+                    copied,
+                )
+                .map_err(|_| Failure::Control)?,
+            ))
         }
 
         /// Script only the response under the second live controller.
@@ -2421,7 +2426,7 @@ mod acquisition {
                                 (
                                     position,
                                     PassTrial::Complete,
-                                    PassReplies::Missing(MissingStamp::Receive),
+                                    PassReplies::Missing(GapCase::Receive),
                                 )
                             } else {
                                 probe.submission_position(count - self.start.get(), RENEW)?
@@ -2580,7 +2585,7 @@ mod acquisition {
         (observers, measured, final_read): TurnSlots<'next, '_, '_>,
     ) -> Result<CompletedDispatch, Failure> {
         let operations: Cell<usize> = Cell::new(0);
-        let probe: &PassProbe<'_> = original.0;
+        let (probe, base): (&PassProbe<'_>, u32) = (original.0, next_capture_window());
         let active = || -> Option<&Replacement<'_>> { measured.get().or_else(|| fresh.get()) };
         let mut install_last = |installed: CatalogueInstallation| -> () {
             let parent: Option<&PassProbe<'_>> =
@@ -2621,7 +2626,7 @@ mod acquisition {
             read: Some(&mut |edge: CatalogueRead| -> Instant {
                 dispatch.sample(probe, original.1, active(), gap, edge)
             }),
-            capture: &|guard, job| pass_captures(guard, job, dispatch.sent.get(), Ordered),
+            capture: &|guard, job| pass_captures(guard, job, (base, dispatch.sent.get()), Ordered),
             before_close: Some(&mut |estimate: Option<
                 &time_core::FixtureConditionedCombination,
             >,
@@ -3159,7 +3164,7 @@ mod acquisition {
         let ManagedProtectedTerminal::Ordinary(last) = absent.terminal() else {
             return Err(Failure::Control);
         };
-        MissingStamp::Receive.check_admissions([
+        GapCase::Receive.check_admissions([
             absent.first().ok_or(Failure::Control)?,
             absent.middle().ok_or(Failure::Control)?,
             last,

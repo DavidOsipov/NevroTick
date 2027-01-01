@@ -137,8 +137,8 @@ class GroupedConditionedControls(unittest.TestCase):
             self.assertEqual(role.test_layout, "grouped")
             policy = json.loads((ROOT / role.scope.policy).read_bytes())
             good = MODULE._conditioned_test_inventories(policy, role)
-            self.assertEqual(len(good["coverage"]), 751)
-            self.assertEqual(len(good["baseline"]), 906)
+            self.assertEqual(len(good["coverage"]), 755)
+            self.assertEqual(len(good["baseline"]), 910)
             for name in required:
                 self.assertIn(name, MODULE._conditioned_required_test_names(role))
                 for replacement in (name.split("::", 1)[1], "foreign::" + name.split("::")[-1]):

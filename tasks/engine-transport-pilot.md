@@ -73915,3 +73915,362 @@ The observer diagnostic and substituted CLI label passed. A real unconfirmed
 send remains unobserved. I checked both service confirmations and retirement.
 Hosted CI, optimized C489, MSVC, client, C552, native, production, 90/95
 and release checks retain their separate status.
+
+### C563 Keep the committed clock boundary across acquisitions — 1 January 2027
+
+**P2 · S2.1/S2.2 with S1.2 · REQ-8 BND-1 CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+I own the worker → source → Core handoff on `9a288c30`. Apply §5 planning,
+architecture, threat and independent review to the original clock and
+path lifetimes. Use Rust contracts and protocol, privilege and privacy
+guards to keep the last published boundary independent of delay filtering.
+Exercise unfiltered replacement, path transition and checked absence in
+the worker. An ordered neighbor can advance. A contradictory reading on
+that clock must spend the attempt without replacing history, refreshing
+its age or authorizing exclusion. Preserve genuine clock transitions.
+
+Use §5 P2 test planning, orchestration, preflight, regression, contract,
+component, integration, positive, adverse, boundary, recovery, lifecycle
+and static checks. Retain the first contrary observation, focused GNU
+readback and affected MSVC/client evidence. No protocol, crypto, dependency
+or vector change. Keep fuzz, C489, C552, native, production, 90/95, module
+sanitizer, phase and release gates separate. Same owner through triage and
+handoff. Within two hours, allow six 90 s setup/binding/readback units,
+four 450 s focused units, two 600 s target units and two 300 s independent
+reviews, 4,140 s total including at most four corrections. Count setup
+failures. Stop on lost custody or exhaustion. No C560 rerun.
+
+**Result.** The source now keeps the enclosing job and packet boundary
+with the Core epoch across path changes, disabled filtering and donor
+expiry. The same clock must agree for replacement and checked absence.
+A genuine permitted chart change still works. The reserved invocation
+stays spent on refusal, with earlier rows and freshness intact.
+
+On the original implementation three of 19 delay cases failed. An early
+job opening and a changed adjustment replaced history, and a reversed job
+allowed exclusion. After the repair, two of 200 controls reused the first
+cycle's clock coordinates. Giving reacquisition its own window hit Clippy's
+101/100 line limit before testing. The compact fixture passed strict Clippy,
+format and all 200 worker cases. The unfiltered singleton refusal at expiry
++1 ns has a later healthy retry. Only the refused job opens early.
+MSVC check, strict Clippy and rustdoc passed. The static client passed
+110+34 controls, five writer cases and readback of 20 steps and four
+PE/PDB pairs. All 141 policy controls and 204 direct pins matched.
+
+Private `~/.local/share/nevrotick/clock-source.7nEFoVH6/originals.sha256`
+(`ba233b26218160a8…`) binds 1,900 files including diffs, commands, raw
+outputs and setup through unit 5. Unit 6 checked the index, product
+`62001439d373dc9b…`, service `80882d50256b7b4f…` and union
+`3522167b85d40aab…`. Only analysis bindings changed after GNU.
+Fresh read-only `clock_lifetime` reviewed donor and duplicate precedence.
+`clock_readback` matched the six diffs, actual test names, four symbol
+identities, limits and retirement. All units charged, 3/4 corrections,
+665.195 s across six supervised jobs, no job or scratch tree left active.
+This closes the controlled continuity check. C552, full-span timing and
+original Broker withdrawal remain prerequisites for native admission.
+
+### C564 One authenticated request into the managed Core slot — 1 January 2027
+
+**P2 S2.1/S2.2 with S1.2 · REQ-8 BND-1 CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+Start from C563's `4992961dc2ef…` patch on `9a288c30`. I own this
+integration. The explicit managed plan will let the original first
+authenticated exchange terminate the job. One submitted datagram must
+produce at most one Core row and expose the original admitted time,
+receive and inclusive expiry. Keep the probe, two-request successor and
+three-reply series distinct. No extra driver, retries, fresh allowances,
+shared association, production mapping or clock effect.
+
+Use §5 P2 scope, architecture, threat and independent plan review for
+selection → ledger → worker → guarded source → report. Apply Rust, contract,
+data evolution, protocol, secrets and privacy skills to that path.
+Verify actual peer counts, work, row, age and slot identity independently.
+Require original chronology, power, current policy and mapping custody,
+unchanged history on refusal, genuine reissue and exact expiry neighbors.
+Use C563's QA, dependency and static routes including adversarial, lifecycle,
+recovery and resource checks. Freeze the existing roster plus named additions
+before execution. Require strict GNU checks, MSVC, client and independent
+readback. Preserve C563's holds and the spent combined allowance.
+
+Limit two hours from 18:27 UTC, nine setup/readback units at 90 s, five
+focused units at 450 s, three target units at 600 s and two independent
+reviews at 300 s. Total 5,460 s including setup failures and up to four
+corrections. Stop the affected work on exhaustion or lost custody.
+
+**Controlled result.** [OneAuthenticatedExchange](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs)
+spends one driver entry. The first ordinary reply goes through the terminal
+commit and the installed source slot. [The peer and Core readback](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs)
+matched one UDP request, original phase and one warmup contributor. A crossed
+plan, withdrawn or absent mapping and a close 1 ns late preserved the old
+row and age. Reissue at the inclusive end installed key 3 after 1. No vote,
+current synchronization or clock effect follows. The host uses a controlled
+provider and modeled clock captures.
+
+**Evidence.** Private `one-request.BkMQ8YkY/checkpoint.sha256` `b17dd6a2e3a1…`
+binds the 1,960 originals and correction. Product `237f38e86f4d…` (883),
+service `4c43c6605a97…` (1,041). Nine focused cases then 531 overlapping
+GNU KE cases passed, plus strict Clippy, MSVC check/Clippy/rustdoc, 36 runner
+and 141 policy controls with 204 direct bindings. The new 901-case roster
+is a selection, not a full run. First Clippy stopped on six test lints.
+The first client launch omitted the consumer in its internal diff check.
+After offline replay the matching link on patch `50dd8cea3b47…` passed
+110 + 34 readers, five writer tests, 20 build records and four PE/PDB pairs.
+All six supervised units retired in 548.9 s. Used 9/9 setup, 4/5 focused,
+3/3 target, 2/2 reviews and 3/4 corrections, reserving 5,010/5,460 s.
+
+**C564-R1.** Fresh `single_plan` and `single_readback` reviewed the selection
+and original evidence (`plan.review`, `readback.review`). Both the coordinator
+and reviewer found the client would stop at unknown scale before the expected
+mapping refusal. [The corrected client](../tools/windows-sandbox/engine-facade-consumer.rs)
+uses the catalogue's explicit lab UTC revision for Single. Patch `72d14140c722…`
+passed format and 34 timing reader controls. Engine unchanged. Client link
+and independent recheck remain due under fresh authority. The one-reply peer
+does not exclude later packets through client exit. Preserve C552, W11-W01,
+original Broker withdrawal, C489, 90/95, native and release gates.
+
+### C565 Run a source-owned exchange from the existing probe — 1 January 2027
+
+**P2 S2.1/S2.2 · REQ-8 BND-1/2 CHECK-6/7/8/9/11/14/17/19/21/24/25/27.**
+I own the default-off probe from OS arguments to the installed definition,
+C564 worker and bounded result. Require the leading `--managed-protected-utc`
+selection, numeric loopback TLS and UDP destinations on one IP, separate
+verification identity and explicit laboratory scale. No change to preview or
+`--protected-datagram`. Refuse invalid input before installation. Observe
+one submitted packet or the actual refusal, admission, cleanup and Core
+publication independently. Never emit addresses, names, packets or secrets.
+
+Reuse C564's §5 skills for planning, owned Rust contracts, input and log
+boundaries and QA. Require fresh plan and implementation review, guarded
+loopback, parser, diagnostics and sink controls, integrated GNU KE and Engine
+MSVC static checks plus affected identity readers. No client relink under
+C564, native dispatch, production mapping, public traffic or clock change.
+Limit 19:02–20:32 UTC to seven setup/readbacks × 90 s, four host × 450 s,
+two Engine target × 600 s and two reviews × 300 s, 4,230 s combined.
+Include setup failures and at most three corrections in those limits.
+Preserve all spent campaign limits and holds.
+
+**Controlled result.** [The existing probe](../tools/crypto-cng-lifecycle/README.md#managed-loopback-probe)
+now selects the C564 worker. One controlled UDP request returned an
+authenticated ordinary reply, `MappingUnavailable` and zero Core rows.
+Crossed destinations and an entered runtime refused before installation.
+A changed negotiated port prevented UDP. Authenticated DENY restricted
+both records. Output stopped at a four-byte sink. Observer close failure
+alone preserved the packet report and changed success to failure.
+
+**Evidence.** Private `managed-probe.bEmaFP10/originals.sha256`
+`ba448750e966…` covers 305 originals. Setup 7 matched final patch
+`4a13e9ae72b2…`, product `47582ce7de76…`, service `b3c44a07a7fd…` and
+union `d4f0f9203d9c…`. Passed 534 GNU KE cases, MSVC Engine check, strict
+Clippy, rustdoc, format, 141 policy controls and 204 input checks.
+The earlier 12 focused cases overlap. The updated 904-case roster passed
+36 runner controls without a full run. First setup missed the corrected
+client input. First Clippy stopped on four test lints. Fresh read-only
+`probe_plan` and `probe_readback` completed (`plan.review`, `readback.review`).
+Implementation review covered `de3d7c49…`. The final test-only correction
+added the cleanup-only case and explicit types, followed by the checks above.
+Used 7/7 setup, 4/4 host, 2/2 target, 2/2 reviews and 3/3 corrections.
+All six supervised jobs retired in 770.415 s. This diagnostic reports
+historical admission. Power through retirement, C564-R1 client link,
+native qualification and production admission remain distinct.
+
+### C566 Preserve the leap and power observations on the managed result — 1 January 2027
+
+**P2 S2.2 / S1.4 · LP-C04/06/07 · CHECK-6/7/8/11/14/17/19/21/24/25/27.**
+I own joined calendar checks → guarded Core publication → original receipt →
+probe. Keep raw LI, independent claim-day and exchange knowledge separate.
+Show no admitted calendar for absent or withdrawn mappings. Require a
+contradictory warning to leave history and age intact. Keep a later power
+invalidation visible without rewriting the original receipt. Check the
+actual source slot, fixed packet inputs and bounded outputs independently.
+
+Apply C565's §5 P2 routes, §10.5, data contracts, explicit state sequences
+and fixture parity. Use fresh plan and implementation review, scoped GNU,
+integrated KE, MSVC Engine static and affected policy checks. No new wire
+parser, clock supplier, crypto, live trust or cohort. Keep OD-22 module,
+fuzz, 90/95, C489, C552, C564-R1, native and release gates. No earlier
+limits reopen. From 19:36 to 21:06 UTC allow seven setup/readback units
+× 90 s, four host × 450 s, two Engine target × 600 s and two reviews ×
+300 s. Include setup failures and up to three repairs in 4,230 s total.
+
+**Controlled result.** A sealed LI=0 reply committed row 1 with known
+no-event day end and incomplete exchange coverage. With identical T2/T3 a
+deletion warning contradicted that day. Core retained row 1 and its age.
+Fresh LI=0 committed row 3. Withdrawal and missing mapping yielded no
+accepted calendar. A post-receive resume on the unmapped path preserved
+authentication and changed the probe exit to failure. An event after a
+successful commit and nonzero conflict indices were source-reviewed only.
+
+**Evidence.** Private `calendar-readback.ACytXeJW/originals.sha256`
+`e706533ea93c…` covers 152 originals. GNU 14 focused within 536 KE passed
+on `73bf9248a713…` (union `908aa1295411…`). Only policy binding bytes
+changed before MSVC Engine format, check, strict Clippy and rustdoc passed
+on `bf9b0c9f89ee…`. Product `039dceb2b323…`, service `897a21d6678d…`,
+union `709c2ad8d951…`. Passed 36 roster controls, 141 policy cases and 204
+direct matches. No full 906-case run. Fresh read-only `calendar_plan` and
+`calendar_readback` completed (plan and readback reviews). Four setup,
+two GNU, one MSVC and two review units, no repairs. All supervised work
+retired in 357.1 s. Production admission and native gates remain held.
+
+### C567 Keep healthy operators in a comparison with a leap conflict — 1 January 2027
+
+**P2 S2.2 / S1.4 · §10.5 · LP-C06 · CHECK-6/7/8/11/14/17/19/21/24/25/27.**
+I own authenticated triplet → guarded absence → Core comparison. An otherwise
+valid triplet with a definite LI contradiction must contribute no row, fit,
+vote or freshness. Preserve all positions and the configured threshold.
+Check the affected contributor, healthy supporters, withdrawals, missing
+metadata, old live rows, insufficient support and fresh re-entry against
+the real slots and original worker. Keep other refusals fail-closed.
+
+Reuse C566's §5 P2 routes, calendar and security contracts, controlled
+public packet fixtures, focused RED/GREEN, integrated KE, Engine MSVC
+static and affected policy checks. Review any changed Core role wording
+and exact binding recipe. Fresh independent design and result review.
+Keep all C566 holds. No new clock authority, native run or earlier retries.
+Allow up to eight setup/readbacks × 90 s, five host × 450 s, two Engine
+targets × 600 s, two reviews × 300 s. Up to three repairs including failed
+setup within 4,770 s. Window 19:58–21:28 UTC.
+
+**Controlled result.** Both new tests failed on the old path. The Engine
+now retains a checked, nonvoting position for an otherwise valid definite
+conflict. With five declared operators, one conflict and one dissenter,
+three supporters met q=3 and fell short at q=4. Two working groups failed
+q=3. All conflicting terminals left availability unknown without a measured
+anchor. A live fit prevented exclusion, kept its age and allowed four other
+updates. A fresh pass admitted all five on that same authority. Re-entry
+after successful exclusion or an all-conflicting pass was not exercised.
+Core role wording changed, its voting algorithm did not.
+
+**Evidence.** Private `quorum-calendar.eUawESZo/originals.sha256`
+`f3e6f3357abb…` covers 224 files including commands, original packets and
+review returns. GNU 9/11 before the change, then 11/11 within 538/538 KE
+on `e1ae6b54d2f2…` (union `3bc0760d5a1f…`). Only binding bytes changed
+before MSVC Engine format, check, strict Clippy and rustdoc passed on
+`aca85a73e0c2…`. Product `10827e464bfe…`, service `b3ffa5589964…`, union
+`93e3682649fa…`. Passed 36 roster and 141 policy cases, 204 direct matches.
+Fresh `quorum_plan` narrowed the claim day and `quorum_readback` found no
+material issue in scope. Five setup/readbacks, three GNU, one MSVC, two
+reviews, one planned correction. Supervised units retired in 471.9 s,
+closed 20:18 UTC. No full 908-case, client, doctest or native claim.
+Next preserve the calendar evidence at the group result. Holds unchanged.
+
+### C568 Keep one calendar from acquisition through Core comparison — 2 January 2027
+
+**P2 S2.2 / S1.4 · §10.5 · LP-C06/07 · CHECK-6/7/8/11/14/19/21/24/25/27.**
+I own the controlled clock → mapping → guarded Core comparison → public
+history result. Today equal date bounds can hide different calendars on
+one chart. Bind one immutable input and preserve revision, whole-exchange
+event coverage and offset knowledge on live and historical comparisons.
+Expect ordinary silent replies to work with incomplete knowledge outside
+guards. Check conflicting declarations, fresh re-entry, disagreement,
+replacement and withdrawal without changing a quorum or time budget.
+
+Reuse C567's §5 P2 lifecycle, plan/threat/independent review, checked Rust
+contracts, privacy and protocol controls. Apply domain interval and
+numerical oracles, lifecycle, refusal, contract and integration checks.
+No new framing, secrets, dependencies, native or clock effects. Keep the
+same fuzz, module, coverage, mutation and release holds. Use the admitted
+focused and KE driver, MSVC Engine static and affected policy checks.
+Window 20:20–21:50 UTC on 1 January. Cap 4,770 s including eight setup
+and readbacks × 90 s, five GNU × 450 s, two targets × 600 s and independent
+plan and result reviews × 300 s. Three corrections total including setup
+failures. Earlier limits remain spent.
+
+**Result.** One authenticated request used to commit despite changing the
+ledger's exclusive horizon by one second under identical labels. The
+locked mapping now rejects either direction, even with identical interval
+answers. Core kept row 1 and its freshness until valid request 4. The same
+five declared operators recovered after one or all conflicted. Revision,
+event coverage and offset knowledge survive comparison, disagreement,
+intermediate replacement and historical readback. This closes those
+controlled LP-C06/07 cases. Production admission stays held.
+
+**Evidence.** Private `clock-calendar.gC4nvghv/originals.sha256`
+`0591fdda9634…` covers 261 files and both independent reviews.
+`localred` 14/15, `local1` stopped at test declaration order and length
+lints. Corrected `suite1` passed 540 GNU KE cases including the 15 on
+`6e44cb5759de…` (union `cc6371f2a0df…`). Only bindings changed before
+MSVC Engine format, check, strict Clippy and rustdoc on `edb3f85975db…`.
+Product `642e054e5fd1…`, service `8b488ef017e4…`, union `2165a41921ff…`.
+36 roster and 141 policy cases passed, 204 direct matches. No full
+910-case run. `calendar_bound_plan` required complete ledger comparison.
+`bound_readback` confirmed the controlled result. Six setup/readbacks,
+three GNU, one MSVC, two reviews, two corrections. Supervised work
+retired in 402.4 s. Closed 20:39 UTC, earlier gates unchanged.
+
+### C569 Protect a silent exchange at a calendar boundary — 2 January 2027
+
+**P2 S2.2 / P1 S1.4 · §10.5 · NV-LP-001 §§4–5 · LP-C04/06/07/08 ·
+CHECK-6/7/8/11/14/17/19/21/24/25/27.** I own the reviewed ledger →
+Core event and LI decision → Engine locked mapping → real history.
+An event at the opening instant is not a crossing. It must still
+prevent publication inside the guard, including under LI=0. Require
+an explicit original protection interval covering the whole exchange.
+Check the 2017 bundle boundary, both signs, possible non-June/December
+month starts, exact Q32 neighbors, fresh same-segment recovery and
+continuous UTC. No default Windows margin, clock write or live authority.
+
+Use C568's §5 routes plus P1 domain, independent numerical, property,
+fixture, unit, static and security controls. This implements local policy
+without translating Chrony. Inspect the actual guarded consumer and
+declare critical source and blind spots for the 90/95 gates. No changed
+wire parser. Retain fuzz, OD-22, formal, client, C489, C552 and production
+holds. No claim of native event handling or transient settlement.
+Require fresh plan and implementation review, focused failure, Core,
+integrated GNU KE, MSVC static and affected policy checks. Freeze new
+source, test identities and allowed bindings before corresponding use.
+From 20:39 to 22:39 UTC on 1 January allow 10 setup/readbacks × 110 s,
+six host × 450 s, two targets × 600 s and two reviews × 420 s. Total
+5,840 s including up to four corrections and failed setups. Do not
+reopen any spent allowance.
+
+**Controlled result.** The first [managed requests](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs)
+committed at both the bundled 2017 boundary and a possible 1 March
+boundary. A paired claim also passed there. [Core](../crates/time-core/src/leap.rs)
+now separates crossing from closed-interval protection before assessing
+LI. The [Engine lock](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/mapping.rs)
+matches the original ledger, exchange and protection at each use. For
+each silent source, touching the event with the exchange or just the
+outer interval preserved row 1 and its age. Moving that edge one Q32
+tick clear allowed fresh row 4. The 120 s fixture margin covers a 60 s
+job, 30 s residual and 30 s extra allowance only in this model.
+
+**Delivery.** David requested staging, commit and push after closeout.
+Use qa-pre-commit for one signed update from `9a288c30` to `origin/main`.
+Compare the complete staged tree with the checked sources, bindings
+and tools. Check the materialized tree and history for secrets. Retain
+the client, native, coverage, mutation and release holds. No release.
+
+**C569 review and correction.** The independent plan required containment.
+The implementation reviewer accepted the controlled S1.4/P2 behavior
+(LP-C04/06/07/08) and found inferred test values under §6.3.1. All four
+original corrections are spent. David authorized one annotation-only
+correction before publication, no retry, 1,600 s total. Keep the three
+reviewed test locations, expected outcomes, 885-file membership and
+existing policy recipe fixed. Allow five 110 s setup/readbacks, one
+450 s GNU focus and one 600 s MSVC static unit within that increase.
+Keep the original two delivery readbacks and scanner reservation.
+Preserve the original evidence before re-admission.
+
+**Evidence.** Private `event-guard.uVNdTkqN/originals.sha256`
+`6484bcc8aa1d…` retains 401 files and both reviews. `localred` failed
+the expected three of 18. Strict Clippy stopped `suite1` on a 336-byte
+argument and `suite2` on missing test panic contracts. `suite3` passed
+542 GNU KE cases. `core` passed 755 ordinary, 755 optimized and 155
+doctests on product `68e1c2b3967c…`. The first binding inventory missed
+the changed manifest and stopped before writing. The corrected C453
+recipe and 36 runner controls passed. MSVC static passed on that
+product. Six supervised units retired in 721.3 s.
+
+**Corrected candidate.** Only the three reviewed test files changed in the
+product. Types now distinguish whole seconds and Q32 ticks and identify
+the original calendar, claims and admission outcomes. `annotations/verified.sha256`
+`b025b806c680…` retains commands, maps, first failures and the exact
+correction. Product `cf228aba2eb2…`, service `4b7959379142…`, combined
+`d59a6ec0856e…`. `suite4` passed four Core and 542 GNU KE cases.
+`msvc2` passed static x86-64-v3 checks. Both include format and strict
+Clippy. All 204 bindings matched and 141 + 3 policy checks passed.
+Both additional units retired in 308.4 s with four setup/readbacks
+and no retries. Closed 21:21 UTC. The original allowance reserved
+its last two readbacks and sixth host unit for staging and scanning. No full 912-case Engine run or native execution.
+
+Guard contact with all three stamps absent was reviewed in source only.
+The upper edge has Core controls. Next require a new compatible quorum
+after a guarded generation change (LP-C10). Retain all C568 holds.

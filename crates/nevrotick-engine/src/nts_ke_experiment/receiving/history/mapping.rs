@@ -10,19 +10,20 @@ use std::sync::{Arc, Mutex, MutexGuard, RwLock, RwLockReadGuard, RwLockWriteGuar
 use std::time::{Duration, Instant};
 
 use ntp_wire::{NtpTimestamp, RawHeader};
+use time_core::leap::{LeapClaim, LeapContext, LeapRefusal};
 use time_core::{
     FixtureConditionedForecast, FixtureConditionedFrequency, FixtureFrequencyError,
     FixtureReferenceReadiness, FixtureSettledPrediction, FixtureTerminalFeedback,
 };
-use time_domain::{
-    DomainError, EraWindow, LeapAtDayEnd, LeapInterpretation, MonotonicNs, UtcCoordinateQ32,
-    unfold_ntp,
-};
 #[cfg(test)]
-use time_domain::{LeapDateScope, LeapError, LeapKnowledge};
+use time_domain::LeapError;
+use time_domain::{
+    DomainError, EraWindow, LeapInterpretation, MonotonicNs, UtcCoordinateQ32, unfold_ntp,
+};
 
 use super::super::{
-    JoinedRead, ProtectedReceiptAdmission, peer_timestamp_refusal, source_scale_refusal,
+    JoinedRead, ProtectedLeapAssessment, ProtectedReceiptAdmission, peer_timestamp_refusal,
+    source_scale_refusal,
 };
 use crate::nts_ke_experiment::managed_preview::CatalogueMovement;
 use crate::{
@@ -139,59 +140,54 @@ pub(in crate::nts_ke_experiment::receiving) fn covers_captures(
 
 /// Independent calendar and full possible exchange supplied by the original mapping.
 pub(in crate::nts_ke_experiment) struct ReceiptCalendar {
-    /// Independent window for the peer's transmit-time claim.
-    claim_time: EraWindow,
-    /// Independent knowledge of the leap event at the claim day's end.
-    day_end: LeapAtDayEnd,
-    /// Calendar interpretation of the full possible exchange.
-    exchange: LeapInterpretation,
-    /// Whether that exchange overlaps the independent leap guard.
+    /// Checked claim with its original ledger, exchange and protection.
+    claim: LeapClaim<'static>,
+    /// Additional fixture exclusion, independent of calendar protection.
+    #[cfg(test)]
     guard_overlap: bool,
 }
 
-/// Result of reconciling the original authenticated leap indication.
-pub(in crate::nts_ke_experiment::receiving) enum CalendarWarning {
-    /// The peer made no leap warning claim.
-    Silent,
-    /// The independent calendar corroborates the peer warning.
-    Corroborated,
-    /// The calendar has no knowledge of the claimed event.
-    Uncovered,
+/// These are the only two calendar outcomes eligible for a nonvoting
+/// check. Neither can contribute a row or substitute for an assessment.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) enum CalendarGap {
+    /// One or both peer timestamps were absent and LI was silent.
+    MissingTimestamp,
+    /// Both timestamps were present and the independent day contradicts LI.
+    Conflict,
+}
+
+/// Facts checked under the same mapping at preparation and at publication.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) struct ReceiptValidity {
+    /// Inclusive end of this original's eligibility.
+    pub(super) through: Instant,
+    /// Keep the reason for withholding a row through the whole triplet check.
+    pub(super) leap: Result<ProtectedLeapAssessment, CalendarGap>,
 }
 
 /// An independent date, claim or full-span check failed.
 pub(in crate::nts_ke_experiment::receiving) enum CalendarRefusal {
     /// An original peer timestamp is outside the independent support or order.
     PeerTime,
-    /// The independent claim window does not establish a single warning day.
-    AmbiguousDay,
-    /// The peer warning conflicts with the independently known event.
-    Claim,
-    /// The exchange crosses a leap boundary.
-    Crossing,
-    /// The exchange overlaps the independent leap guard interval.
-    Guard,
+    /// The original calendar or indicator prevented publication.
+    Local(LeapRefusal),
 }
 
 impl ReceiptCalendar {
-    /// Interpret the controlled independent claim time, exchange and guard.
+    /// Bind this peer's claim to the clock's complete independent protection.
+    /// A fixture can also exclude an explicit interval.
     /// # Errors
     /// Refuse unsupported dates or a claim window outside the whole exchange.
     #[cfg(test)]
     pub(in crate::nts_ke_experiment) fn new(
-        calendar: &LeapKnowledge<'_>,
-        scope: LeapDateScope,
+        calendar: &LeapContext<'static>,
         claim_time: EraWindow,
-        exchange: EraWindow,
         guard: Option<EraWindow>,
     ) -> Result<Self, LeapError> {
-        if claim_time.earliest() < exchange.earliest() || claim_time.latest() > exchange.latest() {
-            return Err(LeapError::UnsupportedDates);
-        }
+        let exchange: EraWindow = calendar.exchange().dates();
         Ok(Self {
-            claim_time,
-            day_end: calendar.event_at_day_end(claim_time, scope)?,
-            exchange: calendar.interpret(exchange, scope)?,
+            claim: calendar.claim(claim_time)?,
             guard_overlap: guard.is_some_and(|guard: EraWindow| {
                 exchange.earliest() <= guard.latest() && guard.earliest() <= exchange.latest()
             }),
@@ -206,30 +202,29 @@ impl ReceiptCalendar {
         if stamp.bits() == 0 {
             return Ok(None);
         }
-        unfold_ntp(stamp.seconds(), stamp.fraction(), &self.exchange.dates())
-            .map(Some)
-            .map_err(|_: DomainError| CalendarRefusal::PeerTime)
+        unfold_ntp(
+            stamp.seconds(),
+            stamp.fraction(),
+            &self.claim.context().exchange().dates(),
+        )
+        .map(Some)
+        .map_err(|_: DomainError| CalendarRefusal::PeerTime)
     }
 
     /// Check every available time. A surviving receive must allow at least
     /// one transmit in the original claim window, even if no transmit arrived.
     /// # Errors
-    /// Refuse incompatible peer dates, possible crossings and inclusive guard overlap.
-    fn check_dates(&self, header: RawHeader) -> Result<(), CalendarRefusal> {
+    /// Refuse incompatible peer dates. The mapping lock requires an event-free
+    /// segment even when a missing timestamp prevents warning assessment.
+    fn check_peer_dates(&self, header: RawHeader) -> Result<(), CalendarRefusal> {
+        let claim: EraWindow = self.claim.dates();
         let received: Option<UtcCoordinateQ32> = self.peer_time(header.receive_timestamp())?;
         let sent: Option<UtcCoordinateQ32> = self.peer_time(header.transmit_timestamp())?;
-        if sent.is_some_and(|time: UtcCoordinateQ32| {
-            time < self.claim_time.earliest() || time > self.claim_time.latest()
-        }) || received
-            .is_some_and(|time: UtcCoordinateQ32| time > sent.unwrap_or(self.claim_time.latest()))
+        if sent
+            .is_some_and(|time: UtcCoordinateQ32| time < claim.earliest() || time > claim.latest())
+            || received.is_some_and(|time: UtcCoordinateQ32| time > sent.unwrap_or(claim.latest()))
         {
             return Err(CalendarRefusal::PeerTime);
-        }
-        if self.exchange.crosses_leap_boundary() {
-            return Err(CalendarRefusal::Crossing);
-        }
-        if self.guard_overlap {
-            return Err(CalendarRefusal::Guard);
         }
         Ok(())
     }
@@ -240,28 +235,22 @@ impl ReceiptCalendar {
     pub(in crate::nts_ke_experiment::receiving) fn check(
         &self,
         header: RawHeader,
-    ) -> Result<CalendarWarning, CalendarRefusal> {
+    ) -> Result<ProtectedLeapAssessment, CalendarRefusal> {
         if peer_timestamp_refusal(header).is_some() {
             return Err(CalendarRefusal::PeerTime);
         }
-        self.check_dates(header)?;
-        match (header.leap_indicator(), self.day_end) {
-            (0, _) => Ok(CalendarWarning::Silent),
-            (1, LeapAtDayEnd::Positive) | (2, LeapAtDayEnd::Negative) => {
-                Ok(CalendarWarning::Corroborated)
-            }
-            (1 | 2, LeapAtDayEnd::Unknown) => Ok(CalendarWarning::Uncovered),
-            (1 | 2, LeapAtDayEnd::AmbiguousDay) => Err(CalendarRefusal::AmbiguousDay),
-            _ => Err(CalendarRefusal::Claim),
+        self.check_peer_dates(header)?;
+        #[cfg(test)]
+        if self.guard_overlap {
+            self.claim
+                .context()
+                .check_segment()
+                .map_err(CalendarRefusal::Local)?;
+            return Err(CalendarRefusal::Local(LeapRefusal::Guard));
         }
-    }
-
-    /// Preserve the independent calendar's original span knowledge in fixture reports.
-    #[cfg(test)]
-    pub(in crate::nts_ke_experiment::receiving) const fn events(
-        &self,
-    ) -> time_domain::LeapEventKnowledge {
-        self.exchange.events()
+        self.claim
+            .assess(header.leap_indicator())
+            .map_err(CalendarRefusal::Local)
     }
 }
 
@@ -285,6 +274,8 @@ struct AfterMovement {
 pub(in crate::nts_ke_experiment) struct HistoryClock {
     /// Original date and measurement profile.
     pub(in crate::nts_ke_experiment) profile: ExperimentalProfile,
+    /// Original ledger, exchange and protection shared before any peer claim.
+    calendar: LeapContext<'static>,
     /// Clock generation on the declared numerical chart.
     pub(in crate::nts_ke_experiment) generation: NonZeroU64,
     /// Controlled identity view of coordinates relative to the catalogue's
@@ -532,14 +523,21 @@ impl HistoryClockClosing<'_> {
 
 impl HistoryClock {
     /// Bind checked fixture inputs to a new allocation. No reset is available.
+    /// # Errors
+    /// Refuse a chart without an interpretation over its full date support.
     #[cfg(test)]
     pub(in crate::nts_ke_experiment) fn controlled(
         profile: ExperimentalProfile,
+        calendar: &LeapContext<'static>,
         generation: NonZeroU64,
         reference: time_core::FixtureAffineChart,
-    ) -> Self {
-        Self {
+    ) -> Result<Self, LeapError> {
+        if profile.dates() != calendar.exchange().dates() {
+            return Err(LeapError::UnsupportedDates);
+        }
+        Ok(Self {
             profile,
+            calendar: *calendar,
             generation,
             reference,
             after: None,
@@ -551,7 +549,18 @@ impl HistoryClock {
                 reservation: None,
                 next: None,
             }),
-        }
+        })
+    }
+
+    /// Supply the original immutable inputs to a controlled issuer.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) const fn calendar(&self) -> &LeapContext<'static> {
+        &self.calendar
+    }
+
+    /// Historical interval knowledge, without any right to reuse the clock.
+    pub(in crate::nts_ke_experiment) const fn exchange(&self) -> &LeapInterpretation {
+        self.calendar.exchange()
     }
 
     /// Check an original monotonic observation against this transformation's
@@ -657,7 +666,13 @@ impl HistoryClock {
         let reference: time_core::FixtureAffineChart =
             time_core::FixtureAffineChart::new(frames, self.reference.domain(), 0.0, 0.0)
                 .map_err(|_| ForeignMapping)?;
-        let mut issued: Self = Self::controlled(self.profile, frames.source_frame(), reference);
+        let mut issued: Self = Self::controlled(
+            self.profile,
+            &self.calendar,
+            frames.source_frame(),
+            reference,
+        )
+        .map_err(|_| ProtectedReceiptAdmission::HistoryCalendar)?;
         issued.after = Some(AfterMovement {
             retired: original,
             reserved_at: continuing
@@ -823,16 +838,31 @@ pub(in crate::nts_ke_experiment) struct HistoryMapping {
 impl HistoryMapping {
     /// Assemble a controlled supplier only; no native path can issue it yet.
     /// # Errors
-    /// Refuse invalid numerical declarations before issuance.
+    /// Refuse invalid calendar or numerical declarations before issuance.
+    /// The locked consumer checks the original chart on every use.
     #[cfg(test)]
     pub(in crate::nts_ke_experiment) fn controlled(
         bounds: MappingBounds,
-        calendar: ReceiptCalendar,
+        calendar_source: &LeapContext<'static>,
+        claim: EraWindow,
         declaration: HistoryDeclaration,
     ) -> Result<Self, ProtectedReceiptAdmission> {
-        if calendar.exchange.dates() != declaration.clock.profile.dates() {
-            return Err(ProtectedReceiptAdmission::HistoryCalendar);
+        let calendar: ReceiptCalendar = ReceiptCalendar::new(calendar_source, claim, None)
+            .map_err(|_| ProtectedReceiptAdmission::HistoryCalendar)?;
+        Self {
+            bounds,
+            calendar,
+            declaration,
         }
+        .checked()
+    }
+
+    /// Validate the original numerical inputs without recomputing or losing the guard.
+    /// # Errors
+    /// Reject unusable precision or skew even for an unmeasured series.
+    #[cfg(test)]
+    fn checked(self) -> Result<Self, ProtectedReceiptAdmission> {
+        let declaration: &HistoryDeclaration = &self.declaration;
         if !declaration.precision.is_finite()
             || declaration.precision <= 0.0
             || !declaration.skew.is_finite()
@@ -843,11 +873,7 @@ impl HistoryMapping {
         {
             return Err(ProtectedReceiptAdmission::HistoryNumerics);
         }
-        Ok(Self {
-            bounds,
-            calendar,
-            declaration,
-        })
+        Ok(self)
     }
 
     /// Replace one controlled declaration before issue and run the same
@@ -860,60 +886,75 @@ impl HistoryMapping {
         adjust: impl FnOnce(&mut HistoryDeclaration),
     ) -> Result<Self, ProtectedReceiptAdmission> {
         adjust(&mut self.declaration);
-        Self::controlled(self.bounds, self.calendar, self.declaration)
+        if &self.declaration.clock.calendar != self.calendar.claim.context() {
+            return Err(ProtectedReceiptAdmission::HistoryCalendar);
+        }
+        self.checked()
     }
 
-    /// Recheck full original evidence at this read and obtain the absolute
-    /// inclusive eligibility end. The mapping guard remains with the caller.
+    /// Recheck the original in contributor order. Keep its expiry and
+    /// assessment together. The mapping guard remains with the caller.
     /// # Errors
     /// Refuse a changed/invalid mapping, calendar, source scale or age.
-    pub(super) fn valid_through(
+    pub(super) fn check_contributor(
         &self,
         read: &JoinedRead,
         deadline: Instant,
         original: ProtectedReceiptAdmission,
-    ) -> Result<Instant, ProtectedReceiptAdmission> {
+    ) -> Result<ReceiptValidity, ProtectedReceiptAdmission> {
         self.bounds.check(read)?;
         let header: RawHeader = read.history.history().receipt().fields().header();
         if let Some(refusal) = source_scale_refusal(read.history.configuration().declared_scale()) {
             return Err(refusal);
         }
-        match (original, peer_timestamp_refusal(header)) {
-            (ProtectedReceiptAdmission::MappingUnavailable, None) => {
-                self.calendar
-                    .check(header)
-                    .map_err(|_: CalendarRefusal| ProtectedReceiptAdmission::HistoryCalendar)?;
-            }
-            (
-                ProtectedReceiptAdmission::PeerTimestampUnavailable,
-                Some(ProtectedReceiptAdmission::PeerTimestampUnavailable),
-            ) => {
-                // No numerical claim or leap warning can be carried across
-                // a missing timestamp. Keep every independent local check.
-                if header.leap_indicator() != 0 {
-                    return Err(ProtectedReceiptAdmission::HistoryCalendar);
+        let leap: Result<ProtectedLeapAssessment, CalendarGap> =
+            match (original, peer_timestamp_refusal(header)) {
+                (ProtectedReceiptAdmission::MappingUnavailable, None) => {
+                    match self.calendar.check(header) {
+                        Ok(assessment) => Ok(assessment),
+                        Err(CalendarRefusal::Local(LeapRefusal::Conflict)) => {
+                            Err(CalendarGap::Conflict)
+                        }
+                        Err(_) => return Err(ProtectedReceiptAdmission::HistoryCalendar),
+                    }
                 }
-                self.calendar
-                    .check_dates(header)
-                    .map_err(|_: CalendarRefusal| ProtectedReceiptAdmission::HistoryCalendar)?;
-                let local: crate::measurement::CheckedLocal = crate::measurement::check_local(
-                    self.declaration.clock.profile,
-                    read.history.history().captures(),
-                    read.history.history().receipt().accepted_at(),
-                )
-                .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;
-                crate::quality::check_unmeasured_claims(header, local, &self.declaration.quality)
+                (
+                    ProtectedReceiptAdmission::PeerTimestampUnavailable,
+                    Some(ProtectedReceiptAdmission::PeerTimestampUnavailable),
+                ) => {
+                    // No numerical claim or leap warning can be carried across
+                    // a missing timestamp. Keep every independent local check.
+                    if header.leap_indicator() != 0 {
+                        return Err(ProtectedReceiptAdmission::HistoryCalendar);
+                    }
+                    self.calendar
+                        .check_peer_dates(header)
+                        .map_err(|_: CalendarRefusal| ProtectedReceiptAdmission::HistoryCalendar)?;
+                    let local: crate::measurement::CheckedLocal = crate::measurement::check_local(
+                        self.declaration.clock.profile,
+                        read.history.history().captures(),
+                        read.history.history().receipt().accepted_at(),
+                    )
                     .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;
-            }
-            (_, Some(reason)) => return Err(reason),
-            (_, None) => return Err(ProtectedReceiptAdmission::ForeignReceipt),
-        }
+                    crate::quality::check_unmeasured_claims(
+                        header,
+                        local,
+                        &self.declaration.quality,
+                    )
+                    .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;
+                    Err(CalendarGap::MissingTimestamp)
+                }
+                (_, Some(reason)) => return Err(reason),
+                (_, None) => return Err(ProtectedReceiptAdmission::ForeignReceipt),
+            };
         let remaining: Duration =
             self.bounds
                 .remaining(read, deadline, self.declaration.receive_limit)?;
-        read.observed_at
+        let through: Instant = read
+            .observed_at
             .checked_add(remaining)
-            .ok_or(ProtectedReceiptAdmission::Deadline)
+            .ok_or(ProtectedReceiptAdmission::Deadline)?;
+        Ok(ReceiptValidity { through, leap })
     }
 
     /// Borrow the fixed numerical declarations from this mapping.
@@ -1205,8 +1246,23 @@ impl HistoryMappingRevision {
             .state
             .try_lock()
             .map_err(|_| ProtectedReceiptAdmission::MappingWithdrawn)?;
-        if state.revision != Some(self.revision) || state.evidence.is_none() {
+        if state.revision != Some(self.revision) {
             return Err(ProtectedReceiptAdmission::MappingWithdrawn);
+        }
+        let mapping: &HistoryMapping = state
+            .evidence
+            .as_ref()
+            .ok_or(ProtectedReceiptAdmission::MappingWithdrawn)?;
+        let clock: &Arc<HistoryClock> = &self.owner.clock;
+        if !Arc::ptr_eq(clock, &mapping.declaration.clock) {
+            return Err(ProtectedReceiptAdmission::ForeignMapping);
+        }
+        // Bind all data and guard limits before checking any contribution
+        // or absence, including at publication under the original locks.
+        if mapping.calendar.claim.context() != &clock.calendar
+            || clock.calendar.check_segment().is_err()
+        {
+            return Err(ProtectedReceiptAdmission::HistoryCalendar);
         }
         Ok(HistoryMappingGuard {
             binding: self,

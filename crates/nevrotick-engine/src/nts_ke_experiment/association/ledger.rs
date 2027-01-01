@@ -886,7 +886,7 @@ impl<'a> AssociationOwner<'a> {
     /// # Errors
     /// Preserve currentness, Busy, spent budgets and empty fresh inventory.
     pub(in super::super) fn reserve(&mut self, input: RequestInput) -> Result<Ticket<'a>, Failure> {
-        if self.history_selected() {
+        if self.requires_driver_entry() {
             return Err(Failure::Control);
         }
         match (&self.material.config.mode, input) {
@@ -899,16 +899,16 @@ impl<'a> AssociationOwner<'a> {
         }
     }
 
-    /// Only an original controlled history selection restricts direct checkout.
-    fn history_selected(&self) -> bool {
+    /// A single request or a history series requires the original bounded driver.
+    fn requires_driver_entry(&self) -> bool {
         self.material
             .control
             .datagram_work
             .as_deref()
-            .is_some_and(super::super::datagram::ProtectedDatagramWork::is_history)
+            .is_some_and(|work| work.is_history() || work.is_single())
     }
 
-    /// Retain normal checkout rules unless the driver owns the selected series.
+    /// Retain normal checkout rules unless the driver owns the selected work.
     /// # Errors
     /// Refuse foreign or unstarted custody and preserve original reservation failures.
     pub(in super::super) fn reserve_driver(
@@ -919,13 +919,13 @@ impl<'a> AssociationOwner<'a> {
         if !std::ptr::eq(self.material.control, control) {
             return Err(Failure::Control);
         }
-        if !self.history_selected() {
+        if !self.requires_driver_entry() {
             return self.reserve(RequestInput::Observed);
         }
         if !control
             .datagram_work
             .as_deref()
-            .is_some_and(super::super::datagram::ProtectedDatagramWork::history_started)
+            .is_some_and(|work| work.admits_checkout(self.ledger.attempts == ATTEMPTS))
         {
             return Err(Failure::Control);
         }
@@ -2398,6 +2398,10 @@ impl<'a> AssociationOwner<'a> {
         if matches!(disposition, RetiredCommit::FirstRequest(_))
             && (lease.is_none()
                 || receipt.serial != 1
+                || control
+                    .datagram_work
+                    .as_deref()
+                    .is_some_and(super::super::datagram::ProtectedDatagramWork::is_single)
                 || self.ledger.prior_authentication.is_some())
         {
             return Err(Failure::Control);
@@ -2470,14 +2474,14 @@ impl<'a> AssociationOwner<'a> {
             .ok_or(Failure::Control)
     }
 
-    /// Admit the sole initial driver on the original history selection.
+    /// Admit the sole initial driver on the original managed selection.
     /// # Errors
     /// Refuse spent work, other contexts and stale definitions before setup.
     pub(in super::super) fn begin_initial_exchange(
         &self,
         control: &Control,
     ) -> Result<(), Failure> {
-        if !self.history_selected() {
+        if !self.requires_driver_entry() {
             return self.check_fresh_exchange();
         }
         self.check_context(control)?;
@@ -2492,14 +2496,14 @@ impl<'a> AssociationOwner<'a> {
             .datagram_work
             .as_deref()
             .ok_or(Failure::Control)?
-            .start_history(lease.configuration().ok_or(Failure::Control)?)
+            .start_driver(lease.configuration().ok_or(Failure::Control)?)
     }
 
-    /// History selection and any private continuation exclude a fresh driver.
+    /// Exclusive entry and any private continuation exclude a fresh driver.
     /// # Errors
     /// Refuse a fresh allowance on an association that already earned a successor.
     pub(in super::super) fn check_fresh_exchange(&self) -> Result<(), Failure> {
-        if self.history_selected() || self.ledger.prior_authentication.is_some() {
+        if self.requires_driver_entry() || self.ledger.prior_authentication.is_some() {
             return Err(Failure::Control);
         }
         Ok(())

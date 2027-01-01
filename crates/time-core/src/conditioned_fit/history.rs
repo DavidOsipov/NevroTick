@@ -2255,8 +2255,8 @@ pub(crate) mod agreement {
     /// No role establishes a tracking contributor or a physical time bound.
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
     pub enum FixturePositionRole {
-        /// The acquisition owner checked a complete authenticated series with
-        /// a missing peer timestamp. There was no measured interval to project.
+        /// The acquisition owner verified an authenticated series with a missing
+        /// peer timestamp or a conflicting leap warning. No interval can vote.
         Unmeasured,
         /// The acquisition owner proved that an original input had already
         /// expired. This position supplied no interval to the comparison.

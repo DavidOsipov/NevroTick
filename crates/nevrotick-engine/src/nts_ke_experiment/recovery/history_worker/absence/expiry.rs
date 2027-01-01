@@ -16,7 +16,7 @@ use super::super::{
     check_pass_jobs, check_same_epoch, check_series_evidence, collect_with_decision, forecast,
     observe_return, operator_catalogue, pass_epochs, pass_leases, pass_leases_with, run_renewal,
 };
-use super::{MissingStamp, approach_cutoff, check_population, last_valid};
+use super::{GapCase, approach_cutoff, check_population, last_valid};
 use crate::nts_ke_experiment::managed_preview::CatalogueRead::{self, Closing, Projection};
 use crate::{
     ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport, ProtectedAgreementKind,
@@ -154,10 +154,10 @@ fn exercise(
     let cutoff: Instant = start
         .checked_add(super::super::super::WAIT)
         .ok_or(Failure::Deadline)?;
-    let missing: MissingStamp = if trial == Trial::NoAnchor {
-        MissingStamp::AcrossCatalogue(leading)
+    let missing: GapCase = if trial == Trial::NoAnchor {
+        GapCase::AcrossCatalogue(leading)
     } else {
-        MissingStamp::At(leading)
+        GapCase::At(leading)
     };
     let gap: PassTrial = missing.opening(leading, &[], None);
     let mut leases: Vec<Option<HistoryMappingLease>> =
@@ -479,7 +479,7 @@ fn history_worker_rechecks_expiry_on_support_replacement() -> Result<(), Failure
 /// gap, and each actual slot population as projection begins. The old
 /// numerical owner must stay intact until a new measurement replaces it.
 pub(in super::super) struct ExpiredFit {
-    stamp: MissingStamp,
+    stamp: GapCase,
     through: Instant,
     prior: Vec<PassEpoch>,
     peer: SocketAddr,
@@ -558,7 +558,7 @@ impl ExpiredFit {
         let send: Instant = through
             .checked_add(Duration::from_nanos(1))
             .ok_or(Failure::Deadline)?;
-        let stamp: MissingStamp = MissingStamp::Retained {
+        let stamp: GapCase = GapCase::Retained {
             position,
             send,
             expected: Ok(()),
@@ -585,7 +585,7 @@ impl ExpiredFit {
     }
 
     /// Return the prescribed job and send instant without reading its outcome.
-    pub(in super::super) const fn stamp(&self) -> MissingStamp {
+    pub(in super::super) const fn stamp(&self) -> GapCase {
         self.stamp
     }
 
@@ -716,7 +716,7 @@ impl ExpiredFit {
         pair: &ManagedProtectedCataloguePairReport,
         case: SupportRenewal,
     ) -> Result<(), Failure> {
-        let MissingStamp::Retained { position, send, .. } = self.stamp else {
+        let GapCase::Retained { position, send, .. } = self.stamp else {
             return Err(Failure::Control);
         };
         assert_eq!(case.position(), position);

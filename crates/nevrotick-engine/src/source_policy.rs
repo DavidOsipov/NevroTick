@@ -2148,7 +2148,10 @@ mod comparison {
         FixtureConditionedView, FixtureOutcomeKind, FixturePositionRole, FixtureRootDistanceLimit,
         QuorumThreshold, compare_conditioned,
     };
-    use time_domain::{MonotonicDurationNs, MonotonicNs};
+    use time_domain::{
+        LeapEventKnowledge, LeapInterpretation, LeapOffsetKnowledge, MonotonicDurationNs,
+        MonotonicNs,
+    };
 
     use super::{
         PolicyGuard, SourceConfigurationSnapshot, SourcePolicyAuthority, SourcePolicyError,
@@ -2354,6 +2357,12 @@ mod comparison {
     /// counts. No operator identity, live authority or correction is implied.
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
     pub struct ProtectedHistoryComparison {
+        /// Revision label of the measured chart's original ledger.
+        calendar_revision: u64,
+        /// Event coverage of the full independent exchange span.
+        exchange_events: LeapEventKnowledge,
+        /// Whole-interval TAI minus UTC knowledge, independent of tracking.
+        exchange_offset: LeapOffsetKnowledge,
         /// False for positional geometry, even if positions share an operator.
         grouped: bool,
         /// Core's minimum for the complete population, including dissenters.
@@ -2369,8 +2378,14 @@ mod comparison {
     impl ProtectedHistoryComparison {
         /// Consume only the public summary while every original history is still borrowed.
         #[must_use]
-        pub(crate) fn from_agreement(agreement: &FixtureConditionedAgreement<'_, '_>) -> Self {
+        pub(crate) fn from_agreement(
+            agreement: &FixtureConditionedAgreement<'_, '_>,
+            calendar: &LeapInterpretation,
+        ) -> Self {
             Self {
+                calendar_revision: calendar.identity().revision(),
+                exchange_events: calendar.events(),
+                exchange_offset: calendar.offset(),
                 grouped: agreement.views().first().is_some_and(
                     |view: &FixtureConditionedView<'_>| view.declared_operator().is_some(),
                 ),
@@ -2379,6 +2394,27 @@ mod comparison {
                 outer: agreement.selection().outcome(),
                 common_tick: agreement.guaranteed_overlap_q33().is_some(),
             }
+        }
+
+        /// Original laboratory revision, including on disagreement. A revision
+        /// label alone establishes neither release provenance nor current authority.
+        #[must_use]
+        pub const fn calendar_revision(&self) -> u64 {
+            self.calendar_revision
+        }
+
+        /// Event coverage over the whole exchange, independent of a peer's warning.
+        /// Unknown coverage can accompany an ordinary same-segment witness.
+        #[must_use]
+        pub const fn exchange_events(&self) -> LeapEventKnowledge {
+            self.exchange_events
+        }
+
+        /// TAI minus UTC knowledge over the same span. This does not measure
+        /// the local clock error or certify UTC accuracy at an event.
+        #[must_use]
+        pub const fn exchange_offset(&self) -> LeapOffsetKnowledge {
+            self.exchange_offset
         }
 
         /// True only when Core compared one representative per declared group.
@@ -2536,7 +2572,7 @@ mod comparison {
                 horizon,
                 quorum,
                 selection,
-                |_: &SourceHistory,
+                |first: &SourceHistory,
                  _: &[MutexGuard<'_, SourceHistory>],
                  _: &[Option<FixturePositionRole>],
                  _: MonotonicNs,
@@ -2555,7 +2591,10 @@ mod comparison {
                             .map_err(ProtectedHistoryError::Policy)?;
                         }
                     }
-                    Ok(ProtectedHistoryComparison::from_agreement(agreement))
+                    Ok(ProtectedHistoryComparison::from_agreement(
+                        agreement,
+                        first.exchange_calendar()?,
+                    ))
                 },
             )
         }

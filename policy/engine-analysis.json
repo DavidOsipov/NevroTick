@@ -163,7 +163,7 @@
     "schema_version": 1,
     "admission_status": "admitted-engine-external-contracts-only",
     "package": "nevrotick-engine",
-    "source_file_count": 883,
+    "source_file_count": 885,
     "critical_files": [
       "crates/nevrotick-engine/src/lib.rs"
     ],
@@ -173,6 +173,6 @@
     "test_threads": 1,
     "mutation_equivalences": [],
     "mutation_error_values": {},
-    "candidate_sha256": "4e920b647db69e42976835a69fbdbe512eb9cd1dc1b07bb0cdf55ed6ba0d1c38"
+    "candidate_sha256": "cf228aba2eb2fb9ad7444223abde30f355f8d646a9edd17fe8f53c5175a5c851"
   }
 }

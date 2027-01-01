@@ -38,8 +38,6 @@ const SERIES: PassTrial = PassTrial::Ranked {
 
 /// One original set of policy, provider and mapping owners across acquisitions.
 struct Session {
-    /// Keep native coordinates advancing across repeated calls on this path.
-    captured: Cell<usize>,
     authority: SourcePolicyAuthority,
     positions: Vec<SourceConfigurationSnapshot>,
     issuers: Vec<Arc<HistoryMappingOwner>>,
@@ -89,6 +87,7 @@ impl Session {
             .checked_add(Duration::from_secs(2_946_094_823))
             .ok_or(Failure::Deadline)?;
         let sent: Cell<usize> = Cell::new(0);
+        let base: u32 = super::super::super::next_capture_window();
         let registered: Cell<bool> = Cell::new(false);
         let closed: Cell<bool> = Cell::new(false);
         let mut before: Option<SourcePolicySnapshot> = None;
@@ -144,9 +143,7 @@ impl Session {
                         original
                     },
                     capture: &|context, outcome| {
-                        let next: usize = self.captured.get() + 1;
-                        self.captured.set(next);
-                        pass_captures(context, outcome, next, PassBoundary::Ordered)
+                        pass_captures(context, outcome, (base, sent.get()), PassBoundary::Ordered)
                     },
                     read: Some(&mut |edge: CatalogueRead| -> Instant {
                         if edges.is_empty() {
@@ -315,7 +312,6 @@ fn exercise(
     }
     let witness: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
     let session: Session = Session {
-        captured: Cell::new(0),
         authority,
         positions,
         issuers,

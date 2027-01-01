@@ -30,7 +30,7 @@ pub(super) use history::mapping::HistoryClock;
 pub(super) use history::mapping::HistoryMappingLease;
 #[cfg(test)]
 pub(super) use history::mapping::{
-    HistoryDeclaration, HistoryMapping, HistoryMappingOwner, MappingBounds, ReceiptCalendar,
+    HistoryDeclaration, HistoryMapping, HistoryMappingOwner, MappingBounds,
 };
 pub(crate) use history::{CatalogueBinding, SourceAttempt, SourceHistory};
 
@@ -46,17 +46,9 @@ pub(super) use fixture::{
     PublicationRefusal, PublishedSeries,
 };
 
-/// What the original leap indicator establishes under the controlled calendar.
-#[cfg(test)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum FixtureLeapWarning {
-    /// No warning was issued.
-    Silent,
-    /// The warning agrees with the signed event at the claim day's end.
-    Corroborated,
-    /// Coverage is absent at the possible month-end described by the warning.
-    Uncovered,
-}
+pub use time_core::leap::{
+    LeapAssessment as ProtectedLeapAssessment, LeapWarning as ProtectedLeapWarning,
+};
 
 /// The receiving decision for an original, joined ordinary protected receipt.
 ///
@@ -88,7 +80,7 @@ pub enum ProtectedReceiptAdmission {
     /// The packet span contradicted the original job's QPC or raw wall readings.
     #[cfg(any(windows, all(test, target_os = "linux")))]
     NativeJobCaptures(ProtectedNativeJobCaptureRefusal),
-    /// Two original jobs in one acquisition disagree on the system adjustment settings.
+    /// Two original jobs on the same clock disagree on the system adjustment settings.
     #[cfg(any(windows, all(test, target_os = "linux")))]
     NativeAdjustmentChanged,
     /// A later packet or job observation has a lower Windows `FILETIME`.
@@ -114,14 +106,20 @@ pub enum ProtectedReceiptAdmission {
     ReceiptAge,
     /// The original independent calendar or full possible exchange refused.
     HistoryCalendar,
+    /// A peer warning contradicts the independent claim-day knowledge.
+    /// The whole update refused. Identify the first conflicting contributor.
+    HistoryLeapConflict {
+        /// Zero-based position among the proposed rows, excluding any noncontributing opener.
+        contributor: usize,
+    },
     /// Original numerical input or its checked Core preparation refused.
     HistoryNumerics,
     /// The adjusted peer delay exceeded the relative limit on this declared path.
     ExcessPeerDelay,
     /// The original association or invocation already consumed its history opportunity.
     HistoryDuplicate,
-    /// A contributor or delay donor still covered the first send. Missing
-    /// peer timestamps cannot displace even a single live historical row.
+    /// A contributor or delay donor still covered the first send.
+    /// A nonvoting position cannot displace even a single live historical row.
     HistoryPresent,
     /// This original committed one historical row in the source's actual Core history.
     /// The retained report grants no current eligibility or permission to correct the clock.
@@ -131,7 +129,7 @@ pub enum ProtectedReceiptAdmission {
     FixtureHandoff,
     /// The controlled exchange retained a compatible claim and separate span knowledge.
     #[cfg(test)]
-    FixtureLeapCompatible(FixtureLeapWarning, time_domain::LeapEventKnowledge),
+    FixtureLeapCompatible(ProtectedLeapWarning, time_domain::LeapEventKnowledge),
     /// Original peer timestamps cannot be reconciled with the declared fixture windows.
     #[cfg(test)]
     FixtureLeapPeerTime,
@@ -184,7 +182,7 @@ pub(super) fn joined_reads_ordered(
     terminal_commit <= first_read && first_read <= terminal_read
 }
 
-/// Require the original exchanges of one ordered pair or triplet. Both the
+/// Require the original exchanges of one ordered job (one to three replies). Both the
 /// historical probe and the catalogue publication use the same rule.
 /// # Errors
 /// Refuse a read before the final commit, a reversed capture or processing
@@ -194,11 +192,12 @@ fn check_joined_series<const N: usize>(
     observed: [Option<Instant>; N],
 ) -> Result<(), ProtectedReceiptAdmission> {
     let terminal: &ManagedProtectedHistory = match originals.as_slice() {
-        [_, last] | [_, _, last] => last,
+        [last] | [_, last] | [_, _, last] => last,
         _ => return Err(ProtectedReceiptAdmission::ForeignReceipt),
     };
     let committed: Instant = terminal.history().committed_at();
     let ordered: bool = match observed.as_slice() {
+        [Some(only)] => committed <= *only,
         [Some(first), Some(last)] => joined_reads_ordered(committed, *first, *last),
         [Some(first), Some(middle), Some(last)] => {
             joined_reads_ordered(committed, *first, *middle) && middle <= last
@@ -273,6 +272,7 @@ impl JoinedRead {
         ReceivedOrdinaryReceipt {
             history: self.history,
             decision,
+            leap: None,
             acceptance_to_join: Some(self.since_acceptance),
             observed_at: Some(self.observed_at),
         }
@@ -286,6 +286,8 @@ pub(super) struct ReceivedOrdinaryReceipt {
     history: Arc<ManagedProtectedHistory>,
     /// Decision evaluated exactly once during transfer at joined take.
     decision: ReceivingDecision,
+    /// Present only for this original's successful contribution to the source epoch.
+    leap: Option<ProtectedLeapAssessment>,
     /// No interval exists when a gate or the clock check refused the read.
     acceptance_to_join: Option<Duration>,
     /// Original guarded processing instant, never renewed by report projection.
@@ -301,6 +303,8 @@ pub(super) struct OrdinaryReportFacts {
     pub(super) acceptance_to_join: Option<Duration>,
     /// Historical disposition of this exact transfer.
     pub(super) admission: ProtectedReceiptAdmission,
+    /// Original committed evaluation, never recomputed from a newer calendar.
+    pub(super) leap: Option<ProtectedLeapAssessment>,
     /// The original guarded Windows span when the joined receiver checked it.
     #[cfg(windows)]
     pub(super) checked_span: Option<ProtectedNativeCaptureSpan>,
@@ -330,6 +334,7 @@ impl ReceivedOrdinaryReceipt {
         Self {
             history,
             decision: ReceivingDecision::Complete(admission),
+            leap: None,
             acceptance_to_join: None,
             observed_at: None,
         }
@@ -348,7 +353,11 @@ impl ReceivedOrdinaryReceipt {
 
     /// Complete the source-history disposition of the actual joined receipt.
     /// Preserve the original checked span and receiving delay.
-    pub(super) fn set_history_admission(&mut self, result: ProtectedReceiptAdmission) {
+    pub(super) fn set_history_admission(
+        &mut self,
+        result: ProtectedReceiptAdmission,
+        leap: Option<ProtectedLeapAssessment>,
+    ) {
         let admission: &mut ProtectedReceiptAdmission = match &mut self.decision {
             ReceivingDecision::Complete(admission) => admission,
             #[cfg(windows)]
@@ -357,6 +366,7 @@ impl ReceivedOrdinaryReceipt {
             ReceivingDecision::FixtureSpan { admission, .. } => admission,
         };
         *admission = result;
+        self.leap = leap;
     }
 
     /// Copy the comparable boundaries from this receipt's checked span.
@@ -378,6 +388,7 @@ impl ReceivedOrdinaryReceipt {
             history: self.history,
             acceptance_to_join: self.acceptance_to_join,
             admission,
+            leap: self.leap,
             #[cfg(windows)]
             checked_span: match self.decision {
                 ReceivingDecision::CheckedSpan { span, .. } => Some(span),
