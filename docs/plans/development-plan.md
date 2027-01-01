@@ -1574,13 +1574,12 @@ Re-enter only under the [qualification rules](#qualification-coordination-and-ev
 
 - [C489](../../tasks/engine-transport-pilot.md#c489-retain-the-comparison-time-after-refusal--30-december-2026) retains the optimized compiler stop. Ordinary GNU execution and
   static MSVC checks cannot close it.
-- [C554](../../tasks/engine-transport-pilot.md#c554-check-both-guarded-processing-reads-before-timing-export--1-january-2027) leaves the timing export check incomplete. Reconcile split
-  control names and run the remaining reader at the next eligible client
-  checkpoint. Keep native capture order distinct from joined processing.
-  Require native readback from the admitted client and matching peer.
-- [C558](../../tasks/engine-transport-pilot.md#c558-bound-the-missing-timestamp-by-its-own-exchange--1-january-2027) stopped before observing either missing-timestamp boundary.
-  Verify custody and identity of the separately held patch before any reuse.
-  The polling result in [C559](../../tasks/engine-transport-pilot.md#c559-bound-the-outgoing-vote-at-the-replacement-close--1-january-2027) leaves that obligation open.
+- [C554](../../tasks/engine-transport-pilot.md#c554-check-both-guarded-processing-reads-before-timing-export--1-january-2027) and
+  [C558](../../tasks/engine-transport-pilot.md#c558-bound-the-missing-timestamp-by-its-own-exchange--1-january-2027) have focused results in
+  [C560](../../tasks/engine-transport-pilot.md#c560-check-the-original-exchange-close-at-core-and-timing-export--1-january-2027). Carry the missing-stamp boundary into the next integrated
+  Engine run. Recheck the client on changed inputs. Keep guarded processing
+  separate from native capture order. Require native readback from the
+  admitted client and matching peer.
 
 **Next native decision.** [C550](../../tasks/engine-transport-pilot.md#c550-observe-retirement-after-an-expired-reservation--1-january-2027) covers the local controller in WSL.
 Before Windows dispatch, [C552](../../tasks/engine-transport-pilot.md#c552-observe-the-first-guest-request-before-dispatch--1-january-2027) requires an independent witness for

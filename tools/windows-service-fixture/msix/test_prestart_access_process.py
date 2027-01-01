@@ -281,6 +281,88 @@ class NativeAccessProcessTests(unittest.TestCase):
         entry.write_bytes(crossed)
         self.assert_refuses_before_any_launch(self.run, access, standard, "^pre-start access owner entry differs$")
 
+    def test_standard_staging_must_be_ready_before_the_provisioning_launch(self) -> None:
+        for component, refusal in (
+            ("prestart_access_parent.exe", "^pre-start access image differs$"),
+            ("prestart_deployment_watchdog.exe", "^pre-start access image differs$"),
+            ("prestart_deployment_guardian.ps1", "^pre-start access guardian differs$"),
+        ):
+            with self.subTest(component=component):
+                access, _, _ = self.prepare("access-" + component)
+                standard, diagnostic, _ = self.prepare("standard-" + component, probe=PrestartProbe.STANDARD)
+                image: Path = diagnostic.with_name(component)
+                original: bytes = image.read_bytes()
+                image.write_bytes(bytes([original[0] ^ 1]) + original[1:])
+                self.assert_refuses_before_any_launch(self.run, access, standard, refusal)
+
+    def test_standard_diagnostics_must_be_ready_before_the_provisioning_launch(self) -> None:
+        access, _, _ = self.prepare("access")
+        standard, diagnostic, _ = self.prepare(
+            "standard", probe=PrestartProbe.STANDARD, diagnostic_access=os.O_RDWR,
+        )
+        self.assert_refuses_before_any_launch(
+            self.run, access, standard, "^native access requires a read-only diagnostic descriptor$",
+        )
+        self.assertEqual(diagnostic.read_bytes(), b"")
+
+    def test_standard_diagnostic_custody_is_current_at_the_pair_check(self) -> None:
+        for fault in ("closed", "replaced", "stale"):
+            with self.subTest(fault=fault):
+                access, _, _ = self.prepare("access-" + fault)
+                standard, diagnostic, held = self.prepare("standard-" + fault, probe=PrestartProbe.STANDARD)
+                if fault == "closed":
+                    held.close()
+                    reason = "^native access diagnostic file unavailable$"
+                elif fault == "replaced":
+                    diagnostic.unlink()
+                    diagnostic.touch()
+                    reason = "^foreign private native access diagnostics$"
+                else:
+                    diagnostic.write_bytes(b"prior result")
+                    reason = "^native access requires an empty held diagnostic file$"
+                self.assert_refuses_before_any_launch(self.run, access, standard, reason)
+                self.assertFalse(access._spent)
+                self.assertFalse(standard._spent)
+
+    def test_used_second_attempt_does_not_consume_its_fresh_neighbor(self) -> None:
+        access, _, _ = self.prepare("access")
+        standard, _, _ = self.prepare("standard", probe=PrestartProbe.STANDARD)
+        standard.start(self.run, self.work, self.retire)
+        standard.request_retirement(self.retire)
+        standard.wait_retired(self.retire)
+        self.assert_refuses_before_any_launch(self.run, access, standard, "^native access attempt already used$")
+        self.assertFalse(access._spent)
+
+    def test_changed_guardian_after_preflight_retires_only_the_started_actor(self) -> None:
+        access, _, _ = self.prepare("access")
+        standard, diagnostic, _ = self.prepare("standard", probe=PrestartProbe.STANDARD)
+        guardian: Path = diagnostic.with_name("prestart_deployment_guardian.ps1")
+        original_start = access.start
+
+        def start_then_change(
+            run: DeploymentRun, deadline: float, retirement_deadline: float,
+        ) -> session.OwnedDeploymentProcess:
+            owner: session.OwnedDeploymentProcess = original_start(run, deadline, retirement_deadline)
+            guardian.write_bytes(b"other guardian")
+            return owner
+
+        events: list[fixtures.LaunchEvent] = []
+        deployment: fixtures.ScriptedOwnerAttempt[Run] = fixtures.ScriptedOwnerAttempt("deployment", events)
+        captures = session.PrestartCaptures()
+        with patch.object(access, "start", side_effect=start_then_change):
+            with self.assertRaisesRegex(ReceiptRefused, "^pre-start access guardian differs$"):
+                session.launch_prestart_session(
+                    self.run, access, standard, deployment, self.work, self.retire, captures=captures,
+                )
+        self.assertEqual(events, [])
+        self.assertEqual(captures.records, ())
+        process: Popen[bytes] | None = access._process
+        assert process is not None
+        self.assertEqual(process.returncode, 0)
+        self.assertFalse(standard._attempted)
+        self.assertIsNone(standard._process)
+        self.assertEqual(diagnostic.read_bytes(), b"")
+
     def test_start_rechecks_the_entry_after_successful_preflight(self) -> None:
         access: PrestartAccessAttempt
         diagnostic: Path

@@ -3482,6 +3482,22 @@ class DirectMsixSourceInspectionTests(unittest.TestCase):
             held, another, inspection=inspection, properties_source=source), exported)
         self.assertEqual((another / "msix-authoring" / fragment_path).read_bytes(), fragment)
 
+        # The CPU floor is carried only by the JSON, so the XML still agrees.
+        changed_document = json.loads(held[VERIFY.MSIX_AUTHORING_INPUT])
+        changed_document["cpu_floor"] = "x86-64-v2"
+        changed_inputs = json.dumps(changed_document).encode()
+        inventory = json.loads(held["receipt.json"])
+        row = next(item for item in inventory["files"] if item["path"] == VERIFY.MSIX_AUTHORING_INPUT)
+        row.update(bytes=len(changed_inputs), sha256=digest(changed_inputs))
+        changed_receipt = json.dumps(inventory).encode()
+        altered = {**held, VERIFY.MSIX_AUTHORING_INPUT: changed_inputs, "receipt.json": changed_receipt}
+        selected = {**inspection["authoring_inputs"], VERIFY.MSIX_AUTHORING_INPUT: digest(changed_inputs)}
+        updated = {**inspection, "generation_receipt_sha256": digest(changed_receipt), "authoring_inputs": selected}
+        with tempfile.TemporaryDirectory(dir=self.metadata) as temporary:
+            with self.assertRaisesRegex(VERIFY.ENV.Incomplete, "MSIX authoring differs from the checked product"):
+                VERIFY.export_msix_authoring(altered, Path(temporary), inspection=updated, properties_source=source)
+            self.assertEqual(list(Path(temporary).iterdir()), [])
+
         trusted_launch_leaf = b"<trustedlaunch:TrustedLaunch>true</trustedlaunch:TrustedLaunch>"
         for label, changed in {
             "wrong PackageIntegrity namespace": fragment.replace(b"windows10/10", b"windows10/11"),
@@ -6134,6 +6150,51 @@ class ExecutionAccountingTests(unittest.TestCase):
         for role in ("ui", "observe"):
             report[role + "_versioninfo"]["generation_sha256"] = pin
 
+    def test_msix_handoff_checks_authoring_against_product_even_with_fresh_pins(self) -> None:
+        output = self.complete_msix_handoff_fixture()
+        receipt = output / "verification.json"
+        generation = output / "msix-authoring/receipt.json"
+        name = "authoring/msix-inputs.json"
+        authoring = output / "msix-authoring" / name
+        original = authoring.read_bytes()
+        original_report = receipt.read_bytes()
+        original_inventory = generation.read_bytes()
+        healthy_pin = digest(original_report)
+        self.assertEqual(self.run_msix_handoff(output, healthy_pin)[0], 0)
+
+        # Keep the reviewed product, linked resources and Properties XML unchanged.
+        # Each altered JSON file has its own matching inventory and external pin.
+        for field, value in (
+            ("display_name", "Other Client"), ("publisher_display_name", "Other Publisher"),
+            ("description", "Another client"), ("target", "aarch64-pc-windows-msvc"),
+            ("cpu_floor", "x86-64-v2"), ("kind", "complete-msix-authoring-inputs"),
+        ):
+            with self.subTest(field=field):
+                document = json.loads(original)
+                self.assertNotEqual(document[field], value)
+                changed = json.dumps({**document, field: value}).encode()
+                authoring.write_bytes(changed)
+                inventory = json.loads(original_inventory)
+                row = next(item for item in inventory["files"] if item["path"] == name)
+                row.update(bytes=len(changed), sha256=digest(changed))
+                report = json.loads(original_report)
+                inspection = report["msix_assembly_inputs"]
+                inspection["authoring_inputs"][name] = digest(changed)
+                inspection["authoring_export"]["files"][name] = {
+                    "bytes": len(changed), "sha256": digest(changed),
+                }
+                self.repin_msix_generation(generation, inventory, report)
+                raw = json.dumps(report).encode()
+                receipt.write_bytes(raw)
+                result, stdout, stderr = self.run_msix_handoff(output, digest(raw))
+                self.assertEqual((result, stdout), (1, ""), stderr)
+                self.assertIn("MSIX authoring differs from the checked product", stderr)
+
+        authoring.write_bytes(original)
+        generation.write_bytes(original_inventory)
+        receipt.write_bytes(original_report)
+        self.assertEqual(self.run_msix_handoff(output, healthy_pin)[0], 0)
+
     def test_msix_handoff_requires_unique_generation_receipt_authoring_paths(self) -> None:
         output: Path = self.complete_msix_handoff_fixture()
         handoff_receipt: Path = output / "verification.json"
@@ -6322,6 +6383,8 @@ class ExecutionAccountingTests(unittest.TestCase):
             "authoring/service-inputs.json": b"{}",
             "authoring/event-inputs.json": b"{}",
             "authoring/msix-inputs.json": json.dumps({
+                "kind": "partial-msix-authoring-inputs",
+                "target": "x86_64-pc-windows-msvc", "cpu_floor": "x86-64-v3",
                 "display_name": "NevroTick",
                 "publisher_display_name": "David Osipov",
                 "description": "A Windows time synchronization client under development.",

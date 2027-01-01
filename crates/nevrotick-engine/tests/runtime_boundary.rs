@@ -888,6 +888,7 @@ fn result_record(line: &str, case: CliCase, slot: usize, submitted: usize) -> Ch
         "slot",
         "status",
         "sent",
+        "send_call",
         "received",
         "rejected",
         "authentication",
@@ -906,6 +907,11 @@ fn result_record(line: &str, case: CliCase, slot: usize, submitted: usize) -> Ch
     check(
         values["authentication"] == "none" && values["eligible"] == "0" && values["sent"] == "1",
         "CLI authenticated/eligible/sent labels differ",
+    )?;
+    // Both peers received the actual query, even for the Stop and timeout cases.
+    check(
+        values["send_call"] == "confirmed_complete",
+        "CLI send call differs from observed loopback query",
     )?;
     let received = integer(&values, "received")?;
     let rejected = integer(&values, "rejected")?;
@@ -1043,7 +1049,7 @@ fn cli_result_balances_variable_receive_history() -> Check<()> {
     ] {
         let record = |received: u8, rejected: u8| -> String {
             format!(
-                "event=result slot=0 status={outcome} sent=1 received={received} rejected={rejected} authentication=none eligible=0"
+                "event=result slot=0 status={outcome} sent=1 send_call=confirmed_complete received={received} rejected={rejected} authentication=none eligible=0"
             )
         };
         let submitted: usize = if case == CliCase::Stop { 2 } else { 5 };
@@ -1096,7 +1102,7 @@ fn cli_measurement_bounds_share_the_same_timeline() -> Check<()> {
     ];
     for slot in 0..2 {
         lines.push(format!(
-            "event=result slot={slot} status=header sent=1 received=1 rejected=0 authentication=none eligible=0 stratum={}",
+            "event=result slot={slot} status=header sent=1 send_call=confirmed_complete received=1 rejected=0 authentication=none eligible=0 stratum={}",
             slot + 1
         ));
         lines.push(format!(
@@ -1190,6 +1196,10 @@ fn cli_measurement_bounds_share_the_same_timeline() -> Check<()> {
 fn transcript_controls(output: &CliOutput, clients: [SocketAddr; 2]) -> Check<()> {
     let healthy = std::str::from_utf8(&output.stdout)?;
     let faults = [
+        (
+            healthy.replace("send_call=confirmed_complete", "send_call=invoked_unconfirmed"),
+            "CLI send call differs from observed loopback query",
+        ),
         (
             healthy.replace("authentication=none", "authentication=nts"),
             "CLI authenticated/eligible/sent labels differ",

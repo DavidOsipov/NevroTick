@@ -636,35 +636,64 @@ class CombinedPackageTests(unittest.TestCase):
         )
         self.assert_recovery_dependency_target_profile(write_receipt(ui_report), default_receipt)
 
-    def assert_ui_symbol_receipt(
+    def assert_ui_export_receipt(
         self,
         report: dict[str, object],
         write_receipt: Callable[[dict[str, object]], tuple[str, ...]],
         pack_inputs: tuple[str, ...],
     ) -> None:
         """Re-pin the private receipt while keeping every package member unchanged."""
-        # The synthetic UI image declares this PDB leaf and GUID, with age one.
-        symbol: dict[str, object] = {
-            "path": "original/" + UI.replace("-", "_").removesuffix(".exe") + ".pdb",
-            "sha256": "b" * 64, "guid": "12345678-9abc-def0-1234-56789abcdef0", "age": 1,
-        }
-        claimed: dict = deepcopy(report)
-        claimed["artifact"]["symbols"] = symbol
-        admitted: subprocess.CompletedProcess[bytes] = self.run_reader(
-            guarded=write_receipt(claimed), pack_inputs=pack_inputs,
-        )
+        claimed: dict[str, object] = deepcopy(report)
+        artifact: object = claimed["artifact"]
+        if type(artifact) is not dict:
+            self.fail("guarded UI fixture is missing its artifact")
+        image: str = "original/" + UI
+        artifact["path"] = image
+        guarded: tuple[str, ...] = write_receipt(claimed)
+        admitted: subprocess.CompletedProcess[bytes] = self.run_reader(guarded=guarded, pack_inputs=pack_inputs)
         self.assertEqual(admitted.returncode, 0, admitted.stderr)
         self.assertEqual(admitted.stderr, b"")
+        self.assertEqual(json.loads(admitted.stdout)["startup_inventory"]["ui_link_receipt_sha256"], guarded[3])
         package: bytes = self.package.read_bytes()
         pins: bytes = self.pins.read_bytes()
+        for path in ("original/" + ENGINE, "original/" + UI + "/", "wrong\0/" + UI, None):
+            with self.subTest(image=path):
+                artifact["path"] = path
+                refused: subprocess.CompletedProcess[bytes] = self.run_reader(
+                    guarded=write_receipt(claimed), pack_inputs=pack_inputs,
+                )
+                self.assertEqual((refused.returncode, refused.stdout, refused.stderr), (
+                    1, b"", b"Combined fixture package refused: guarded UI image name differs from the archived executable\n",
+                ))
+                self.assertEqual(self.package.read_bytes(), package)
+                self.assertEqual(self.pins.read_bytes(), pins)
+        # The synthetic UI image declares this PDB leaf and GUID, with age one.
+        pdb: str = UI.replace("-", "_").removesuffix(".exe") + ".pdb"
+        symbol: dict[str, object] = {
+            "path": "original/" + pdb,
+            "sha256": "b" * 64, "guid": "12345678-9abc-def0-1234-56789abcdef0", "age": 1,
+        }
+        # Older symbol receipts identify the PE by its digest alone.
+        del artifact["path"]
+        artifact["symbols"] = symbol
+        legacy: subprocess.CompletedProcess[bytes] = self.run_reader(
+            guarded=write_receipt(claimed), pack_inputs=pack_inputs,
+        )
+        self.assertEqual((legacy.returncode, legacy.stderr), (0, b""))
+        artifact["path"] = "relocated\\" + UI
+        paired: subprocess.CompletedProcess[bytes] = self.run_reader(
+            guarded=write_receipt(claimed), pack_inputs=pack_inputs,
+        )
+        self.assertEqual((paired.returncode, paired.stderr), (0, b""))
         for value in (
             {**symbol, "age": 2}, {**symbol, "age": True}, {**symbol, "age": 1.0},
             {**symbol, "guid": "12345678-9abc-def0-1234-56789abcdef1"},
             {**symbol, "path": "original/" + UI.removesuffix(".exe") + ".pdb"},
+            {**symbol, "path": "wrong\0/" + pdb},
             {**symbol, "sha256": "b" * 63}, {}, None,
         ):
-            with self.subTest(entry_object="object_artifact" in claimed["ui_preentry"], symbols=value):
-                claimed["artifact"]["symbols"] = value
+            with self.subTest(symbols=value):
+                artifact["symbols"] = value
                 result: subprocess.CompletedProcess[bytes] = self.run_reader(
                     guarded=write_receipt(claimed), pack_inputs=pack_inputs,
                 )
@@ -672,11 +701,11 @@ class CombinedPackageTests(unittest.TestCase):
                 self.assertNotIn(b"original/", result.stderr)
                 self.assertEqual(self.package.read_bytes(), package)
                 self.assertEqual(self.pins.read_bytes(), pins)
-        claimed["artifact"]["symbols"] = symbol
+        artifact["symbols"] = symbol
         restored: subprocess.CompletedProcess[bytes] = self.run_reader(
             guarded=write_receipt(claimed), pack_inputs=pack_inputs,
         )
-        self.assertEqual((restored.returncode, restored.stdout, restored.stderr), (0, admitted.stdout, b""))
+        self.assertEqual((restored.returncode, restored.stdout, restored.stderr), (0, paired.stdout, b""))
 
     def assert_guarded_version_evidence(
         self,
@@ -691,7 +720,7 @@ class CombinedPackageTests(unittest.TestCase):
         entry: object = report["ui_preentry"]
         if type(entry) is not dict:
             self.fail("guarded UI fixture is missing its entry evidence")
-        self.assert_ui_symbol_receipt(report, write_receipt, pack_inputs)
+        self.assert_ui_export_receipt(report, write_receipt, pack_inputs)
         for fact, changed in changed_ui_version_reports(report):
             with self.subTest(version=fact, entry_object="object_artifact" in entry):
                 result: subprocess.CompletedProcess[bytes] = self.run_reader(

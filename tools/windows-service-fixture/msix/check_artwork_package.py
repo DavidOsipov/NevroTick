@@ -224,6 +224,11 @@ def check_content_types(raw: bytes) -> None:
     reader.require(not expected, "content-type inventory is incomplete")
 
 
+def _matches_export_name(label: object, expected: str) -> bool:
+    """Compare only the final component of a receipt label, without resolving or opening it."""
+    return type(label) is str and "\0" not in label and label.replace("\\", "/").rsplit("/", 1)[-1] == expected
+
+
 def guarded_startup_inventory(
     members: dict[str, reader.PackageMember],
     ui_receipt: Path,
@@ -260,6 +265,10 @@ def guarded_startup_inventory(
             or not reader.is_sha256(entry.get("object_sha256"))
             or not reader.is_sha256(entry.get("map_sha256"))):
         raise reader.Refused(invalid_ui)
+    # Earlier receipts omit the export path. A supplied name must identify the UI member.
+    if "path" in artifact:
+        reader.require(_matches_export_name(artifact["path"], UI),
+                       "guarded UI image name differs from the archived executable")
     map_data: bytes = reader.read_regular(ui_map, 32 * 1024**2, "guarded UI link map")
     reader.require(sha256(map_data).hexdigest() == entry["map_sha256"], "guarded UI link map SHA-256 differs")
     has_object: bool = "object_artifact" in entry
@@ -293,8 +302,7 @@ def guarded_startup_inventory(
         pdb_leaf: str = str(declarations["codeview_path"]).replace("\\", "/").rsplit("/", 1)[-1]
         reader.require(
             type(symbols) is dict and reader.is_sha256(symbols.get("sha256"))
-            and type(symbols.get("path")) is str
-            and symbols["path"].replace("\\", "/").rsplit("/", 1)[-1] == pdb_leaf
+            and _matches_export_name(symbols.get("path"), pdb_leaf)
             and _equal(symbols.get("guid"), declarations["codeview_guid"])
             and _equal(symbols.get("age"), declarations["codeview_age"]),
             "guarded UI symbol receipt differs from the archived PE",

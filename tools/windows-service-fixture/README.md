@@ -814,9 +814,12 @@ existing pre-start launch interface for one independently admitted access
 actor. Render the role with `render_prestart_access_owner` from the original
 run, admitted SID and intended protected stage. Stage its exact `contents`
 at the returned `path`, and supply that same rendered owner to the attempt.
-The coordinator checks the two original role entries before either launch.
-Each attempt checks its entry again at launch. The lab owner supplies the
-trusted renderer inputs and protects the staging directory throughout use.
+The coordinator checks both roles before either starts. Each attempt repeats
+the checks immediately before launch. Both require an unused attempt, the
+original run and role, pinned parent, watchdog, guardian and rendered entry,
+and a held, empty read-only diagnostic file. The host checks the PowerShell
+pin's format and size limit. Windows checks the actual interpreter. The lab
+owner supplies trusted renderer inputs and protects staging throughout use.
 
 Build [`prestart_access_parent.exe`](msix/prestart_access_parent.cs)
 with the same shared x64 sources as the deployment watchdog and select

@@ -517,6 +517,16 @@ struct Preview {
     sha256: [u8; 32],
 }
 
+/// Outcome of one confirmed attempt against the offline mirror.
+enum Download {
+    /// The signed facts changed. Inspect the new offer before trying again.
+    Changed,
+    /// The file exceeds the caller's allowance for this attempt.
+    OverBudget,
+    /// The complete target passed both stream and exact length checks.
+    Verified(Vec<u8>),
+}
+
 impl Preview {
     /// Copy only the delegated file facts. No target stream survives or starts here.
     /// # Errors
@@ -532,8 +542,8 @@ impl Preview {
         })
     }
 
-    /// Start a cold reader at its own fixture instant. Changed facts mean
-    /// no transfer, even when both the mirror and the new metadata are valid.
+    /// Refresh the selection, then check the caller's inclusive allowance for
+    /// this file's signed payload bytes before opening the target stream.
     /// # Errors
     /// Preserve lookup, transport and terminal digest errors. Return bytes
     /// only after the complete verified stream also matches the exact length.
@@ -543,12 +553,16 @@ impl Preview {
         origin: &Path,
         state: &Path,
         now: Timestamp,
+        payload_limit: u64,
         requests: Requests,
-    ) -> Check<Option<Vec<u8>>> {
+    ) -> Check<Download> {
         let current: Repository = observe(runtime, origin, state, now, requests)?;
         let selected: Self = Self::inspect(&current)?;
         if self != selected {
-            return Ok(None);
+            return Ok(Download::Changed);
+        }
+        if selected.length > payload_limit {
+            return Ok(Download::OverBudget);
         }
         let stream = runtime
             .block_on(current.read_target(&selected.name))?
@@ -557,7 +571,7 @@ impl Preview {
         if u64::try_from(bytes.len())? != selected.length {
             return Err("incomplete confirmed target".into());
         }
-        Ok(Some(bytes))
+        Ok(Download::Verified(bytes))
     }
 }
 
@@ -602,9 +616,11 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
             &origin,
             &work.path().join("late"),
             expiry,
+            14_629,
             late.clone(),
         )
-        .expect_err("expired timestamp")
+        .err()
+        .ok_or("expired timestamp admitted")?
         .downcast::<Error>()?;
     assert!(matches!(
         failure,
@@ -615,18 +631,32 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
     ));
     late.deliveries(&origin, &[])?;
 
-    // Independently take the successful branch one nanosecond before expiry.
+    // Same fresh metadata and healthy file. One byte short must stop even
+    // the first target request, while an exact fit can complete.
+    let short: Requests = Requests::default();
+    let refused: Download = selection.clone().download(
+        &runtime,
+        &origin,
+        &work.path().join("short"),
+        before,
+        14_628,
+        short.clone(),
+    )?;
+    short.deliveries(&origin, &[])?;
+    assert!(matches!(refused, Download::OverBudget));
+
     let ready: Requests = Requests::default();
-    let delivered: Vec<u8> = selection
-        .clone()
-        .download(
-            &runtime,
-            &origin,
-            &work.path().join("ready"),
-            before,
-            ready.clone(),
-        )?
-        .ok_or("unchanged preview refused")?;
+    let Download::Verified(delivered) = selection.clone().download(
+        &runtime,
+        &origin,
+        &work.path().join("ready"),
+        before,
+        14_629,
+        ready.clone(),
+    )?
+    else {
+        return Err("unchanged preview refused".into());
+    };
     assert_eq!(delivered.as_slice(), TARGET);
     ready.deliveries(&origin, std::slice::from_ref(&address))?;
 
@@ -643,15 +673,18 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
             &origin,
             &work.path().join("edited"),
             before,
+            14_629,
             tampered.clone(),
         )
-        .expect_err("body changed after admission")
+        .err()
+        .ok_or("changed body admitted")?
         .downcast::<Error>()?;
     changed(&mismatch, &address)?;
     drop(runtime);
     // Reconcile after retirement to include traffic from every late clone.
     preview.deliveries(&origin, &[])?;
     late.deliveries(&origin, &[])?;
+    short.deliveries(&origin, &[])?;
     ready.deliveries(&origin, std::slice::from_ref(&address))?;
     tampered.deliveries(&origin, std::slice::from_ref(&address))?;
     work.close()?;
@@ -721,15 +754,16 @@ fn changed_file_requires_another_preview_before_dispatch() -> Check {
     let records: [Requests; 4] =
         std::array::from_fn(|_: usize| -> Requests { Requests::default() });
     for ((kind, prior), requests) in wrong.into_iter().zip(&records) {
-        let delivered: Option<Vec<u8>> = prior.download(
+        let delivered: Download = prior.download(
             &runtime,
             &origin,
             &work.path().join(kind),
             fresh,
+            14_629,
             requests.clone(),
         )?;
         requests.deliveries(&origin, &[])?;
-        assert!(delivered.is_none(), "stale selection: {kind}");
+        assert!(matches!(delivered, Download::Changed), "{kind}");
     }
     drop(runtime);
     preview.deliveries(&origin, &[])?;

@@ -48702,3 +48702,153 @@ reviews and readback on `7f288056` plus overlay `fba169798949…`.
 Re-admit the matching service and UI exports on current inputs. Service
 map `de28a8666bea…` changes three records since C516.
 Keep the native PRI, installed lifecycle, signing and release gates.
+
+### C561 Check the UI export name against the MSIX member — 1 January 2027
+
+**P6 · W11-W10 · MD-P4 · C516 checks.** The [archive reader](../tools/windows-service-fixture/msix/check_artwork_package.py#L267)
+compares any declared UI filename with the archived member and any
+symbol filename with CodeView. It treats relocated paths as labels.
+Older receipts can omit either claim. Staging still checks private PDB bytes.
+
+**§5 metadata, build, contract and integration QA.** With the same package
+and pins, the original CLI accepted ten contradictory claims. The repaired
+reader refused all ten across map-only and object-backed startup. On WSL,
+isolated Python 3.12 passed all 25 archive cases. Independent review prompted
+restoring the symbol-only positive control. The same 25 passed with that
+control and independent readback matched the source, roster and logs.
+
+Private `msix-export.8vf0hlnu` index `5316b558f6fb…` binds
+`3dc87bb5` plus overlay `925965170463…`. Five units used 640 s requested,
+including one correction. The three supervised runs took 197.864 s and retired.
+Current service input map `c8b3cbdfa9e9…` changes both reader files.
+Re-admit matching UI and service exports before Windows packaging. Native
+PRI, installed lifecycle, signing and release remain open.
+
+### C562 Combined guarded service and event readback held at setup — 1 January 2027
+
+**P6 · W11-W08/W11-W10 · MD-P4 · CHECK-18/20/23/26/27.** Staging checks
+the [event DLL](../tools/windows-service-fixture/msix/prepare_payload.py#L489).
+The [archive CLI](../tools/windows-service-fixture/msix/check_package.py#L776)
+still selects either the three original static builds or structural DLL
+readback. Independent plan review traced the missing join. Compare the
+unsigned DLL with the separately admitted build’s `sha256` even when
+the full packing inventory changes with it. Keep signed readback separate.
+
+**§5 package, metadata, build and contract QA · incomplete.** Setup used
+the old temporary path for the archived recipe. The sole correction fixed
+that identity. The next check stopped before dispatch because the service
+map omits a modified analysis policy. No worker or test ran. I restored
+the test file exactly, verified the starting diff and retained the draft
+and failures in `event-authoring.lj90apt7` index `7ccc901c28fb…`.
+Five of seven units charged, including the failed JS custody selection and
+retirement. The second failure closed execution. No correction remains.
+Re-entry requires separate product and service input maps, reviewed
+admission on the current overlay and an explicit new bound.
+
+### Check product identity before MSIX projection — 1 January 2027
+
+**P6 · W11-W10 · MD-P1–3 · CHECK-18/20/23/26/27.** The
+[direct generator](../metadata/pipeline/contract.py#L683) refuses string subclasses
+for both display fields before comparison. Both cases previously invoked the
+substitute comparison. The [healthy model](../metadata/tests/test_pipeline.py#L975)
+emits the reviewed names in `authoring/msix-inputs.json`. CLI reassignment
+controls still refuse either change. Package identity remains pending.
+
+**§5 metadata, deployment, contract and regression QA.** On WSL CPython 3.12.3,
+the focused 27-test baseline exposed both calls. Source validation passed.
+The configured metadata suite reached 314 passes including both controls,
+then timed out at 195 s during the pending-facts case (124). Full scope
+incomplete. Three commands used the 240 s bound including termination reserve,
+one correction and zero retries. Independent review checked the 71 inputs
+and raw controls in private `metadata-identity.mDzvhM1S`
+(`candidate.sha256` `fb3758776dc2…`, `unit2` `aff9139f7026…`).
+Re-admit the full suite with sufficient time, typing, 90/95 and consumers
+of the changed generator receipt. Keep C340, C372, C562 and native gates open.
+
+### Match private MSIX authoring to the product at both handoffs — 1 January 2027
+
+**P6 · W11-W10 · MD-P4 · CHECK-18/20/26/27.** With artwork and Properties,
+[export](../scripts/verify.py#L3478) and [relocated readback](../scripts/verify.py#L4187)
+compare the partial authoring kind, product name, publisher, description,
+Windows target and CPU floor with the profile and checked product record.
+The XML retains its independent check. With fixed PE and XML, the original CLI
+accepted six contradictory fields after fixture receipt regeneration. It now
+refuses each with empty stdout and accepts the original after restoration.
+Export refused the lower CPU floor before publishing a directory.
+
+**§5 metadata, build, package, contract and regression QA.** WSL Python 3.12
+on `3dc87bb5` plus `p6.diff` (`a5a46a08…`). Three supervised calls reserved
+55/60/150 s. RED showed six accepts. The `msix` selection passed 26 cases
+including both new controls before timing out during the guarded map/object
+case. I then used discovery arguments after `unittest -v` (exit 2, zero tests).
+The units retired and I removed the owned residual fixture after identity
+checks. Setup and two pin preparations used the other three units. Both
+preparations stopped before edits on stale service assumptions. Six units
+spent, one setup correction, 420 s ceiling.
+Private `msix-handoff.MT3E7D32` index `aa3fce10…` retains all three launch logs.
+Fresh read-only review reconciled both callers and reached controls.
+
+The ten live bindings now name the changed verifier in the 883-input product
+(`9387ca95…`). The service roster also includes the carried artwork edits.
+Independent source review traced the 204 protected entries before rebinding.
+Re-entry needs a funded integrated check with discovery first, time for the
+guarded and publication cases, and live reader admission of both current maps.
+JSON-only export still uses upstream validation. Keep the metadata suite,
+C562, 90/95, native builds, package, signing and release open.
+
+### Check both access roles before starting the first relay — 1 January 2027
+
+**S0.6 · W11-W05/W11-W10 · CHECK-18/24/25/27.** The
+[coordinator](../tools/windows-service-fixture/msix/prestart_deployment_session.py#L374)
+can now refuse a stale second role before starting the provisioning relay.
+The [provider](../tools/windows-service-fixture/msix/prestart_access_process.py#L328) checks each role’s four staged files and
+the held diagnostic descriptor twice. If the second guardian changes
+between checks, the first relay retires under the original cutoff. No
+standard-user relay, deployment or capture follows. Healthy roles return
+all four captures. Windows retains interpreter and actor admission.
+
+**§5 service, privilege, launch custody, fault and integration QA.**
+On WSL CPython 3.12.3, four bad second-role inputs reached the first
+launch sentinel and a late change reached deployment before repair.
+Two neighboring controls passed. The isolated
+[host suite](../tools/windows-service-fixture/msix/test_prestart_access_process.py#L284) passed 235/235 in 11 modules, including
+37 access cases. Fresh plan and readback reviews traced both owners
+and reconciled the 72 test inputs and outcomes. Keep a malformed
+interpreter pin due at the next affected verification.
+
+Private `prestart-pair.F7nf34BI` index `c59ac6aaaa1…` retains
+commands, first failures, delta `5beaad71f…` and result `d3ca8137d…`.
+Closed within the 12-unit, 420 supervised-second limit, including setup
+lookups, two test launches (35/103 s inner caps), readback and cleanup.
+One receipt repair handled the expected file-list difference and multiline
+test names. No test reran. Both units retired. Re-admit the changed service
+inputs before combined checks.
+C134, C562, distinct installed actors, native activation, 90/95 and
+complete package qualification remain open.
+
+### Admit the deployment settings before starting access roles — 1 January 2027
+
+**S0.6 · W11-W05/W11-W10 · CHECK-18/24/25/27 · parked host candidate.**
+The [launcher](../tools/windows-service-fixture/msix/prestart_deployment_owner.py#L141) in the candidate refuses an invalid SID, signer digest,
+cutoffs or template pin before claiming captures or starting either role.
+It rechecks the pinned template after both owners start. A change then
+retires both without staging the guest. The healthy run returns four captures.
+
+**§5 service, deployment, lifecycle and integration QA.** WSL Python 3.12.3
+showed both launches in all four bad cases. The first suite exposed an
+archive cutoff regression (236/237). Restoring the archive-first read and
+checking the original cutoff before the template passed 237/237 in 11 modules,
+including template replacement and the expanded entry limit. Fresh readback
+traced staging, retirement and the raw results. The reviewer exceeded the
+15 read batches by up to three. Eight units charged, 430 s supervised ceiling,
+one correction spent. Private `prestart-render.05SuUnd7` index `165d0e530830…`
+retains both failures, 72 local inputs and product `8f4cfd3ec1b4…`.
+
+**Hold.** The deployment source role passed three of four controls.
+Its [re-pinning check](../scripts/tests/test_windows_release_roles.py#L1160)
+found two full-mode markers before substitution. Re-entry requires repair
+authority. Preserve the unique guest handoff, refresh dependent identities
+and check the role and integrated host together. I retained the patch and its pin delta
+privately and restored all 72 host inputs and ten prior bindings. The original
+index is intact. Re-admit the service inputs on integration. Native activation,
+installed rights, C562 and package gates remain open.

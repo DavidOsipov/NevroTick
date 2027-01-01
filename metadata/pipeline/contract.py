@@ -680,7 +680,8 @@ def validate_model(metadata: Metadata) -> None:
     if metadata.event_provider is not None:
         _validate_event_provider(metadata.event_provider)
     product = metadata.product
-    if type(product) is not Product or product.name != "NevroTick" or product.publisher != "David Osipov":
+    if (type(product) is not Product or type(product.name) is not str or type(product.publisher) is not str
+            or product.name != "NevroTick" or product.publisher != "David Osipov"):
         raise MetadataError("product: unapproved product or publisher identity")
     _text(product.name, "product.name", 256)
     _text(product.publisher, "product.publisher", 256)

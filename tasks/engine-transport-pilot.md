@@ -73310,6 +73310,16 @@ covers assigned processes only. Keep disputed launch pending and block
 inspection. A [startup command](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file#logon-command)
 would change the reviewed inputs. Retain C465, C488/C493 and C550.
 
+**Transport review · zero launches.** The [pinned Sandbox MCP](https://github.com/shanselman/sandbox-mcp/blob/v1.2.0/src/core.js#L351)
+also probes login before its agent starts. The [agent](https://github.com/shanselman/sandbox-mcp/blob/v1.2.0/agent/agent.ps1#L128)
+tracks the root process. Independent review also traced C550 `host.py`
+lines 297–307 and 524–526. The controller needs to observe Owner while First
+runs. It maps the writable results folder only after Count. A [read-only share](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-cli#share)
+can deliver a permit but cannot return evidence of exit. The [startup profile](../TOOLING.md#sandbox-mcp-and-windows-sandbox-labs)
+can run before the host confirms the Sandbox ID. Re-entry needs an observer
+that controls creation from the first dispatch and an independent return
+path available before the first permit.
+
 ### C553 Require the original exchange boundary in KE evidence — 1 January 2027
 
 **P2 · §5 · C551 · CHECK-7/8/19.** Test planning, admission, contract
@@ -73591,3 +73601,122 @@ rustdoc. Three units retired after requesting 1,480 of 2,000 s and using
 Independent source and GNU evidence reviews checked the handoff,
 send effects and exact case names. Native execution, production mapping,
 coverage, mutation, package and release gates remain open.
+
+### C560 Check the original exchange close at Core and timing export — 1 January 2027
+
+**P2 · S2.1/S2.2 with S1.2 · C551 checks.** Before the first job starts,
+the catalogue creates its chart. The [C558 fixture](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/absence.rs#L402) now
+samples that job’s start inside preparation. With one authenticated receive
+stamp missing, [Core agrees](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/absence.rs#L348) with three votes 1 ns before
+the job’s 60 s limit. At equality it reports `Expired` and withholds the
+members. Both cases retain the older fit and all three request charges. Four measured
+neighbors advance and remain valid beyond the limit.
+
+**GNU.** A stale fixture start could prevent registration. The first repair
+still stopped at `closed.get()`. Sampling later exposed my unchecked
+subtraction in Clippy before tests. Both arithmetic guards now reject
+unrepresentable readings. Formatting, strict Clippy and the original 12/12
+focused cases passed (848 filtered) on `3dc87bb5d` plus `4f2648104d69…`.
+Independent review matched the controls, logs and 1,041 inputs. I verified
+all five JSON hashes. Ten bindings track product `d5cb3a9987cc…` and its
+dependent digests. Criteria stayed fixed.
+
+**C554 · WSL static.** The reader matched 110 controls including three split
+descriptions and 34 trials. It rejected all 23 altered reports. I omitted
+the private output directory on first entry. With it present, five writer
+cases, 20 build steps and four image/symbol checks passed on `49513c476a5b…`
+before the fixture changes. Independent review traced actual launch
+`7171a7d52554…` separately from C554’s template `99fbdffd529b…`.
+
+**Limits.** David approved two repairs then one 440 s GNU correction.
+All spent. The last unit took 102.170 s including supervision. C558 charged
+6 units (3,310 s requested, 385.439 s in units), C554 5 (2,170 s, 282.820 s).
+Prior overruns stand. Private `p2-reentry-nnnpo4m_` index `af22bc12abff…`
+binds both inputs, setup stops, first failures, review and cleanup.
+§5 P2 fixture, admission and triage checks close these focused findings only.
+Ordinary, MSVC, C489, 90/95, C552, physical timing and original Broker
+withdrawal remain open.
+
+**Combined checks · stopped.** David authorized up to ten more attempts.
+I capped this run at three checks (GNU 610 s, MSVC 450 s, client 520 s)
+and one 610 s repair. I grouped setup failures and dispatched after the
+repair stop. Charging nine failed setup or inventory calls and one GNU
+launch uses all ten. The cumulative count reaches 21 against a plan of 15.
+Reservations total 6,700 s. Several setup calls had no reservation.
+
+I first requested a launch record from a packet that never ran GNU. I then
+carried C559’s scratch name into C560. GNU refused it before discovery
+(exit 1, 1.130 s). Zero tests ran. MSVC and client stayed unstarted.
+I confirmed retirement and removed the empty work directory and vendor
+copy. Private `c560-join.o4peh2or/account.json` (`76ab7e38e844…`) binds the
+attempts, earlier results and raw failure. Re-entry needs a reviewed
+launcher using the same scratch identity at creation and cleanup and
+a new bounded admission. Keep the 898 GNU cases, seven reader groups,
+MSVC and changed client inputs due together.
+
+### Show the local send call in the loopback observer — 1 January 2027
+
+**P2 · S2.1 · Q-S02 · CHECK-6/7/17/25/27 · source only.** The [observer](../crates/nevrotick-engine/src/bin/nevrotick-observe.rs#L249)
+adds `send_call` to each result. `not_invoked` and `invoked_unconfirmed`
+both retain `sent=0`. Only `confirmed_complete` reports `sent=1`. This
+describes Tokio’s local API. It cannot establish kernel entry, delivery,
+authentication or clock eligibility. Update strict transcript readers with
+the binary. The paired reader requires a full call on observed queries and
+rejects a substituted label. An immediate stop expects no call on either slot.
+
+**§5 planning, Rust contracts, privacy, contract QA and budget stop.**
+A fresh source reviewer checked the three Rust files before the test comment
+edit. The unconfirmed control reaches the label helper only. Three stops
+used the 120 + 360 + 360 s allowance. An inventory query used the wrong key.
+The next preparation looked for a role pin in the setup list. The archive
+index held it. I then reused a source variable for a path and failed before
+worker entry. A separate selector syntax error never reached the host.
+Zero Rust commands ran. Product `a9c71fd52d7b…` passed source and vendor
+admission. I checked the 204 dependent hashes and retired the private copies.
+Private `observe-call.bppwjmli` index `7894ca9a5019…` retains the patch and
+stops. Re-entry requires a reviewed focused launch and a new execution
+allowance. Check the binary and `runtime_boundary` cases on GNU. Carry
+Windows, coverage and mutation separately. Preserve C560’s stop.
+
+**Combined source review.** C560’s retained `ordinary-launch.json` and
+`ordinary.owned` name C559 scratch. Both `ordinary.py:17` and `reap.py:15`
+expect C560. Derive the command and cleanup from one fresh owned directory.
+The 898-case selection predates [the new binary test](../crates/nevrotick-engine/tests/private/adjustment_observation.rs#L355).
+Expect 899 across the same ten targets on these sources. Reconcile each
+identity before and after execution. The loopback reader already belongs to
+`runtime_boundary`. Both execution stops stand. No dispatch on this review.
+
+**Owner re-entry · combined qualification still open.** C554’s 110 reader
+controls and 23 refusals and C558’s 12 focused GNU cases stand on their
+original inputs. With a fresh context, `p2_contract_review` traced the extra
+observer case and MSIX accounting case. Expect 899 cases across ten GNU
+targets and 617 in seven reader groups on the current selection. Require
+each name's own passing result, including multiline output. Bind the current
+883 product, 1,041 service and 1,057 client inputs, including the changed
+verifier, artwork and reader owners.
+
+David added four units, 1,900 s total and one shared repair. I charged
+setup after treating the retained `prior` path file as a directory. During
+the repair I truncated a quoted reader check while assembling the launcher.
+Python stopped at line 137 before scratch creation. Zero cases ran.
+Two units charged (320 + 610 s reserved), repair spent. The 450 s MSVC
+and 520 s client reservations went unused. Private `nv-joint-8_027n8p`
+index `8e264147b1ca…` retains both stops, review and retirement.
+
+**Combined check · stopped before compilation.** I used the wrong
+compiler lock directory (exit 1). My next command named an undefined
+executable (127). Both setup failures count. David authorized one final
+Python launch with a 970 s ceiling and zero retries. The launcher matched
+both lock paths. It replayed 898 historical GNU identities and 616 reader
+results and refused five altered logs. The current 883 product inputs,
+1,041 service inputs and 204 analysis bindings passed admission.
+
+I fed a gzip Cargo archive to the plain tar reader. Setup stopped at
+`invalid header` after 13.545 s. The scratch directory retired. No service,
+compiler or current test started. The three additional reservations used
+735 + 970 + 970 s of authority. Repairs are spent. Private
+`combined-stop.tIYBIfBe` index `8adab7c9af96…` binds the failures to the prior
+receipt. §5 integration, triage and independent source review leave GNU,
+MSVC and client checks open. Re-entry requires fresh authority and offline
+validation of all vendor archives, including compressed members. Keep
+C489, C552 and production holds.

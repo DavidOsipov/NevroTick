@@ -15075,7 +15075,9 @@ mod history_worker {
                 let first: &Weak<()> = witness.get_or_init(|| Weak::clone(&current));
                 assert!(Weak::ptr_eq(first, &current));
                 assert_eq!(current.strong_count(), 1);
-                assert_eq!(control.expiry, cutoff);
+                // The enclosing invocation may span several 60-second exchanges.
+                let exchange_end: Instant = control.origin + Duration::from_secs(60);
+                assert_eq!(control.expiry, cutoff.min(exchange_end));
                 if let Some(origin) = config.fixture_origin {
                     assert_eq!(control.origin, origin);
                 }
@@ -15325,7 +15327,9 @@ mod history_worker {
         final_send: Option<Instant>,
         /// Authenticated wall inputs for two positions in up to three passes.
         pass_walls: Option<[SystemTime; 6]>,
-        /// Exclusive invocation deadline shared by every job.
+        /// Record the leading job's start inside the catalogue's new chart.
+        first_origin: Option<&'a Cell<Instant>>,
+        /// Exclusive caller deadline shared by every job.
         cutoff: Instant,
         /// Actual observer supplied to registration.
         observer: OnceLock<Arc<PowerTarget>>,
@@ -15391,6 +15395,7 @@ mod history_worker {
                 principal_pulse: None,
                 final_send: None,
                 pass_walls: None,
+                first_origin: None,
                 cutoff,
                 observer: OnceLock::new(),
                 projected: Cell::new(None),
@@ -15947,6 +15952,13 @@ mod history_worker {
                 );
                 assert_eq!(witness.get().map(Weak::strong_count), Some(1));
             }
+            if sent == 0
+                && let Some(origin) = self.first_origin
+            {
+                let prepared: Instant = Instant::now();
+                origin.set(prepared);
+                config.fixture_origin = Some(prepared);
+            }
             let mapping: Option<HistoryMappingLease> = leases[sent].take();
             if confirming && index == 0 {
                 assert!(
@@ -16222,6 +16234,14 @@ mod history_worker {
             let mut request: Option<
                 crate::nts_ke_experiment::managed_preview::CatalogueComparison,
             > = self.decision.profiled_request(self.trial, self.frequency)?;
+            if self.first_origin.is_some()
+                && let Some(comparison) = &mut request
+            {
+                // Leave projection live beyond the first exchange even for measured peers.
+                comparison.horizon = time_domain::MonotonicNs::new(90_000_000_000)
+                    .duration_since(time_domain::MonotonicNs::new(0))
+                    .map_err(|_: time_domain::DomainError| Failure::Deadline)?;
+            }
             if matches!(
                 self.accounting,
                 Some(

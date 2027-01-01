@@ -66,11 +66,16 @@ def _windows_path(path: Path) -> str:
     return components[2].upper() + ":\\" + "\\".join(components[3:])
 
 
-def _check_pinned_file(path: Path, pin: Member, label: str) -> None:
-    """Check a fixed launch input against its independently supplied pin."""
-    require(type(pin.size) is int and 0 < pin.size <= 2097152
+def _check_pin(pin: Member, label: str) -> None:
+    """Bound each independently supplied launch pin before forwarding it."""
+    require(type(pin) is Member and type(pin.size) is int and 0 < pin.size <= 2097152
             and type(pin.sha256) is str and SHA256.fullmatch(pin.sha256) is not None,
             f"invalid {label} pin")
+
+
+def _check_pinned_file(path: Path, pin: Member, label: str) -> None:
+    """Check a fixed launch input against its independently supplied pin."""
+    _check_pin(pin, label)
     try:
         contents: bytes = read_regular(path, pin.size, label)
     except (OSError, Refused) as error:
@@ -321,17 +326,39 @@ class PrestartAccessAttempt:
         self._retirement_deadline: float | None = None
 
     def check_launch(self, run: DeploymentRun, probe: PrestartProbe) -> Path:
-        """Check the original run, role and staged renderer bytes without launching."""
-        entry: RenderedAccessOwner = self._inputs.owner
+        """Require an unused role with a ready stage before starting either actor."""
+        require(not self._spent, "native access attempt already used")
+        return self._check_staging(run, probe)
+
+    def _check_staging(self, run: DeploymentRun, probe: PrestartProbe) -> Path:
+        """Check the original role, staged files and held diagnostics without taking custody."""
+        from fcntl import F_GETFL, fcntl
+
+        inputs: AccessWatchdogInputs = self._inputs
+        entry: RenderedAccessOwner = inputs.owner
         require(entry.run is run, "foreign native access launch run")
         require(entry.probe is probe, "wrong native access launch role")
         _windows_path(entry.path)
         _check_pinned_file(entry.path, entry.pin, "pre-start access owner entry")
+        _check_pinned_file(inputs.parent, inputs.parent_pin, "pre-start access image")
+        _check_pinned_file(inputs.watchdog, inputs.watchdog_pin, "pre-start access image")
+        _check_pinned_file(inputs.guardian, inputs.guardian_pin, "pre-start access guardian")
+        _check_pin(inputs.powershell_pin, "pre-start access interpreter")
+        try:
+            initial: os.stat_result = _diagnostic_identity(self._diagnostic_path, self._diagnostics)
+            require(self._diagnostics.readable() and initial.st_size == 0 and self._diagnostics.tell() == 0,
+                    "native access requires an empty held diagnostic file")
+            # The native owner allows other readers while excluding foreign writers.
+            access_mode: int = fcntl(self._diagnostics.fileno(), F_GETFL) & os.O_ACCMODE
+            require(access_mode == os.O_RDONLY, "native access requires a read-only diagnostic descriptor")
+        except ReceiptRefused:
+            raise
+        except (OSError, ValueError) as error:
+            raise ReceiptRefused("native access diagnostic file unavailable") from error
         return entry.path.parent
 
     def start(self, run: DeploymentRun, deadline: float, retirement_deadline: float) -> _AccessProcess:
         """Start the fixed outer owner once, keeping its original relay on return."""
-        from fcntl import F_GETFL, fcntl
 
         require(not self._spent, "native access attempt already used")
         self._spent = True
@@ -341,15 +368,7 @@ class PrestartAccessAttempt:
         _remaining(deadline)
         inputs: AccessWatchdogInputs = self._inputs
         parent_path: str = _windows_path(inputs.parent)
-        _check_pinned_file(inputs.parent, inputs.parent_pin, "pre-start access image")
-        _check_pinned_file(inputs.watchdog, inputs.watchdog_pin, "pre-start access image")
-        initial: os.stat_result = _diagnostic_identity(self._diagnostic_path, self._diagnostics)
-        require(self._diagnostics.readable() and initial.st_size == 0 and self._diagnostics.tell() == 0,
-                "native access requires an empty held diagnostic file")
-        # The native owner allows other readers while excluding foreign writers.
-        access_mode: int = fcntl(self._diagnostics.fileno(), F_GETFL) & os.O_ACCMODE
-        require(access_mode == os.O_RDONLY, "native access requires a read-only diagnostic descriptor")
-        self.check_launch(run, self._probe)
+        self._check_staging(run, self._probe)
         entry: RenderedAccessOwner = inputs.owner
         nonce: str = token_hex(16)
         arguments: list[str] = [

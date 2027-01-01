@@ -3347,8 +3347,8 @@ def render_msix_properties(document: dict) -> bytes:
     return MSIX_XML_DECLARATION + b"\n" + ET.tostring(properties, encoding="utf-8") + b"\n"
 
 
-def verify_msix_properties(raw: bytes, *, source: Path, generation_receipt: bytes) -> None:
-    """Read the current direct-MSIX fragment against checked source and required protections."""
+def verify_msix_properties(raw: bytes, *, document: dict, source: Path, generation_receipt: bytes) -> None:
+    """Check the held authoring and emitted fragment against one generation's product source."""
     product_path = "metadata/product.toml"
     inputs = decode_msix_authoring(generation_receipt).get("inputs")
     if type(inputs) is not list:
@@ -3359,11 +3359,24 @@ def verify_msix_properties(raw: bytes, *, source: Path, generation_receipt: byte
         raise ENV.Incomplete("Windows MSIX Properties lacks its unique checked product source.")
     product_bytes = read_bound_msix_leaf(source / product_path, product_digests[0])
     try:
-        product = tomllib.loads(product_bytes.decode("utf-8"))["product"]
+        metadata = tomllib.loads(product_bytes.decode("utf-8"))
+        product = metadata["product"]
+        platform = metadata["platform"]
         expected = {"DisplayName": product["name"], "PublisherDisplayName": product["publisher"],
                     "Description": product["description"], "Logo": MSIX_PACKAGE_LOGO}
     except (KeyError, TypeError, ValueError) as error:
         raise ENV.Incomplete("Windows MSIX Properties lacks its checked product fields.") from error
+
+    # Relocated handoffs carry the JSON alongside the XML. A matching digest
+    # for each file alone does not establish that they describe the same build.
+    if (document.get("kind") != "partial-msix-authoring-inputs"
+            or document.get("display_name") != expected["DisplayName"]
+            or document.get("publisher_display_name") != expected["PublisherDisplayName"]
+            or document.get("description") != expected["Description"]
+            or type(platform) is not dict or document.get("target") != ENV.WINDOWS_TARGET
+            or document["target"] != platform.get("target")
+            or type(document.get("cpu_floor")) is not str or document["cpu_floor"] != platform.get("cpu_floor")):
+        raise ENV.Incomplete("Windows MSIX authoring differs from the checked product or platform.")
 
     refused = "Windows MSIX Properties differs from the checked display, package integrity or Trusted Launch contract."
     declaration, _, body = raw.partition(b"\n")
@@ -3443,7 +3456,8 @@ def export_msix_authoring(frozen: dict[str, bytes], output: Path, *, inspection:
         raise ENV.Incomplete("Windows MSIX authoring requires an owner-private export directory.")
     payload = frozen
     if properties_source is not None:
-        fragment = render_msix_properties(decode_msix_authoring(frozen[MSIX_AUTHORING_INPUT]))
+        document = decode_msix_authoring(frozen[MSIX_AUTHORING_INPUT])
+        fragment = render_msix_properties(document)
         payload = {**frozen, MSIX_PROPERTIES_FRAGMENT: fragment}
         expected[MSIX_PROPERTIES_FRAGMENT] = hashlib.sha256(fragment).hexdigest()
     export = output / "msix-authoring"
@@ -3463,7 +3477,8 @@ def export_msix_authoring(frozen: dict[str, bytes], output: Path, *, inspection:
                 raise ENV.Incomplete("Windows MSIX authoring changed during export.")
             if name == MSIX_PROPERTIES_FRAGMENT:
                 assert properties_source is not None
-                verify_msix_properties(observed, source=properties_source, generation_receipt=frozen["receipt.json"])
+                verify_msix_properties(observed, document=document, source=properties_source,
+                                       generation_receipt=frozen["receipt.json"])
             files[name] = {"bytes": len(data), "sha256": digest}
         if export.exists() or export.is_symlink():
             raise ENV.Incomplete("Windows MSIX authoring export already exists.")
@@ -4169,7 +4184,8 @@ def _read_msix_handoff_export(source: Path, directory: Path, descriptor: int, re
     if (activation != claimed_activation or document["identity"] is not None
             or document["complete_manifest"] is not False or document["distribution_route"] != "direct-msix"):
         raise ENV.Incomplete("Windows MSIX handoff activation or assembly status differs.")
-    verify_msix_properties(authoring[MSIX_PROPERTIES_FRAGMENT], source=source, generation_receipt=source_receipt)
+    verify_msix_properties(authoring[MSIX_PROPERTIES_FRAGMENT], document=document, source=source,
+                           generation_receipt=source_receipt)
     read_msix_artwork(anchor / "msix-inputs/Assets", staging_descriptor=descriptor)
     verified_digests.update({"msix-inputs/" + name: field["sha256"]
                              for name, field in claimed_artwork["files"].items()})

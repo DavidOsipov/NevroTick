@@ -394,12 +394,17 @@ expiry it refuses. One nanosecond earlier, matching facts allow one request
 for the digest-prefixed file. Only complete verified bytes reach the caller.
 Editing the last byte on disk fails at the end of the stream.
 
-[Selection controls](client/tests/manual.rs#L664)
+[Selection controls](client/tests/manual.rs#L697)
 vary the earlier choice against the same signed sample. A different digest,
 an alias for the same path or a length off by one in either direction
 requires a new preview. The transport counts requests across clones before
 opening files. Checking and leaving, stale selections and expiry each
 produce zero target requests with the file still available.
+
+The caller checks the fresh signed length against a separate payload
+allowance before requesting the file. The grant applies to one target
+on one attempt. A changed selection takes precedence. The
+[offline boundary case](client/tests/manual.rs#L582) is pending execution.
 
 The inert file stands in for traffic. A product offer still needs the
 MSIX identity and release policy, fresh consent and independent maintenance
@@ -440,6 +445,9 @@ assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "1d15ba64f218837
 pins["tests/manual.rs"] = "f471718772a0ed4864afab655ae54ceb243cb7404dccb5e66b25eaf83845c77c"
 wire = (json.dumps(pins, sort_keys=True, indent=1) + "\n").encode("ascii")
 assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "e57306ff7f881e98627b100f3ed39bbc82b044456c2e5f42d7db8c560020f047"
+pins["tests/manual.rs"] = "16de438db578cbd4b7d5a290422b74ca81db61b1c0b7e0a188365d063f2bc5a2"
+wire = (json.dumps(pins, sort_keys=True, indent=1) + "\n").encode("ascii")
+assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "16cdff30f2434d361dd2f25556638558c485a4774b469f763c9498f29919ef34"
 files: dict[str, str] = {}
 for index, path in enumerate(Path(".").rglob("*")):
     assert index < 540 and not path.is_symlink() and (path.is_dir() or path.is_file())
@@ -461,6 +469,8 @@ The C492 preview changed that inventory to
 `b86631fb2911bf79cea9aad0062570e7dc612890647fda9cf1b45ca60c6daae2`.
 The C494 caller gives
 `264d4a7a5cc6e048b73b753d4744c20277f213db06ccc4fa01c1857f6a7d1e5b`.
+The per-attempt allowance gives
+`e23b45b07a621da0321bc3cb7c15cab7ecb4e845a22953c0574ce04071f13230`.
 Five blank context markers omit the space for repository whitespace
 checks. Keep upstream MIT and NOTICE. NevroTick's additions to this
 consumer fork are GPL-2.0-only. Its offline graph and the publisher

@@ -975,6 +975,9 @@ class ModelBoundaryTests(SourceFixture):
     def test_direct_api_legal_use_produces_known_product(self) -> None:
         outputs = self.generator.build_outputs(self.model)
         self.assertEqual(json.loads(outputs["metadata.json"])["product"]["name"], "NevroTick")
+        package = json.loads(outputs["authoring/msix-inputs.json"])
+        self.assertEqual(package["display_name"], "NevroTick")
+        self.assertEqual(package["publisher_display_name"], "David Osipov")
 
     def test_direct_api_cannot_bypass_cpu_floor(self) -> None:
         self.reject_model(dataclasses.replace(self.model, cpu_floor="x86-64"))
@@ -982,6 +985,17 @@ class ModelBoundaryTests(SourceFixture):
     def test_direct_api_cannot_bypass_product_identity(self) -> None:
         wrong = dataclasses.replace(self.model.product, name="Wrong")
         self.reject_model(dataclasses.replace(self.model, product=wrong))
+
+    def test_direct_api_checks_product_text_before_comparison(self) -> None:
+        class UnexpectedComparison(str):
+            def __ne__(self, other: object) -> bool:
+                raise AssertionError("compared an unvalidated identity")
+
+        for field in ("name", "publisher"):
+            with self.subTest(field=field):
+                value = UnexpectedComparison(getattr(self.model.product, field))
+                product = dataclasses.replace(self.model.product, **{field: value})
+                self.reject_model(dataclasses.replace(self.model, product=product))
 
     def test_direct_api_cannot_bypass_text_validation(self) -> None:
         wrong = dataclasses.replace(self.model.product, description="Bad\0text")

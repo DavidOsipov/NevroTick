@@ -6886,6 +6886,28 @@ control. Require the intended publisher and exact MSIX offer, fresh intent
 and independent maintenance checks before product use. C347/C348 graph,
 protected history, trusted time, native delivery and release gates stay open.
 
+### Check the signed length before opening the offline target — 1 January 2027
+
+**P6 · W11-W10, ST-W07 · OD-05 §7.10 · source only.** The
+[offline caller](../tools/tough-clock-patch/client/tests/manual.rs#L550)
+checks the current signed length against the caller's allowance per transfer.
+Changed facts still require a new preview. The request trace must stay empty
+at 14,628 bytes and show one complete 14,629-byte file at equality.
+This covers payload admission. Aggregate transport limits remain open.
+
+**§5 Rust contracts, input and resource boundaries, offline integration.**
+The fresh plan reviewer checked refusal order. Client `16de438db578…`
+in 223 inputs `16cdff30f243…`. I matched all 23,095 local vendor files.
+The first setup used an unsupported directory option. The repaired setup
+checked current `scripts/verify.py` but copied its earlier manifest line.
+Admission stopped before Cargo with exit 1 and zero tests. I retained the
+cleanup reader's missing suffix error and verified retirement and removal.
+Private `p6-transfer.vA5N7ki4` index `e0e6f32be85e…` retains the first launch.
+Five of seven units charged (920 of 1,225 s reserved). The only repair is
+spent. Re-entry needs authority and reviewed serialization of the actual
+hash. Run both graphs and checks, challenge the guard and restore the healthy
+case. Preserve C494's scope, trusted-time, custody and release holds.
+
 ### C496 and C507 Settle the final three seconds after recovery — 30 December 2026
 
 **S1.4/S3.3/S4.1 · ER-C01 · CHECK-6/7/10/11/12/14/15/19/24/25/27.**

@@ -3313,10 +3313,12 @@ The verifier confirms each output's size and SHA-256 in
 `msix_assembly_inputs.authoring_export`. Selecting both authoring and branding
 also emits `authoring/msix-properties.xml` there. The verifier checks the
 original XML bytes against the checked product source, the selected package
-logo, package integrity `on` and Trusted Launch `true`. Regenerate earlier
-Properties fragments when moving them into this current profile. Keep this private
-assembly input directory outside the package
-payload and use the other required assembly and role inputs before packing.
+logo, package integrity `on` and Trusted Launch `true`. Export and handoff
+inspection also compare the JSON display name, publisher label, description,
+Windows target and CPU floor with the product record from the same generation.
+The JSON must identify partial MSIX authoring inputs. Regenerate earlier
+Properties fragments for this profile. Keep this private directory outside
+the package payload and supply the required assembly and role inputs before packing.
 
 Before building the Windows row, the verifier runs the reviewed offline leap
 generator against `crates/time-domain/src/leap/generated.rs` in its read-only

@@ -310,6 +310,199 @@ fn check_population(
     Ok(())
 }
 
+/// Keep both age limits and the original mapping beyond the caller's window.
+/// # Errors
+/// Preserve declaration, issuer and calendar setup failures.
+fn long_leases(
+    positions: &[SourceConfigurationSnapshot],
+    clock: &Arc<HistoryClock>,
+    start: Instant,
+) -> Result<Vec<Option<super::HistoryMappingLease>>, Failure> {
+    use super::super::persistent_source::mapping_for_claims;
+    use super::{
+        HistoryMapping, HistoryMappingLease, HistoryMappingOwner, MappingBounds, series_lease,
+    };
+    let lifetime: Duration = Duration::from_secs(120);
+    let until: Instant = start.checked_add(lifetime).ok_or(Failure::Deadline)?;
+    positions
+        .iter()
+        .map(|position: &SourceConfigurationSnapshot| -> Result<Option<HistoryMappingLease>, Failure> {
+            let evidence: HistoryMapping = mapping_for_claims(
+                MappingBounds::new(position.clone(), start..until, Duration::ZERO, Duration::from_nanos(1), lifetime),
+                Arc::clone(clock),
+                false,
+                lifetime,
+                [super::FIRST_TRANSMIT, 0x5566_7788_99aa_bbcc],
+            )?;
+            series_lease(evidence, 23, |_: &HistoryMappingOwner| -> () {}).map(Some)
+        })
+        .collect()
+}
+
+/// Compare the saved result with the first worker's time on the original
+/// chart. Require every measured input to survive even the later close.
+/// # Errors
+/// Preserve unavailable history and unrepresentable chart coordinates.
+/// # Panics
+/// A quorum cannot excuse late evidence from a nonvoting position.
+fn check_exchange_close(
+    authority: &SourcePolicyAuthority,
+    positions: &[SourceConfigurationSnapshot],
+    current: &[PassEpoch],
+    pass: &ManagedProtectedCatalogueReport,
+    project: Instant,
+    end: Instant,
+    closing: Instant,
+) -> Result<(), Failure> {
+    let slot: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> = authority
+        .history_slot(&positions[0])
+        .map_err(Failure::SourcePolicy)?;
+    assert_eq!(slot.next_invocation(), std::num::NonZeroU64::new(3));
+    let expiry: time_domain::MonotonicNs =
+        slot.comparison_time(end).map_err(|_| Failure::Deadline)?;
+    for epoch in &current[1..] {
+        assert!(epoch.timing.iter().all(
+            |&(_, valid): &(time_domain::MonotonicNs, time_domain::MonotonicNs)| -> bool {
+                valid > expiry
+            }
+        ));
+    }
+    if closing == end {
+        assert_eq!(
+            pass.operator_decision(),
+            Some(Err(ProtectedHistoryError::Core(
+                time_core::FixtureConditionedError::Expired
+            )))
+        );
+        assert_quorum(pass, Some((3, ProtectedAgreementKind::AvailabilityUnknown)));
+        assert!(pass.operator_members().is_none());
+    } else {
+        check_population(pass, positions, 3, Some(0))?;
+        let observation: crate::ProtectedOperatorObservation = pass
+            .operator_decision()
+            .and_then(Result::ok)
+            .ok_or(Failure::Control)?;
+        assert_eq!(observation.projected_at(), project);
+        assert_eq!(observation.checked_at(), closing);
+        assert_coordinate(
+            observation.earliest_input_cutoff(),
+            slot.comparison_time(project)
+                .map_err(|_| Failure::Deadline)?,
+        );
+    }
+    Ok(())
+}
+
+/// Let only the absent position reach its own exchange end. All five
+/// mappings, receipt ages and the caller still permit the closing read.
+/// # Errors
+/// Preserve missing history, policy, setup and projection failures.
+/// # Panics
+/// Refuse an extended absence, a lost neighbor or a rolled-back debit.
+fn exchange_boundary(
+    owners: (&'static WorkerSlot, &'static ProcessAdmission),
+    late: bool,
+) -> Result<(), Failure> {
+    use super::{HistoryMappingLease, HistoryMappingOwner, PassProbe, check_pass_jobs};
+    use crate::nts_ke_experiment::managed_preview::CatalogueRead::{self, Closing, Projection};
+    // Each collection owns its provider. Only the same owner can reissue a retired slot.
+    static SEED_SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static SEED_ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+        operator_catalogue([44, 22, 33, 55, 66])?;
+    let clock: Arc<HistoryClock> = history_clock()?;
+    let warm: ManagedProtectedCatalogueReport = collect_with_decision(
+        &authority,
+        &positions,
+        &clock,
+        PassTrial::Complete,
+        (
+            &SEED_SLOTS[usize::from(late)],
+            &SEED_ADMISSIONS[usize::from(late)],
+        ),
+        PassDecision::CollectionOnly,
+    )?;
+    let previous: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
+    let first: &ManagedProtectedSeriesReport = &warm.series()[0];
+    let peer: std::net::SocketAddr = first.first().ok_or(Failure::Control)?.peer_endpoint();
+    let source: crate::SourceHandle = authority.source(0).map_err(Failure::SourcePolicy)?;
+    let before: SourcePolicySnapshot = source
+        .policy_snapshot(peer)
+        .map_err(Failure::SourcePolicy)?;
+    let tick: Duration = Duration::from_nanos(1);
+    let through: Instant = last_cutoff(first, &previous[0], &authority)?;
+    await_processing_floor(through.checked_add(tick).ok_or(Failure::Deadline)?)?;
+    let start: Instant = Instant::now();
+    let caller: Instant = start
+        .checked_add(Duration::from_secs(90))
+        .ok_or(Failure::Deadline)?;
+    let leases: Vec<Option<HistoryMappingLease>> = long_leases(&positions, &clock, start)?;
+    let issuers: Vec<Arc<HistoryMappingOwner>> = leases
+        .iter()
+        .flatten()
+        .map(HistoryMappingLease::original_issuer)
+        .collect();
+    let trial: PassTrial = MissingStamp::Receive.opening(caller, &[], None);
+    let mut probe: PassProbe<'_> = PassProbe::new(
+        &authority,
+        &positions,
+        &issuers,
+        trial,
+        PassDecision::Compare(3),
+        caller,
+    );
+    // The catalogue samples its chart after this setup. The caller is an
+    // invalid sentinel until the first preparation supplies the real start.
+    let origin: std::cell::Cell<Instant> = std::cell::Cell::new(caller);
+    probe.first_origin = Some(&origin);
+    let readings = || -> (Instant, Instant, Instant) {
+        let end: Instant = origin
+            .get()
+            .checked_add(Duration::from_secs(60))
+            .unwrap_or(caller);
+        let project: Instant = end.checked_sub(tick).unwrap_or(caller);
+        assert!(project < end && end < caller);
+        (project, end, if late { end } else { project })
+    };
+    let mut reads: Vec<CatalogueRead> = Vec::new();
+    let (pair, sent): (crate::ManagedProtectedCataloguePairReport, usize) = probe.run(
+        owners,
+        None,
+        leases,
+        None,
+        &mut |edge: CatalogueRead| -> Instant {
+            reads.push(edge);
+            let (project, _, closing): (Instant, Instant, Instant) = readings();
+            match edge {
+                Projection => project,
+                Closing => closing,
+                _ => Instant::now(),
+            }
+        },
+        &mut |estimate: Option<&time_core::FixtureConditionedCombination>,
+              support: Option<&time_core::FixtureOperatorSupport>|
+         -> () {
+            assert!(estimate.is_none() && support.is_none());
+        },
+    )?;
+    assert_eq!(reads, [Projection, Closing]);
+    let (project, end, closing): (Instant, Instant, Instant) = readings();
+    assert!(pair.second().is_none());
+    let pass: &ManagedProtectedCatalogueReport = pair.first();
+    check_pass_jobs(pass, &positions, trial, sent, None, None)?;
+    assert_eq!(pass.series()[0].unmeasured_admission(), Some(Ok(())));
+    let after: SourcePolicySnapshot = source
+        .policy_snapshot(peer)
+        .map_err(Failure::SourcePolicy)?;
+    check_charges(&pass.series()[0], &before, &after)?;
+    let current: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
+    check_same_epoch(&previous[0], &current[0]);
+    super::check_epoch_prefix(&previous[1..], &current[1..], 4);
+    check_exchange_close(
+        &authority, &positions, &current, pass, project, end, closing,
+    )
+}
+
 /// Exercise authenticated missing stamps on the guarded pass. Every
 /// packet still consumes its original request and retirement budget.
 /// # Errors
@@ -325,7 +518,11 @@ pub(in super::super) fn missing_groups() -> Result<(), Failure> {
     use time_core::FixtureConditionedError::Expired;
     static SLOTS: [WorkerSlot; 11] = [const { WorkerSlot::new() }; 11];
     static CLAIMS: [ProcessAdmission; 11] = [const { ProcessAdmission::new() }; 11];
+    static ENDS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static STARTS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
     short_population()?;
+    exchange_boundary((&ENDS[0], &STARTS[0]), false)?;
+    exchange_boundary((&ENDS[1], &STARTS[1]), true)?;
     let cases: [(
         MissingStamp,
         PassDecision,

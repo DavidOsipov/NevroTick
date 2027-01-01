@@ -347,6 +347,18 @@ fn assert_composed_attempt(
     assert_attempt_output(&sink, refused_row, expected_error.is_none())
 }
 
+/// Check the local outcome a silent peer cannot distinguish from no call.
+///
+/// # Panics
+/// Reject any other label, including a delivery claim or raw error text.
+#[test]
+fn unconfirmed_send_has_its_own_diagnostic() {
+    assert_eq!(
+        super::send_call(super::SendDisposition::InvokedUnconfirmed),
+        "invoked_unconfirmed"
+    );
+}
+
 /// Distinguish attempted records from successful result/done publication.
 ///
 /// # Errors
@@ -371,6 +383,8 @@ fn assert_attempt_output(sink: &RecordSink, refused_row: Option<usize>, success:
             .ok_or("missing normal report")?;
         assert_projection(observation.as_bytes(), OBSERVED, OBSERVED, "equal")?;
         assert_eq!(normal.matches(" status=stopped ").count(), 2);
+        // Control was stopped before either loopback request could enter Tokio.
+        assert_eq!(normal.matches(" sent=0 send_call=not_invoked ").count(), 2);
         assert_eq!(normal.matches("event=done elapsed_ns=").count(), 1);
     } else {
         assert_projection(text.as_bytes(), OBSERVED, OBSERVED, "equal")?;

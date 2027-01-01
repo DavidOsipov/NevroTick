@@ -15,7 +15,7 @@ use std::time::Duration;
 
 use nevrotick_engine::{
     Config, ControlHandle, ControlSchedule, ExperimentalProfile, PilotError, PilotReport,
-    PreparedPilot, execute, prepare,
+    PreparedPilot, SendDisposition, execute, prepare,
 };
 
 #[cfg(windows)]
@@ -245,6 +245,15 @@ fn milliseconds(value: &str) -> Result<Duration, CliError> {
     Ok(Duration::from_millis(milliseconds))
 }
 
+/// Report the local Tokio send call. Even a complete call cannot establish peer receipt.
+fn send_call(disposition: SendDisposition) -> &'static str {
+    match disposition {
+        SendDisposition::NotInvoked => "not_invoked",
+        SendDisposition::InvokedUnconfirmed => "invoked_unconfirmed",
+        SendDisposition::ConfirmedComplete => "confirmed_complete",
+    }
+}
+
 /// Write two slot records, at most two measurement records and one completion record.
 /// Every finite measurement line is below 1,024 bytes even at integer extremes.
 /// A pre-send capture refusal adds its fixed reason to its result line.
@@ -257,10 +266,11 @@ fn write_report(report: &PilotReport, output: &mut impl Write) -> Result<(), Cli
     for slot in report.slots() {
         write!(
             output,
-            "event=result slot={} status={} authentication=none eligible=0 sent={} received={} rejected={}",
+            "event=result slot={} status={} authentication=none eligible=0 sent={} send_call={} received={} rejected={}",
             slot.slot(),
             slot.status().as_str(),
             u8::from(slot.sent()),
+            send_call(slot.send_disposition()),
             slot.received(),
             slot.rejected(),
         )
