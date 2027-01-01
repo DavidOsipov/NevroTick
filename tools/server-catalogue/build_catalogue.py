@@ -358,8 +358,14 @@ def meaning(adapter: str, raw: object, locator: object) -> dict:
                 and locator["table"] in {"unmarked", "source-claimed-virtualized"}, "source-schema")
         fields = {header.lower() for header in HEADERS[adapter]}
         closed(raw, fields, "source-schema")
+        # Imported records skip source_rows. Even a self-consistent claim
+        # must fit one row after the collector splits and trims its cells.
+        width = len(fields) + 1  # One delimiter per column plus the closing bar.
         for value in raw.values():
-            string(value)
+            cell = string(value)
+            require("|" not in cell and cell == cell.strip(" "), "markdown-shape")
+            width += len(cell)
+        require(width <= MAX_LINE, "markdown-shape")
         hostname = raw["hostname"]
         if hostname.startswith("[") and "](" in hostname:
             match = re.fullmatch(r"\[([^\[\]]+)\]\(([^()]+)\)", hostname)

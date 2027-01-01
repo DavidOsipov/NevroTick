@@ -339,6 +339,26 @@ the operators or other qualified current evidence before freezing a shipping
 composition. Only published HTTPS pages were read; no product-client
 DNS/NTP/NTS-KE probe, native Windows trial or provider outreach ran.
 
+**Netnod evidence update · 1 January 2027 · R-04/OPEN-CAT-02.**
+The [operator FAQ](https://tech.netnod.se/en/time-services/q-and-a)
+(§§8, 10, 12, 17–20, 23) identifies a shared reference across sites.
+Local caesium clocks use steering information from the wider clock ensemble
+and UTC(SP). Netnod describes redundant sites and withdrawal of unsynchronised
+servers. A site outage and a common steering error therefore need separate
+treatment. Count the configured KE server and the timestamp server it returns
+as one operator. The site and failover path for the generic name remain unknown.
+The public service has no SLA. The operator's server error estimate of less
+than 5 µs does not bound client offset or network asymmetry.
+
+Apply the table at saved `q=3`. With three otherwise qualified operators,
+two agreeing groups and a fresh dissenter give `W=3`, two votes, refusal.
+Counting a second Netnod hostname on the agreeing side would fabricate a
+passing three of four. Three distinct groups agreeing pass the count gate.
+[Core](../crates/time-core/src/quorum_policy.rs#L107) consumes the group
+count. The Engine needs the admitted operator map before that call. Require
+endpoint-specific leap handling, fallback and bundled load terms before
+admission. This documentary check used public pages only.
+
 ### RFC 10049 evidence handoff — 27 November 2026
 
 The completed RFC audit refines existing DATA-18 ownership; it does not identify a missing evidence owner or select a new store. Use [NV-TA-001 §8.4](../docs/plans/time-assurance-integration.md#84-rfc-10049-client-contract-and-acceptance-mapping--27-november-2026) for the single client contract and acceptance mapping, [DATA-18](../docs/plans/server-catalogue-and-statistics-draft.md#data-18--sparse-evidence-and-unresolved-security-conflicts) for bounded proof custody/export, and [binary §5.1](../docs/plans/server-catalogue-binary-format.md#51-root-keys-and-protocol-profiles) for the already-recorded root/SRV and exact profile facts. RFC-M01/RFC-I02 are one proof/reporting refinement, not two independent defects. These documentary amendments establish no runtime conformance or new result for the historical receipts below.
@@ -2252,6 +2272,37 @@ retain the first run as `catalogue.log`. The passing `catalogue-admission.log`
 hash is `a1d5eb7371c25759c91fc98793ec2b2dcde3809cad23477fe763ee137aa1a668`.
 The passing `catalogue-limits-repaired.log` hash is
 `84aa8a2dda36098874507b796eedbc3ca4bda71ff70682db227de24be34b4d46`.
+
+### 8.9 Check table claims on both sides of a comparison — 1 January 2027
+
+**P2 · R · DATA-01/24.** The [snapshot reader](../tools/server-catalogue/build_catalogue.py#L361)
+now rejects cells containing a column separator or outer ASCII space and rows
+that exceed 8,192 characters with delimiters. [Diff](../tools/server-catalogue/test_build_catalogue.py#L433)
+accepted all four altered use notes with recalculated claim and file hashes
+before the change. It now exits 2 in both directions, with a fixed refusal and
+no output. A collected 8,192-character row still compares successfully.
+Current and earlier v1 collectors use the same split and trim rules. Stored
+claims remain unapproved. Source permission and runtime admission stay open.
+
+**§5 protocol input, data contracts and host regression.** WSL Python 3.12
+used §8.8 isolation and limits. On `3dc87bb5` plus the two-file change, 36
+selected tests passed in 2.316 s, including both Markdown adapters, input
+limits, authority refusals, comparison and publication. Independent readback
+confirmed the first failure per input and all eight repaired comparisons.
+The four JSON, record and encoded-output stress cases remain outside this run.
+The setup inventory stopped on
+an absent historical directory. Both test launches used the checked-in suite
+and owned temporary storage. Five units including setup and cleanup, 120 s
+total limit, no retries. Private `catalogue-reimport.HtB8HUrI` retains baseline
+and candidate inputs and logs (`candidate.sha256` `00f94cf2…`, log `a459baea…`).
+Keep per-file 90/95 and release checks due.
+
+**Separate comparison question · open.** Can two complete snapshots name
+the same collector, adapter and input bytes yet disagree on a use restriction?
+Setup read the §8.9 relative paths from the repository root and stopped before
+testing. Two of five units used, zero retries. Private `catalogue-binding.vxzG4k/setup.log`
+retains the first failure. Re-entry needs catalogue-relative custody and a
+funded setup correction. The question has no runtime result.
 
 ## 10. SQLite advisory statistics decision and review — 29 November 2026
 

@@ -430,6 +430,34 @@ class DiffTests(Case):
         self.assertEqual(change["fields"], ["claims"])
         self.assertEqual(change["after"][0]["time_behavior"], "unqualified")
 
+    def test_imported_restrictions_must_fit_the_original_markdown_row(self) -> None:
+        # A legitimate maximum-width row can contain inert markup and interior spaces.
+        prefix = b"|time.invalid|1|UTC|" + b"A" * 4096 + b"|"
+        notes = b"Use only by arrangement".ljust(8192 - len(prefix) - 1, b".")
+        row = prefix + notes + b"|"
+        body = self.fixture("nts.md").splitlines()
+        body[5] = row
+        status, value, healthy = self.collect([("nts", C.NTS, b"\n".join(body))])
+        self.assertEqual((status, len(row)), (0, 8192))
+        self.assertEqual(self.difference(healthy, healthy)[0], 0)
+
+        # Bind the changed claims and both file digests so only the row
+        # contract distinguishes these from reviewable documentary changes.
+        for change in ("Approved|unrestricted", " leading", "trailing ", notes.decode() + "."):
+            with self.subTest(length=len(change), first=change[0]):
+                candidate = copy.deepcopy(value)
+                source = candidate["sources"][0]
+                item = source["records"][0]
+                item["raw"]["notes"] = change
+                item["meaning"]["claims"]["notes"] = change
+                identity = {"source_id": "nts", "artifact_sha256": source["artifact"]["sha256"],
+                            "locator": item["locator"], "raw": item["raw"]}
+                item["claim_id"] = sha(dump(identity))
+                altered = self.fresh()
+                altered.write_bytes(dump(candidate))
+                for left, right in ((healthy, altered), (altered, healthy)):
+                    self.assertEqual(self.difference(left, right), (2, None, "refused: markdown-shape\n"))
+
     def test_forged_snapshot_cannot_bypass_revalidation(self) -> None:
         _, value, old = self.one_rough()
         forged_values = []
