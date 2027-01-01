@@ -16,6 +16,8 @@ use crate::{
 use crate::{ProtectedNativePairRefusal, clock_capture::NativeCaptureExtent};
 use ntp_wire::{NtpTimestamp, RawHeader};
 
+#[cfg(any(windows, all(test, target_os = "linux")))]
+use super::receiving::AcquisitionBoundary;
 use super::{
     Failed, Failure, InvocationCompletion, ObservedInvocation, ObserverStartError,
     PowerObserverCleanup, ProtectedPairChart, RunFailed, SourceAttempt, SourceHistory, StopHandle,
@@ -1683,7 +1685,7 @@ pub struct ManagedProtectedSeriesReport {
     earlier: [Option<ManagedProtectedReceipt>; 2],
     /// The checked capture extent or inherited refusal for this chart only.
     #[cfg(any(windows, all(test, target_os = "linux")))]
-    catalogue_capture: Result<NativeCaptureExtent, ProtectedReceiptAdmission>,
+    catalogue_capture: Result<AcquisitionBoundary, ProtectedReceiptAdmission>,
     /// Preserve the greatest actual guarded observation across worker retirement.
     greatest_receiving_read: Option<Instant>,
     /// The final ordinary reply, applied restriction or packet refusal.
@@ -1727,7 +1729,7 @@ impl ManagedProtectedSeriesReport {
             joined_selection(observed, job::ProtectedRequests::History)?;
         let greatest_receiving_read: Option<Instant> = received.greatest_receiving_read();
         #[cfg(any(windows, all(test, target_os = "linux")))]
-        let catalogue_capture: Result<NativeCaptureExtent, ProtectedReceiptAdmission> =
+        let catalogue_capture: Result<AcquisitionBoundary, ProtectedReceiptAdmission> =
             received.catalogue_capture();
         let (earlier, terminal, work): (
             [Option<ReceivedOrdinaryReceipt>; 2],
@@ -2089,7 +2091,7 @@ impl ManagedProtectedPairReport {
             return Some(Err(PresentationUnavailable));
         };
         Some(
-            super::check_managed_clock_settings([first_close, second_open]).and_then(|()| {
+            super::check_managed_clock_settings([first_close, second_open]).and_then(|_| {
                 let closing: JobClockBracket = first_close.job_clock.map_err(ClosingClockRead)?;
                 let opening: JobClockBracket = second_open.job_clock.map_err(OpeningClockRead)?;
                 closing
@@ -2280,12 +2282,19 @@ impl<'a> PairPreparation<'a> {
     #[cfg(any(windows, all(test, target_os = "linux")))]
     pub(super) fn preceding_capture(
         &self,
-    ) -> Option<Result<NativeCaptureExtent, ProtectedReceiptAdmission>> {
+    ) -> Option<Result<AcquisitionBoundary, ProtectedReceiptAdmission>> {
         Some(match self.preceding.as_ref()? {
-            Preceding::Pair(report) => match report.native_capture_span {
-                Some(extent) => extent.map_err(super::receiving::capture_refusal),
-                None => Err(ProtectedReceiptAdmission::ForeignReceipt),
-            },
+            Preceding::Pair(report) => report
+                .native_capture_span
+                .ok_or(ProtectedReceiptAdmission::ForeignReceipt)
+                .and_then(|span| span.map_err(super::receiving::capture_refusal))
+                .map(|extent: NativeCaptureExtent| AcquisitionBoundary {
+                    extent,
+                    joined: report
+                        .terminal_join_observation()
+                        .map(|_| ())
+                        .ok_or(ProtectedReceiptAdmission::Deadline),
+                }),
             Preceding::Series(report) => report.catalogue_capture,
         })
     }

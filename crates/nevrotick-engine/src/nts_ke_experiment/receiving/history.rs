@@ -4,6 +4,8 @@
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+#[cfg(any(windows, all(test, target_os = "linux")))]
+use super::AcquisitionBoundary;
 use super::{
     ActivePower, JoinedRead, ManagedProtectedHistory, ManagedReceivingContext,
     ProtectedReceiptAdmission, ReceivedOrdinaryReceipt, ReceivingGuards, check_receiving_power,
@@ -70,6 +72,9 @@ struct Preparation<const N: usize> {
     originals: [Arc<ManagedProtectedHistory>; N],
     /// Original pair opener. It fixes acquisition time but contributes no row.
     opener: Option<Arc<ManagedProtectedHistory>>,
+    /// Checked span from the actual opening packet through the terminal.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    capture: NativeCaptureExtent,
     /// Original monotonic observation used for preparation.
     at: Instant,
     /// Inclusive end of the original sample's eligibility.
@@ -160,17 +165,17 @@ fn prepare_inputs<const N: usize>(
     receipts: &[&ReceivedOrdinaryReceipt; N],
     lease: &HistoryMappingLease,
 ) -> Result<Preparation<N>, ProtectedReceiptAdmission> {
-    let terminal: &ReceivedOrdinaryReceipt = match (opener, receipts.as_slice()) {
+    let (first, terminal) = match (opener, receipts.as_slice()) {
         (Some(first), [last]) => {
             super::check_joined_series(
                 [first.history.as_ref(), last.history.as_ref()],
                 [first.observed_at, last.observed_at],
             )?;
-            last
+            (first, last)
         }
         (None, [first, middle, last]) => {
             check_series([first, middle, last])?;
-            last
+            (*first, last)
         }
         _ => return Err(ProtectedReceiptAdmission::ForeignReceipt),
     };
@@ -196,21 +201,21 @@ fn prepare_inputs<const N: usize>(
     let through: [Instant; N] = cutoffs(receipts, mapping, at, context.deadline)?;
     // A pair publishes just its terminal. Preserve its guarded mapping and
     // age refusals before checking the noncontributing opener's native span.
-    if let Some(first) = opener {
-        check_capture_order([first, terminal])?;
-    }
     // Require the original boundary before either a measured proposal or
     // a checked absence can reach Core. A refusal still spends the attempt.
     #[cfg(any(windows, all(test, target_os = "linux")))]
+    let capture: NativeCaptureExtent = ordered_extent([first, terminal])?;
+    #[cfg(any(windows, all(test, target_os = "linux")))]
     if let Some(previous) = context.preceding_capture {
-        let first: &ReceivedOrdinaryReceipt = opener
-            .or_else(|| receipts.first().copied())
-            .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
-        check_handoff(previous, first)?;
+        let prefix: AcquisitionBoundary = previous?;
+        check_handoff(prefix.extent, capture)?;
+        prefix.joined?;
     }
     let inputs: Preparation<N> = Preparation {
         originals,
         opener: opening,
+        #[cfg(any(windows, all(test, target_os = "linux")))]
+        capture,
         at,
         through,
         declaration: mapping.declaration().clone(),
@@ -270,33 +275,45 @@ fn prepare_sample(
 fn check_series<const N: usize>(
     receipts: [&ReceivedOrdinaryReceipt; N],
 ) -> Result<(), ProtectedReceiptAdmission> {
-    super::check_joined_series(
-        receipts.map(|receipt: &ReceivedOrdinaryReceipt| receipt.history.as_ref()),
-        receipts.map(|receipt: &ReceivedOrdinaryReceipt| receipt.observed_at),
-    )?;
+    check_processing_order(receipts)?;
     check_capture_order(receipts)
 }
 
-/// Compare the previous closing observation with the next opening.
+/// Use the joined reads from the original take even without a mapping.
+/// # Errors
+/// Refuse processing before terminal commit, reordering or substituted originals.
+fn check_processing_order<const N: usize>(
+    receipts: [&ReceivedOrdinaryReceipt; N],
+) -> Result<(), ProtectedReceiptAdmission> {
+    super::check_joined_series(
+        receipts.map(|receipt: &ReceivedOrdinaryReceipt| receipt.history.as_ref()),
+        receipts.map(|receipt: &ReceivedOrdinaryReceipt| receipt.observed_at),
+    )
+}
+
+/// Compare original jobs linked by a catalogue or live delay path. Each member
+/// already checked both settings reads. A contradiction across the boundary
+/// invalidates this handoff even when packet and job coordinates remain ordered.
 /// Check packet order first, independently of the enclosing job readings.
 /// # Errors
 /// Keep the earliest broken prefix. Reject missing or mixed observations.
 #[cfg(any(windows, all(test, target_os = "linux")))]
 fn check_handoff(
-    previous: Result<NativeCaptureExtent, ProtectedReceiptAdmission>,
-    first: &ReceivedOrdinaryReceipt,
+    prior: NativeCaptureExtent,
+    current: NativeCaptureExtent,
 ) -> Result<(), ProtectedReceiptAdmission> {
-    let prior: NativeCaptureExtent = previous?;
-    let current: NativeCaptureExtent = first
-        .native_capture()
-        .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
     prior
         .check_successor(current)
         .map_err(super::capture_refusal)?;
     match (prior.job_brackets(), current.job_brackets()) {
-        (Some([_, closing]), Some([opening, _])) => closing
-            .check_successor(opening)
-            .map_err(super::capture_refusal),
+        (Some(earlier), Some(later)) => {
+            if earlier.adjustment != later.adjustment {
+                return Err(ProtectedReceiptAdmission::NativeAdjustmentChanged);
+            }
+            earlier.brackets[1]
+                .check_successor(later.brackets[0])
+                .map_err(super::capture_refusal)
+        }
         // Portable packet-only controls do not model either Windows job.
         #[cfg(test)]
         (None, None) => Ok(()),
@@ -306,18 +323,31 @@ fn check_handoff(
 
 #[cfg(any(windows, all(test, target_os = "linux")))]
 impl super::GuardedReceiving<'_> {
-    /// Preserve the actual ordered tail for the next catalogue job even when
-    /// this source lacks measurement authority. Never copy a mapping or a vote.
+    /// Retain the native span and joined processing order independently.
+    /// A later source can report ordered captures even when an early guarded
+    /// read prevents further publication on this chart. Transfer no lease or vote.
     /// # Errors
     /// Preserve a broken link or invalid internal boundary on this chart.
     pub(in crate::nts_ke_experiment) fn catalogue_capture(
         &self,
         [first, middle, last]: [&ReceivedOrdinaryReceipt; 3],
-    ) -> Result<NativeCaptureExtent, ProtectedReceiptAdmission> {
-        if let Some(previous) = self.context.preceding_capture {
-            check_handoff(previous, first)?;
-        }
-        ordered_extent([first, middle, last])
+    ) -> Result<AcquisitionBoundary, ProtectedReceiptAdmission> {
+        let prior: Result<(), ProtectedReceiptAdmission> =
+            if let Some(previous) = self.context.preceding_capture {
+                let prefix: AcquisitionBoundary = previous?;
+                let opening: NativeCaptureExtent = first
+                    .native_capture()
+                    .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
+                check_handoff(prefix.extent, opening)?;
+                prefix.joined
+            } else {
+                Ok(())
+            };
+        let receipts: [&ReceivedOrdinaryReceipt; 3] = [first, middle, last];
+        Ok(AcquisitionBoundary {
+            extent: ordered_extent(receipts)?,
+            joined: prior.and_then(|()| check_processing_order(receipts)),
+        })
     }
 }
 

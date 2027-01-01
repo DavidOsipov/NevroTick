@@ -259,9 +259,10 @@ enum Trial {
     PartialCap,
     AtCap,
     AlreadyDue,
-    InputBefore,
-    InputAt,
-    InputAfter,
+    /// Last eligible tick relative to the proposed send, for both renewed mappings.
+    CommonInput(Relation),
+    /// Only A is short. Principal B still has ample mapping lifetime.
+    ContributorInput(Relation),
     Model(Growth),
     /// Chart end relative to the capped send time.
     Chart(Relation),
@@ -281,6 +282,8 @@ enum Trial {
     /// Withdraw an actual supplier at the extra turn's final close.
     LastWithdrawal,
     Gap,
+    /// Last eligible tick of the outgoing contributor relative to its replacement close.
+    OutgoingInput(Relation),
     ChangedPort,
     InterveningSend,
     Rate,
@@ -498,9 +501,9 @@ fn shifted_walls(trial: Trial) -> Result<Option<[SystemTime; 6]>, Failure> {
 /// Refuse overflow instead of extending a lease.
 fn renewal_end(trial: Trial, at: Instant, cutoff: Instant) -> Result<Instant, Failure> {
     let extra: u64 = match trial {
-        Trial::InputBefore => 0,
-        Trial::InputAt => 1,
-        Trial::InputAfter => 2,
+        Trial::CommonInput(Relation::Less) | Trial::ContributorInput(Relation::Less) => 0,
+        Trial::CommonInput(Relation::Equal) | Trial::ContributorInput(Relation::Equal) => 1,
+        Trial::CommonInput(Relation::Greater) | Trial::ContributorInput(Relation::Greater) => 2,
         _ => return Ok(cutoff),
     };
     at.checked_add(Duration::from_nanos(16_000_000 + extra))
@@ -550,9 +553,14 @@ fn check_cutoff(
         );
     }
     match trial {
-        Trial::InputBefore => assert_eq!(through, Duration::from_nanos(15_999_999)),
-        Trial::InputAt => assert_eq!(through, Duration::from_millis(16)),
-        Trial::InputAfter => assert_eq!(through, Duration::from_nanos(16_000_001)),
+        Trial::CommonInput(relation) | Trial::ContributorInput(relation) => {
+            let proposed: Duration = Duration::from_millis(16);
+            assert_eq!(through.cmp(&proposed), relation);
+            assert_eq!(
+                through.abs_diff(proposed).as_nanos(),
+                u128::from(relation != Relation::Equal)
+            );
+        }
         _ => assert!(after_close > 16_000_000),
     }
     Ok(())
@@ -607,6 +615,12 @@ fn renewal_leases(
                 }
             },
         )
+    } else if let Trial::ContributorInput(_) = trial {
+        let end: Instant = renewal_end(trial, gap, cutoff)?;
+        let mut leases: Vec<Option<HistoryMappingLease>> =
+            pass_leases(probe.positions, clock, start..cutoff, request)?;
+        leases[0] = pass_leases(&probe.positions[..1], clock, start..end, request)?.remove(0);
+        Ok(leases)
     } else {
         pass_leases(
             probe.positions,
@@ -688,7 +702,7 @@ pub(super) fn clock_until(
 fn set_trial_inputs(trial: Trial, probe: &mut PassProbe<'_>, gap: Instant) -> Result<(), Failure> {
     probe.final_send = matches!(
         trial,
-        Trial::InputBefore | Trial::InputAt | Trial::InputAfter | Trial::Chart(_)
+        Trial::CommonInput(_) | Trial::ContributorInput(_) | Trial::Chart(_)
     )
     .then_some(gap);
     probe.pass_walls = shifted_walls(trial)?;
@@ -750,8 +764,19 @@ fn compare_passes(
         pass_leases(&positions, &clock, start..cutoff, request)?;
     // The original first position can expire on its own replacement turn.
     // Only that predecessor has an earlier end. The new series must succeed.
-    if trial == Trial::Gap {
-        leases[0] = pass_leases(&positions[..1], &clock, start..gap, request)?.remove(0);
+    // A lease excludes its upper endpoint. At gap + 1 ns the final
+    // eligible tick coincides with the guarded close.
+    let extra: Option<u64> = match trial {
+        Trial::Gap | Trial::OutgoingInput(Relation::Less) => Some(0),
+        Trial::OutgoingInput(Relation::Equal) => Some(1),
+        Trial::OutgoingInput(Relation::Greater) => Some(2),
+        _ => None,
+    };
+    if let Some(ticks) = extra {
+        let end: Instant = gap
+            .checked_add(Duration::from_nanos(ticks))
+            .ok_or(Failure::Deadline)?;
+        leases[0] = pass_leases(&positions[..1], &clock, start..end, request)?.remove(0);
     }
     let issuers: Vec<Arc<HistoryMappingOwner>> = leases
         .iter()
@@ -1130,9 +1155,9 @@ fn intervening_action(
     None
 }
 
-/// Freeze A's terminal time before any replacement. Return the earlier
-/// projection after the controlled pause, outside the closing guards.
-/// Only the first replacement consumes the selected closing instant.
+/// Sample projection before the controlled pause, outside the closing guards.
+/// Only the first replacement consumes the selected closing instant,
+/// set by the lease trial or calculated here from the original midpoint.
 /// # Panics
 /// Require the original A midpoint and a positive bounded pause.
 fn replacement_sample(
@@ -1141,12 +1166,12 @@ fn replacement_sample(
     closing: bool,
     deadline: &mut Option<Instant>,
 ) -> Option<Instant> {
-    let PassDecision::PollWindow(window): PassDecision = probe.decision else {
-        return None;
-    };
-    let age: Duration = window.replacement_age()?;
     match (position, closing) {
         (0, false) => {
+            let PassDecision::PollWindow(window): PassDecision = probe.decision else {
+                return None;
+            };
+            let age: Duration = window.replacement_age()?;
             *deadline = first_midpoint(probe)
                 .ok()
                 .and_then(|base: Instant| -> Option<Instant> { base.checked_add(age) });
@@ -1154,11 +1179,13 @@ fn replacement_sample(
             None
         }
         (1, false) => {
+            let close: Instant = (*deadline)?;
             let projected: Instant = Instant::now();
-            assert!(deadline.is_some_and(|at: Instant| -> bool {
-                projected < at
-                    && super::super::persistent_source::await_processing_floor(at).is_ok()
-            }));
+            assert!(projected < close);
+            assert_eq!(
+                super::super::persistent_source::await_processing_floor(close),
+                Ok(())
+            );
             Some(projected)
         }
         (1, true) => deadline.take(),
@@ -1195,7 +1222,7 @@ fn acquire(
     let mut pending: FixtureRequest = prior_request(trial, &binding)?;
     let staged: Cell<usize> = Cell::new(0);
     let mut sequence = confirmation_edges(trial);
-    let mut outgoing: Option<Instant> = None;
+    let mut outgoing: Option<Instant> = matches!(trial, Trial::OutgoingInput(_)).then_some(gap);
     let preflight: Cell<Option<SourcePolicySnapshot>> = Cell::new(None);
     let mut injected: Option<Instant> = None;
     let first: &[Arc<HistoryMappingOwner>] = probe.confirmation.unwrap_or(renewed);
@@ -1315,10 +1342,22 @@ fn check_renewal(
         .ok_or(Failure::Control)?;
     let middle: &ProtectedOperatorObservation =
         pair.intermediate_decision(1).ok_or(Failure::Control)?;
-    assert_eq!(
-        before.earliest_input_cutoff() < middle.closing_coordinate(),
-        trial == Trial::Gap
-    );
+    if let Trial::OutgoingInput(order) = trial {
+        let through: u64 = before.earliest_input_cutoff().nanoseconds();
+        let replaced: u64 = middle.closing_coordinate().nanoseconds();
+        assert!(middle.projection_coordinate().nanoseconds() < through);
+        assert_eq!(through.cmp(&replaced), order);
+        assert_eq!(
+            through.abs_diff(replaced),
+            u64::from(order != Relation::Equal)
+        );
+        check_contributor_inputs(probe, initial, middle.checked_at(), &before)?;
+    } else {
+        assert_eq!(
+            before.earliest_input_cutoff() < middle.closing_coordinate(),
+            trial == Trial::Gap
+        );
+    }
     earned(&before, None, probe.frequency)?;
     let old: SocketAddr = last(&initial.series()[0])?.peer_endpoint();
     let new: SocketAddr = last(&replacement.series()[0])?.peer_endpoint();
@@ -1357,6 +1396,9 @@ fn check_renewal(
             assert_eq!(sent.checked_duration_since(chosen), Some(Duration::ZERO));
         }
         check_cutoff(trial, sent, &closed)?;
+        if let Trial::ContributorInput(_) = trial {
+            check_contributor_inputs(probe, replacement, sent, &closed)?;
+        }
         if let Trial::Model(limit) = trial {
             check_growth(limit, &before, &closed, sent)?;
         } else if let Trial::Window(window) = trial {
@@ -1364,6 +1406,40 @@ fn check_renewal(
         }
     }
     Ok((sent, decision))
+}
+
+/// Check all six original leases. Only A sets the limit. B still covers
+/// the proposed delay at the selected handoff or principal send.
+/// # Errors
+/// Refuse missing evidence or an unavailable proposed send coordinate.
+/// # Panics
+/// Detect a common lease, reversed roles or a substituted decision cutoff.
+fn check_contributor_inputs(
+    probe: &PassProbe<'_>,
+    pass: &ManagedProtectedCatalogueReport,
+    anchor: Instant,
+    closed: &ProtectedOperatorObservation,
+) -> Result<(), Failure> {
+    let proposed: Instant = anchor
+        .checked_add(Duration::from_millis(16))
+        .ok_or(Failure::Deadline)?;
+    let at: time_domain::MonotonicNs = probe
+        .authority
+        .history_slot(&probe.positions[1])
+        .map_err(Failure::SourcePolicy)?
+        .comparison_time(proposed)
+        .map_err(|_: time_core::FixtureConditionedError| -> Failure { Failure::Control })?;
+    let [contributor, principal] = pass.series() else {
+        return Err(Failure::Control);
+    };
+    let earliest: time_domain::MonotonicNs = closed.earliest_input_cutoff();
+    for input in contributor.evidence().ok_or(Failure::Control)?.inputs() {
+        assert_eq!(input.valid_through(), earliest);
+    }
+    for input in principal.evidence().ok_or(Failure::Control)?.inputs() {
+        assert!(input.valid_through() > at && input.valid_through() > earliest);
+    }
+    Ok(())
 }
 
 /// Check the bits from the actual stored header terms.
@@ -1616,7 +1692,9 @@ const fn expected_spacing(trial: Trial) -> Duration {
         | Trial::FailedSend
         | Trial::Rate
         | Trial::RoomForBoth
-        | Trial::InputAfter
+        | Trial::CommonInput(Relation::Greater)
+        | Trial::ContributorInput(Relation::Greater)
+        | Trial::OutgoingInput(Relation::Equal | Relation::Greater)
         | Trial::Window(
             Window::WiderDistance
             | Window::ReplacedWithin
@@ -1626,8 +1704,8 @@ const fn expected_spacing(trial: Trial) -> Duration {
         | Trial::RetiredAfter(_) => Duration::from_millis(16),
         Trial::AtCap
         | Trial::AlreadyDue
-        | Trial::InputBefore
-        | Trial::InputAt
+        | Trial::CommonInput(Relation::Less | Relation::Equal)
+        | Trial::ContributorInput(Relation::Less | Relation::Equal)
         | Trial::Model(Growth::Tight)
         | Trial::Chart(Relation::Less)
         | Trial::Window(
@@ -1653,6 +1731,7 @@ const fn expected_spacing(trial: Trial) -> Duration {
         | Trial::Withdrawal
         | Trial::LastWithdrawal
         | Trial::Gap
+        | Trial::OutgoingInput(Relation::Less)
         | Trial::ChangedPort
         | Trial::InterveningSend => BASE,
     }
@@ -2380,13 +2459,16 @@ fn change_route(
 fn history_worker_keeps_ordinary_poll_after_interruption() -> Result<(), Failure> {
     static ROUTES: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
     static ADMISSIONS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-    static SLOTS: [WorkerSlot; 7] = [const { WorkerSlot::new() }; 7];
-    static CLAIMS: [ProcessAdmission; 7] = [const { ProcessAdmission::new() }; 7];
+    static SLOTS: [WorkerSlot; 10] = [const { WorkerSlot::new() }; 10];
+    static CLAIMS: [ProcessAdmission; 10] = [const { ProcessAdmission::new() }; 10];
     for (index, owners) in ROUTES.iter().zip(&ADMISSIONS).enumerate() {
         change_route(index, owners)?;
     }
     for (trial, owners) in [
         Trial::Gap,
+        Trial::OutgoingInput(Relation::Less),
+        Trial::OutgoingInput(Relation::Equal),
+        Trial::OutgoingInput(Relation::Greater),
         Trial::ChangedPort,
         Trial::Withdrawal,
         Trial::NoLearning,
@@ -2408,10 +2490,13 @@ fn history_worker_keeps_ordinary_poll_after_interruption() -> Result<(), Failure
 /// Preserve missed timing, publication and real sender failures.
 #[test]
 fn history_worker_checks_poll_against_input_cutoff() -> Result<(), Failure> {
-    const CASES: [Trial; 11] = [
-        Trial::InputBefore,
-        Trial::InputAt,
-        Trial::InputAfter,
+    const CASES: [Trial; 14] = [
+        Trial::CommonInput(Relation::Less),
+        Trial::CommonInput(Relation::Equal),
+        Trial::CommonInput(Relation::Greater),
+        Trial::ContributorInput(Relation::Less),
+        Trial::ContributorInput(Relation::Equal),
+        Trial::ContributorInput(Relation::Greater),
         Trial::Model(Growth::Wide),
         Trial::Model(Growth::Tight),
         Trial::Chart(Relation::Less),

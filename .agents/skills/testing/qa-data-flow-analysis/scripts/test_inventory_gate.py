@@ -142,8 +142,12 @@ class InventoryGateTests(unittest.TestCase):
         path = self.root / "query.result.json"
         path.unlink()
         self.blocked()
-        path.write_text('{"exit_code":1,"exit_code":0,"custody_pending":false}', encoding="utf-8")
-        self.blocked()
+        # A last-key-wins reader would recover the complete successful receipt.
+        ambiguous = '{"exit_code":1,' + json.dumps(self.receipt)[1:]
+        path.write_text(ambiguous, encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "Duplicate JSON key"):
+            self.call()
+        self.launch.assert_not_called()
 
     def test_inputs_checked_again_on_resume(self):
         for key in ("database", "queries", "source"):

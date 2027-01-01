@@ -262,6 +262,7 @@ ENGINE_KE_TEST_CASES = {
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_withdrawal_and_reissues",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_refuses_foreign_and_invalid_mapping",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_lifetimes",
+    "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_keeps_the_original_exchange_end",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_rechecks_closing_authority",
     "nts_ke_experiment::datagram::tests::recovery_tests::worker_tests::persistent_source::persistent_source_history_loses_clock_at_publication",
     "nts_ke_experiment::tests::configuration_admission_and_typed_identity",

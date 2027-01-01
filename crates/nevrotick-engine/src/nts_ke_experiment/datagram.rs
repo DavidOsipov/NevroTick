@@ -69,6 +69,8 @@ mod reached {
     use crate::nts_ke_experiment::job::{NormalOperation, ReceivingOutcome};
     use crate::nts_ke_experiment::power_target::ActivePower;
     use crate::nts_ke_experiment::profile::{CertificateTimeProvenance, FullAuthenticationBracket};
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    use crate::nts_ke_experiment::receiving::AcquisitionBoundary;
     use crate::nts_ke_experiment::receiving::{
         GuardedReceiving, ManagedReceiving, ManagedReceivingContext, ProtectedReceiptAdmission,
         ReceivedOrdinaryReceipt, SourceAttempt, history::finish_originals,
@@ -1056,7 +1058,7 @@ mod reached {
         native_capture_span: Option<Result<NativeCaptureExtent, ProtectedNativePairRefusal>>,
         /// Original ordered series on its chart, independent of history authority.
         #[cfg(any(windows, all(test, target_os = "linux")))]
-        catalogue_capture: Result<NativeCaptureExtent, ProtectedReceiptAdmission>,
+        catalogue_capture: Result<AcquisitionBoundary, ProtectedReceiptAdmission>,
     }
 
     impl ReceivedManagedSuccessor {
@@ -1139,7 +1141,7 @@ mod reached {
             };
             #[cfg(any(windows, all(test, target_os = "linux")))]
             let catalogue_capture: Result<
-                NativeCaptureExtent,
+                AcquisitionBoundary,
                 ProtectedReceiptAdmission,
             > = match (receiving.as_ref(), &earlier, &result) {
                 (
@@ -1242,7 +1244,7 @@ mod reached {
         #[cfg(any(windows, all(test, target_os = "linux")))]
         pub(in super::super) const fn catalogue_capture(
             &self,
-        ) -> Result<NativeCaptureExtent, ProtectedReceiptAdmission> {
+        ) -> Result<AcquisitionBoundary, ProtectedReceiptAdmission> {
             self.catalogue_capture
         }
 

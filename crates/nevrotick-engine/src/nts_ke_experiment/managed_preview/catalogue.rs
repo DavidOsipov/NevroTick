@@ -1875,7 +1875,8 @@ impl ManagedProtectedCatalogueReport {
 
     /// A completed comparison may include checked absences or disagreement.
     /// Match each absence to its original binding before releasing the pass.
-    /// A bare collection still requires uniform receipt admissions.
+    /// A bare collection requires uniform admissions and ordered originals.
+    /// Individual refusals alone cannot establish the order of the joined reads.
     fn permits_successor(&self, bindings: &[Option<CatalogueBinding>]) -> bool {
         let Ok(members) = self.complete_series() else {
             return false;
@@ -1914,6 +1915,12 @@ impl ManagedProtectedCatalogueReport {
             return false;
         }
         members.iter().all(|member: &ManagedProtectedSeriesReport| {
+            if !member.ordered_acquisition()
+                || (expected == ProtectedReceiptAdmission::MappingUnavailable
+                    && member.unmapped.is_none())
+            {
+                return false;
+            }
             member.completed_series().is_some_and(
                 |originals: [&ManagedProtectedReceipt; 3]| -> bool {
                     originals
@@ -2811,7 +2818,8 @@ impl SourcePolicyAuthority {
     /// Request exactly two full laboratory acquisitions under one exclusive
     /// cutoff, observer, worker and provider. A complete first pass permits
     /// another only if every original committed history or every original
-    /// lacked a mapping. Neither outcome grants production authority.
+    /// lacked a mapping. The first processing read of each series must
+    /// follow or equal its last commit. Neither outcome grants production authority.
     /// # Errors
     /// Preserve selection, setup and first job failures. Inspect the reports
     /// for an absent second pass, an interruption and callback retirement.
@@ -3153,7 +3161,11 @@ impl SourcePolicyAuthority {
             #[cfg(test)]
             (inputs, CatalogueRead::Closing),
         )?;
-        if checked < projected {
+        if checked < projected
+            || members
+                .iter()
+                .any(|member: &ManagedProtectedSeriesReport| !member.ordered_acquisition())
+        {
             return Err(ProtectedHistoryError::Core(
                 FixtureConditionedError::Chronology,
             ));
@@ -3496,6 +3508,35 @@ impl ManagedProtectedSeriesReport {
             *binding = attempt.take_binding();
         }
         Ok(member)
+    }
+
+    /// Report the saved native order through this job, including preceding
+    /// jobs on the first pass when collecting a second. This historical
+    /// result supplies neither a time mapping nor a vote.
+    ///
+    /// # Errors
+    /// Preserve the first missing or contradictory capture in the prefix,
+    /// including inconsistent adjustment settings at a job boundary.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    pub const fn native_acquisition_order(&self) -> Result<(), ProtectedReceiptAdmission> {
+        match self.catalogue_capture {
+            Ok(_) => Ok(()),
+            Err(reason) => Err(reason),
+        }
+    }
+
+    /// Read the checked prefix ending at this job. Individual admissions
+    /// cannot describe a contradiction with another job when the lease is
+    /// absent. Only portable tests outside Linux omit the native model.
+    const fn ordered_acquisition(&self) -> bool {
+        #[cfg(any(windows, all(test, target_os = "linux")))]
+        {
+            self.native_acquisition_order().is_ok()
+        }
+        #[cfg(not(any(windows, all(test, target_os = "linux"))))]
+        {
+            true
+        }
     }
 
     /// Match the untouched attempt even when a successor had no later read.

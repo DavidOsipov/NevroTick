@@ -37,6 +37,7 @@ THIRD: str = "continuation-policy-cadence"
 PACKAGE: str = "nevrotick-engine"
 NEIGHBOR: str = "other::filtered_neighbor"
 ID_FAULTS: tuple[str, ...] = ("wrong-id", "no-id", "no-uuid", "two-ids", "invalid-id", "reused-id", "quoted-id")
+UNRELATED_RUN_ID: str = "72d3ef1a-86cd-46e5-bcdf-b75115fbc4af"
 RUN_IDS: dict[str, str] = {
     FIRST: "27071a51-72ca-4451-9da6-4af3145b8550",
     SECOND: "2b4a1577-1869-4619-ad80-e748627932dd",
@@ -109,7 +110,7 @@ class ReplayTests(unittest.TestCase):
         )
         root: ET.Element = ET.Element("testsuites", name="nevrotick", **totals)
         if fault != "no-uuid":
-            root.set("uuid", RUN_IDS[FIRST] if fault == "wrong-id" else uid)
+            root.set("uuid", UNRELATED_RUN_ID if fault == "wrong-id" else uid)
         suite: ET.Element = ET.SubElement(root, "testsuite", name=PACKAGE, **totals)
         for case in cases:
             ET.SubElement(suite, "testcase", name=case, classname=PACKAGE)

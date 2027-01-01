@@ -1386,7 +1386,7 @@ fn prepare_managed_observed<'target>(
     // validation below must succeed before either owner can reserve work.
     #[cfg(any(windows, all(test, target_os = "linux")))]
     let preceding: Option<
-        Result<crate::clock_capture::NativeCaptureExtent, receiving::ProtectedReceiptAdmission>,
+        Result<receiving::AcquisitionBoundary, receiving::ProtectedReceiptAdmission>,
     > = pair
         .as_ref()
         .and_then(managed_preview::PairPreparation::preceding_capture);
@@ -1441,17 +1441,8 @@ type ProcessLeapPresentationRead = Result<
 #[cfg(windows)]
 type ClockAdjustmentRead = Result<windows_platform_native::ClockAdjustment, u32>;
 
-/// The three independently compared values of one adjustment setting.
 #[cfg(windows)]
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct RawClockAdjustment {
-    /// Raw Windows adjustment word.
-    adjustment: u64,
-    /// Raw Windows increment word.
-    increment: u64,
-    /// Windows' periodic programmed adjustment disabled status.
-    periodic_adjustment_disabled: bool,
-}
+use crate::clock_capture::RawClockAdjustment;
 
 /// A native observation, or field values local to joined-worker tests.
 #[cfg(windows)]
@@ -1519,7 +1510,7 @@ struct ManagedClockRead {
 #[cfg(windows)]
 fn check_managed_clock_settings(
     [before, after]: [ManagedClockRead; 2],
-) -> Result<(), ProtectedTimingObservationRefusal> {
+) -> Result<RawClockAdjustment, ProtectedTimingObservationRefusal> {
     use ProtectedTimingObservationRefusal::{
         AdjustmentChanged, AdjustmentReadFailed, PresentationReadFailed, UnsupportedPresentation,
     };
@@ -1531,7 +1522,7 @@ fn check_managed_clock_settings(
         (Err(_), _) | (_, Err(_)) => return Err(PresentationReadFailed),
     }
     match (before.adjustment.settings(), after.adjustment.settings()) {
-        (Ok(opening), Ok(closing)) if opening == closing => Ok(()),
+        (Ok(opening), Ok(closing)) if opening == closing => Ok(closing),
         (Ok(_), Ok(_)) => Err(AdjustmentChanged),
         (Err(_), _) | (_, Err(_)) => Err(AdjustmentReadFailed),
     }
@@ -1544,18 +1535,20 @@ fn check_managed_clock_settings(
 #[cfg(windows)]
 fn check_managed_job_clock_reads(
     reads: Option<[ManagedClockRead; 2]>,
-) -> Result<[crate::clock_capture::JobClockBracket; 2], ProtectedTimingObservationRefusal> {
+) -> Result<crate::clock_capture::JobClockEvidence, ProtectedTimingObservationRefusal> {
     let [opening, closing]: [ManagedClockRead; 2] =
         reads.ok_or(ProtectedTimingObservationRefusal::PresentationUnavailable)?;
-    check_managed_clock_settings([opening, closing])?;
-    Ok([
-        opening
-            .job_clock
-            .map_err(ProtectedTimingObservationRefusal::OpeningClockRead)?,
-        closing
-            .job_clock
-            .map_err(ProtectedTimingObservationRefusal::ClosingClockRead)?,
-    ])
+    let adjustment: RawClockAdjustment = check_managed_clock_settings([opening, closing])?;
+    let first: crate::clock_capture::JobClockBracket = opening
+        .job_clock
+        .map_err(ProtectedTimingObservationRefusal::OpeningClockRead)?;
+    let last: crate::clock_capture::JobClockBracket = closing
+        .job_clock
+        .map_err(ProtectedTimingObservationRefusal::ClosingClockRead)?;
+    Ok(crate::clock_capture::JobClockEvidence {
+        brackets: [first, last],
+        adjustment,
+    })
 }
 
 /// Read the QPC bracket and FILETIME on the job-facing side of the settings queries.
@@ -1858,7 +1851,8 @@ fn run_observing_with_cutoff<Close: FnOnce() -> Result<(), NonZeroU32>>(
     run_reserved_observing(reservation, subscribe, submit)
 }
 
-/// Recheck the original startup authority at the reserved registration edge.
+/// Check startup before registration and the original deadline again before submission.
+/// Close every successful registration, including when the unused reservation expires.
 /// # Errors
 /// Release the unspent reservation on currentness or registration refusal.
 #[cfg(any(windows, test))]
@@ -1872,8 +1866,10 @@ fn run_reserved_observing<Close: FnOnce() -> Result<(), NonZeroU32>>(
             ObserverStartError::Preparation(RunFailed::Preparation(failure))
         })?;
     let close: Close = subscribe(stop.clone()).map_err(|()| ObserverStartError::Registration)?;
-    let result: Result<datagram::ReceivedInvocation, RunFailed> = submit(reservation)
-        .map_err(RunFailed::Submission)
+    let result: Result<datagram::ReceivedInvocation, RunFailed> = reservation
+        .check_submission_time()
+        .map_err(RunFailed::Preparation)
+        .and_then(|()| submit(reservation).map_err(RunFailed::Submission))
         .and_then(|()| receive_submitted(slot, None));
     Ok(finish_observing(result, &stop, None, close))
 }

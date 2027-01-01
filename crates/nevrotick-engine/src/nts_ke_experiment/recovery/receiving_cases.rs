@@ -16,7 +16,7 @@ use super::{
 };
 #[cfg(windows)]
 use crate::ProtectedTimingObservationRefusal;
-use crate::clock_capture::JobClockBracket;
+use crate::clock_capture::{JobClockBracket, JobClockEvidence};
 use crate::nts_ke_experiment::datagram::{
     ManagedProtectedHistory, ProtectedHistory, ReceivedInvocation, receive_joined,
     tests::{LoopbackPeerLeg, serve_managed_loopback_with_replies},
@@ -90,7 +90,7 @@ enum ReceivingEvidence<'a> {
         /// Raw wall and QPC fixtures for the two exact joined histories.
         captures: [FixtureNativeCapture; 2],
         /// Opening and closing clock observations for this original job, when supplied.
-        job_brackets: Option<[JobClockBracket; 2]>,
+        job_brackets: Option<JobClockEvidence>,
         /// Original chart to bind before this managed job starts, when supplied.
         chart: Option<&'a Arc<ProtectedPairChart>>,
         /// Original job reads supplied at the typed receiving seam on Windows.
@@ -1074,10 +1074,10 @@ fn managed_joined_receiving_requires_original_job_clock_bounds() -> Result<(), F
                 sends_nak: false,
                 evidence: ReceivingEvidence::NativeOrder {
                     captures,
-                    job_brackets: Some([
+                    job_brackets: Some(JobClockEvidence::fixture([
                         JobClockBracket::fixture(scenario.frequency, [10, 10], WALL),
                         JobClockBracket::fixture(scenario.frequency, [11, 11], WALL),
-                    ]),
+                    ])),
                     chart: None,
                     #[cfg(windows)]
                     clock_reads: None,
@@ -1141,9 +1141,12 @@ fn receive_native_capture_pair(
         // Bind the same original reads to the member containment check.
         // Unavailable brackets leave their original typed faults in clock_reads.
         #[cfg(windows)]
-        let job_brackets: Option<[JobClockBracket; 2]> =
+        let job_brackets: Option<JobClockEvidence> =
             clock_reads.and_then(|[opening, closing]: &[ManagedClockRead; 2]| {
-                Some([opening.job_clock.ok()?, closing.job_clock.ok()?])
+                Some(JobClockEvidence::fixture([
+                    opening.job_clock.ok()?,
+                    closing.job_clock.ok()?,
+                ]))
             });
         receive_originals(
             &authority,

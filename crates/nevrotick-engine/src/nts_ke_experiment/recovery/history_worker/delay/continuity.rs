@@ -43,7 +43,28 @@ fn reissue(path: &mut Path, generation: u64, multiplier: Option<f64>) -> Result<
 fn history_worker_requires_the_original_pair_opener() -> Result<(), Failure> {
     static SLOT: WorkerSlot = WorkerSlot::new();
     static CLAIM: ProcessAdmission = ProcessAdmission::new();
-    let path: Path = Path::new(&SLOT, &CLAIM)?;
+    let mut path: Path = Path::new(&SLOT, &CLAIM)?;
+    path.warm()?;
+    // The opener contributes no row. Its job starts one QPC tick before
+    // the prior close while both packets remain strictly after that close.
+    path.pair(
+        &ORDINARY,
+        Read::Boundary(|job, qpc, wall| {
+            job.brackets[0] = crate::clock_capture::JobClockBracket::fixture(
+                NonZeroU64::MIN,
+                [qpc - 1, qpc],
+                wall,
+            );
+            job.brackets[1] = crate::clock_capture::JobClockBracket::fixture(
+                NonZeroU64::MIN,
+                [qpc + 16, qpc + 17],
+                wall + 16,
+            );
+        }),
+        None,
+        Err(ProtectedReceiptAdmission::Deadline),
+    )?;
+    // A refusal must not advance the saved donor edge into the retry.
     let foreign: Arc<ManagedProtectedHistory> = path.pair(&ORDINARY, Read::Now, None, Ok(0.25))?;
     path.pair(&ORDINARY, Read::Challenge(&foreign), None, Ok(0.25))?;
     Ok(())

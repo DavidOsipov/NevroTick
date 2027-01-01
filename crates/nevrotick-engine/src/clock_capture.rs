@@ -117,7 +117,7 @@ impl ProtectedNativeCaptureSpan {
     }
 
     /// Keep the checked span's exact end coordinates for the joined comparison.
-    pub(crate) fn ordered_extent(&self, job: Option<[JobClockBracket; 2]>) -> NativeCaptureExtent {
+    pub(crate) fn ordered_extent(&self, job: Option<JobClockEvidence>) -> NativeCaptureExtent {
         let [pre_send, _, receive_return]: [ClockCoordinates; 3] = self.captures;
         NativeCaptureExtent {
             frequency: self.frequency_hz(),
@@ -144,6 +144,55 @@ impl ProtectedNativeCaptureSpan {
     pub const fn qpc_bounds(&self) -> [i64; 2] {
         let [first, _, last]: [ClockCoordinates; 3] = self.captures;
         [first.qpc_before(), last.qpc_after()]
+    }
+}
+
+/// The three independently compared values of one adjustment setting.
+#[cfg(all(
+    feature = "ke-association-prototype",
+    any(windows, all(test, target_os = "linux"))
+))]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct RawClockAdjustment {
+    /// Raw Windows adjustment word.
+    pub(crate) adjustment: u64,
+    /// Raw Windows increment word.
+    pub(crate) increment: u64,
+    /// Windows' periodic programmed adjustment disabled status.
+    pub(crate) periodic_adjustment_disabled: bool,
+}
+
+/// The original job brackets with the setting shared by both successful reads.
+/// Equality records only agreement at those sites. It grants neither
+/// physical continuity nor authority over a later acquisition.
+#[cfg(all(
+    feature = "ke-association-prototype",
+    any(windows, all(test, target_os = "linux"))
+))]
+#[derive(Clone, Copy)]
+pub(crate) struct JobClockEvidence {
+    /// Opening and closing QPC and wall brackets from the same joined invocation.
+    pub(crate) brackets: [JobClockBracket; 2],
+    /// All three words compared by the original settings guard.
+    pub(crate) adjustment: RawClockAdjustment,
+}
+
+#[cfg(all(
+    test,
+    feature = "ke-association-prototype",
+    any(windows, target_os = "linux")
+))]
+impl JobClockEvidence {
+    /// A stable setting for controlled receiving jobs, never a native observation.
+    pub(crate) const fn fixture(brackets: [JobClockBracket; 2]) -> Self {
+        Self {
+            brackets,
+            adjustment: RawClockAdjustment {
+                adjustment: 8_000,
+                increment: 10_000,
+                periodic_adjustment_disabled: false,
+            },
+        }
     }
 }
 
@@ -221,7 +270,7 @@ pub(crate) struct NativeCaptureExtent {
     filetime: [u64; 2],
     /// Original enclosing reads checked at receiving. Only the controlled
     /// packet model omits them when exercising a source handoff.
-    job: Option<[JobClockBracket; 2]>,
+    job: Option<JobClockEvidence>,
 }
 
 #[cfg(all(
@@ -263,7 +312,7 @@ impl NativeCaptureExtent {
 
     /// Use only the original, enclosing clock reads for a history handoff.
     /// Packet ordering and the two jobs' individual containment are separate.
-    pub(crate) const fn job_brackets(self) -> Option<[JobClockBracket; 2]> {
+    pub(crate) const fn job_brackets(self) -> Option<JobClockEvidence> {
         self.job
     }
 
@@ -307,7 +356,7 @@ impl NativeCaptureExtent {
     pub(crate) const fn fixture(
         qpc: i64,
         filetime: [u64; 2],
-        job: Option<[JobClockBracket; 2]>,
+        job: Option<JobClockEvidence>,
     ) -> Self {
         Self {
             frequency: NonZeroU64::MIN,

@@ -6,11 +6,14 @@
 mod continuity;
 mod renewal;
 
+use std::cell::Cell;
 use std::net::SocketAddr;
 use std::num::NonZeroU64;
 use std::sync::{Arc, MutexGuard, Weak};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use crate::clock_capture::{JobClockBracket, JobClockEvidence};
+use crate::nts_ke_experiment::receiving::FixtureNativeCapture;
 use time_core::{
     ExactObservationRow, FixtureConditionedSource, FixtureContributor, FixtureDelayRatio,
     FixtureProjectionTerms,
@@ -26,7 +29,7 @@ use super::{
     ProtectedReceiptAdmission, ProtectedRequests, ReceivingOutcome, SeriesTrial,
     SourceConfigurationSnapshot, SourceHandle, SourcePolicyAuthority, SourcePolicyError, Transport,
     Witness, WorkerSlot, assert_packets, catalogue, collect_history, finish_observing, fixtures,
-    install_position, originals, prepare_managed_observed, series_captures, series_evidence,
+    install_position, originals, prepare_managed_observed, series_evidence,
 };
 use crate::nts_ke_experiment::power_target::ActivePower;
 use crate::nts_ke_experiment::{SourceAttempt, SourceHistory, receive_managed_joined};
@@ -229,6 +232,8 @@ struct Path {
     admission: &'static ProcessAdmission,
     clock: Arc<HistoryClock>,
     issuer: Arc<HistoryMappingOwner>,
+    /// Original closing edge for the next job, including refused attempts.
+    clock_edge: Cell<u32>,
     previous: Option<Expected>,
     peer: SocketAddr,
 }
@@ -298,6 +303,8 @@ enum Read<'a> {
     Challenge(&'a Arc<ManagedProtectedHistory>),
     /// Use the real post-retirement instant for both observations.
     Now,
+    /// Change one field of an otherwise ordered, individually valid job.
+    Boundary(fn(&mut JobClockEvidence, i64, u64)),
     /// Hold the indicated instant until the guarded closing check.
     Close(Instant),
     /// Reach the indicated instant at preparation.
@@ -323,7 +330,7 @@ impl Read<'_> {
     ) -> Result<(ManagedReceivingContext, Originals, Instant, Instant), Failure> {
         assert!(matches!(
             self,
-            Read::Now | Read::Send(_) | Read::Challenge(_)
+            Read::Now | Read::Send(_) | Read::Challenge(_) | Read::Boundary(_)
         ));
         let (context, last, [prepare, close]): (
             ManagedReceivingContext,
@@ -375,7 +382,7 @@ impl Read<'_> {
     ) -> (ManagedReceivingContext, [Instant; 2]) {
         let now: Instant = Instant::now();
         let checks: [Instant; 2] = match self {
-            Self::Now | Self::Challenge(_) => [now, now],
+            Self::Now | Self::Challenge(_) | Self::Boundary(_) => [now, now],
             Self::Send(start) => {
                 let first: crate::SoftwareClock = rows[0].history().captures()[0];
                 assert_at(Some(first.monotonic()), start);
@@ -388,7 +395,7 @@ impl Read<'_> {
         };
         let [prepare, close]: [Instant; 2] = checks;
         assert!(now <= prepare && prepare <= close && close < cutoff);
-        let context: ManagedReceivingContext = series_captures(receiving, rows, false)
+        let context: ManagedReceivingContext = receiving
             .with_history_reads([now; 3])
             .with_history_publication_reads(checks);
         (context, checks)
@@ -396,6 +403,51 @@ impl Read<'_> {
 }
 
 impl Path {
+    /// Each healthy job begins at the previous closing edge. Vary only the
+    /// observed job settings or opening bracket, keeping all packets ordered.
+    /// # Errors
+    /// Preserve a missing terminal or a setup failure in either request plan.
+    fn native_job(
+        &self,
+        context: ManagedReceivingContext,
+        originals: &Originals,
+        read: Read<'_>,
+    ) -> Result<ManagedReceivingContext, Failure> {
+        let opening: u32 = self.clock_edge.get();
+        self.clock_edge.set(opening + 8);
+        let qpc: i64 = i64::from(opening);
+        let wall: u64 = u64::from(opening);
+        let bracket = |at: i64, raw: u64| JobClockBracket::fixture(NonZeroU64::MIN, [at, at], raw);
+        let mut job: JobClockEvidence =
+            JobClockEvidence::fixture([bracket(qpc, wall), bracket(qpc + 8, wall + 8)]);
+        if let Read::Boundary(change) = read {
+            change(&mut job, qpc, wall);
+        }
+        let capture = |offset: u8| -> FixtureNativeCapture {
+            let start: u64 = wall + u64::from(offset);
+            FixtureNativeCapture {
+                qpc: qpc + i64::from(offset),
+                filetime: [start, start + 1, start + 2],
+            }
+        };
+        let [Some(first), middle, Some(last)] = originals else {
+            return Err(Failure::Control);
+        };
+        Ok(if let Some(second) = middle {
+            context.with_fixture_native_captures(
+                &[Arc::clone(first), Arc::clone(second), Arc::clone(last)],
+                [capture(1), capture(3), capture(5)],
+                Some(job),
+            )
+        } else {
+            context.with_fixture_native_captures(
+                &[Arc::clone(first), Arc::clone(last)],
+                [capture(1), capture(5)],
+                Some(job),
+            )
+        })
+    }
+
     /// Install the controlled peer and retain one real worker for this test.
     /// # Errors
     /// Preserve setup, endpoint and declaration failures.
@@ -416,6 +468,7 @@ impl Path {
             admission,
             clock,
             issuer,
+            clock_edge: Cell::new(16),
             previous: None,
             peer: PEER,
         })
@@ -540,6 +593,7 @@ impl Path {
                 read.pair(&joined, receiving, cutoff, &active, attempt)?
             }
         };
+        let receiving: ManagedReceivingContext = self.native_job(receiving, &receipts, read)?;
         let result: ObservedInvocation = finish_observing(
             receive_managed_joined(
                 joined,
@@ -1118,6 +1172,22 @@ fn history_worker_requires_original_delay_path() -> Result<(), Failure> {
     static ADMISSION: ProcessAdmission = ProcessAdmission::new();
     let mut path: Path = Path::new(&SLOT, &ADMISSION)?;
     path.warm()?;
+    // Both jobs agree internally. Only the live donor connects their clock reads.
+    path.run(
+        [&ORDINARY; 3],
+        Read::Boundary(|job, _, _| job.adjustment.adjustment += 1_u64 << 32),
+        Err(ProtectedReceiptAdmission::NativeAdjustmentChanged),
+    )?;
+    // The refused job spent its slot. Touch the wall edge of a committed neighbor.
+    path.run([&ORDINARY; 3], Read::Now, Ok((0, [0.25; 3])))?;
+    path.run(
+        [&ORDINARY; 3],
+        Read::Boundary(|job, qpc, wall| {
+            // Job reads reverse one raw tick. All packet spans still advance.
+            job.brackets[0] = JobClockBracket::fixture(NonZeroU64::MIN, [qpc, qpc], wall - 1);
+        }),
+        Err(ProtectedReceiptAdmission::NativeFiletimeReversed),
+    )?;
     let initial: Arc<HistoryMappingOwner> = Arc::clone(&path.issuer);
     path.peer.set_port(124);
     path.run([&ORDINARY; 3], Read::Now, Err(ForeignMapping))?;

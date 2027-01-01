@@ -384,6 +384,29 @@ impl<'a> Trial<'a> {
         }
     }
 
+    /// Return the caller's cutoff and the independently expected worker expiry.
+    /// Pin the start only when exercising the original full-length exchange.
+    /// # Errors
+    /// Refuse either unrepresentable end before reserving a worker.
+    fn limits(&self, config: &mut Config) -> Result<(Instant, Instant), Failure> {
+        if let ClosingRead::ExchangeEnd { start, .. } = self.closing_read {
+            config.fixture_origin = Some(start);
+            // Only the caller's limit goes to preparation. Independently check
+            // the worker's original limit at submission and again in Core.
+            Ok((
+                start
+                    .checked_add(Duration::from_secs(90))
+                    .ok_or(Failure::Deadline)?,
+                start
+                    .checked_add(Duration::from_secs(60))
+                    .ok_or(Failure::Deadline)?,
+            ))
+        } else {
+            let end: Instant = Instant::now().checked_add(WAIT).ok_or(Failure::Deadline)?;
+            Ok((end, end))
+        }
+    }
+
     /// Change only the original issuer after successful join, before receiving.
     /// # Errors
     /// Refuse a missing original chart or unavailable replacement.
@@ -411,6 +434,7 @@ impl<'a> Trial<'a> {
 enum ClosingRead {
     Ordinary,
     Cutoff,
+    ExchangeEnd { start: Instant, before: Duration },
     ReceiveAge(Duration, Duration),
     AcceptanceAge(Duration, Duration),
     MappingEnd(Instant),
@@ -693,9 +717,9 @@ fn run_worker(
     trial: &Trial<'_>,
     attempt: &mut SourceAttempt<'_>,
 ) -> Result<(ManagedProtectedReport, OriginalTimes), Failure> {
-    let config: Config =
+    let mut config: Config =
         pair_loopback_config(&fixture.installed.authority, &fixture.installed.expected)?;
-    let cutoff: Instant = Instant::now().checked_add(WAIT).ok_or(Failure::Deadline)?;
+    let (owner_cutoff, cutoff): (Instant, Instant) = trial.limits(&mut config)?;
     let power: Arc<PowerTarget> = Arc::new(PowerTarget::new());
     let single_worker: Option<ManagedWorker> = reused.is_none().then(|| ManagedWorker::new(slot));
     let worker: &ManagedWorker = reused
@@ -713,7 +737,7 @@ fn run_worker(
         receiving,
     }: ManagedObservedJob<'_> = prepare_managed_observed(
         config,
-        Some(cutoff),
+        Some(owner_cutoff),
         worker,
         &power,
         None,
@@ -846,6 +870,7 @@ fn original_times(
     let close: Instant = match closing_read {
         ClosingRead::Ordinary => prepare.checked_add(Duration::from_nanos(1)),
         ClosingRead::Cutoff => Some(cutoff),
+        ClosingRead::ExchangeEnd { before, .. } => cutoff.checked_sub(before),
         ClosingRead::ReceiveAge(limit, beyond) => last.history().captures()[2]
             .monotonic_after()
             .checked_add(limit)
@@ -1389,6 +1414,79 @@ fn persistent_source_history_rechecks_closing_lifetimes() -> Result<(), Failure>
         let same_chart: bool = fresh_origin == origin;
         assert!(same_chart, "fresh reissue replaced the source chart");
         assert!(fresh.admission > previous.admission);
+    }
+    Ok(())
+}
+
+/// Isolate the worker's exclusive end from a later caller and longer receipt lifetimes.
+/// # Errors
+/// Preserve loopback, source and controlled time failures.
+/// # Panics
+/// Fail if Core loses the last eligible tick or replaces history at equality.
+#[test]
+fn persistent_source_history_keeps_the_original_exchange_end() -> Result<(), Failure> {
+    static SLOTS: [[WorkerSlot; 2]; 2] = [const { [const { WorkerSlot::new() }; 2] }; 2];
+    static ADMISSIONS: [[ProcessAdmission; 2]; 2] =
+        [const { [const { ProcessAdmission::new() }; 2] }; 2];
+    for ((slots, admissions), before) in SLOTS
+        .iter()
+        .zip(&ADMISSIONS)
+        .zip([Duration::from_nanos(1), Duration::ZERO])
+    {
+        let fixture: Fixture = Fixture::new()?;
+        let first: Arc<HistoryMappingOwner> = Arc::new(HistoryMappingOwner::new(
+            label(INITIAL_REVISION)?,
+            fixture.mapping(Duration::ZERO, false)?,
+        ));
+        let (prior, report, times): TrialReadback = run_trial(
+            &fixture,
+            &slots[0],
+            &admissions[0],
+            &Trial::new(Some(&first), ProtectedReceiptAdmission::HistoryCommitted),
+        )?;
+        let prior: Snapshot = prior.ok_or(Failure::Control)?;
+        let origin: Instant =
+            assert_commit(&fixture, &prior, &report, &times, 1, INITIAL_REVISION)?;
+        fixture.wait_for_floor()?;
+        let start: Instant = Instant::now();
+        let lifetime: Duration = Duration::from_secs(120);
+        let end: Instant = start.checked_add(lifetime).ok_or(Failure::Deadline)?;
+        let owner: Arc<HistoryMappingOwner> = Arc::new(HistoryMappingOwner::new(
+            label(INITIAL_REVISION)?,
+            fixture.mapping_with_limits(Duration::ZERO, false, end, lifetime, lifetime)?,
+        ));
+        let expected: ProtectedReceiptAdmission = if before.is_zero() {
+            ProtectedReceiptAdmission::Deadline
+        } else {
+            ProtectedReceiptAdmission::HistoryCommitted
+        };
+        let (row, _, times): TrialReadback = run_trial(
+            &fixture,
+            &slots[1],
+            &admissions[1],
+            &Trial {
+                closing_read: ClosingRead::ExchangeEnd { start, before },
+                ..Trial::new(Some(&owner), expected)
+            },
+        )?;
+        let row: Snapshot = row.ok_or(Failure::Control)?;
+        let history: MutexGuard<'_, SourceHistory> = fixture
+            .installed
+            .authority
+            .history_slot(&fixture.installed.expected)
+            .map_err(Failure::SourcePolicy)?;
+        assert!(history.latest_attempt(&fixture.installed.expected, label(2)?));
+        assert_eq!(history.floor(), Some(times.close));
+        if before.is_zero() {
+            assert!(row == prior);
+        } else {
+            assert_eq!(row.key.get(), 2);
+            assert!(row.admission > prior.admission && row.contributor.2 == row.admission);
+            assert_eq!(
+                origin.checked_add(Duration::from_nanos(row.admission.nanoseconds())),
+                Some(times.close)
+            );
+        }
     }
     Ok(())
 }

@@ -779,6 +779,7 @@ class EngineKeExecutionAccountingControls(unittest.TestCase):
             "persistent_source_history_refuses_withdrawal_and_reissues",
             "persistent_source_history_refuses_foreign_and_invalid_mapping",
             "persistent_source_history_rechecks_closing_lifetimes",
+            "persistent_source_history_keeps_the_original_exchange_end",
             "persistent_source_history_rechecks_closing_authority",
             "persistent_source_history_loses_clock_at_publication",
         ],

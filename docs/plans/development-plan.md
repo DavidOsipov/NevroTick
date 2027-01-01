@@ -1745,7 +1745,41 @@ passed the repaired ordinary GNU host checkpoint.
 requires ordered job readings as well as packet order ahead of Core.
 [C533](../../tasks/engine-transport-pilot.md#c533-use-one-owner-for-the-windows-history-test-clock--31-december-2026)
 passed the Windows target build and lint checks for the series handoff
-and the ordinary GNU run. Native execution and qualified mapping remain open.
+and the ordinary GNU run.
+[C534](../../tasks/engine-transport-pilot.md#c534-recheck-joined-clock-refusal-and-registration-expiry--31-december-2026)
+checks the original deadline again after one-shot registration.
+[C535](../../tasks/engine-transport-pilot.md#c535-keep-the-observed-adjustment-through-core-admission--31-december-2026)
+refuses contradictory adjustment settings before the next Core row or checked
+absence. The corrected worker passed static MSVC checks. [C540](../../tasks/engine-transport-pilot.md#c540-reconcile-the-ordinary-engine-roster-on-the-integrated-core-handoff--31-december-2026)
+reconciled the ordinary GNU run on the C538 service inputs.
+Windows discovery and mapping remain open.
+[C537](../../tasks/engine-transport-pilot.md#c537-require-an-ordered-unmapped-catalogue-before-comparison-or-repeat--31-december-2026)
+requires an ordered unmapped pass before a repeat or a missing-mapping
+operator diagnosis. [C538](../../tasks/engine-transport-pilot.md#c538-check-the-last-job-before-the-windows-client-reports-receipt-order--31-december-2026)
+checks the final job before the Windows client reports ordered receipts.
+[C542](../../tasks/engine-transport-pilot.md#c542-check-joined-processing-order-before-a-second-collection--31-december-2026)
+stops a second collection when processing precedes the terminal commit,
+even when each receipt lacks a mapping.
+[C544](../../tasks/engine-transport-pilot.md#c544-carry-joined-read-order-through-the-next-core-write--31-december-2026)
+carries a joined processing reversal through the next measured write and
+checked gap. [C545](../../tasks/engine-transport-pilot.md#c545-reconcile-the-unentered-c544-engine-profiles--1-january-2027)
+matched 897 GNU cases by target and passed x64 MSVC static checks.
+[C551](../../tasks/engine-transport-pilot.md#c551-carry-the-original-exchange-deadline-into-core--1-january-2027)
+refuses publication at the original 60 s cutoff with a longer caller window.
+[C553](../../tasks/engine-transport-pilot.md#c553-require-the-original-exchange-boundary-in-ke-evidence--1-january-2027)
+requires that library case on both KE profiles.
+[C555](../../tasks/engine-transport-pilot.md#c555-admit-the-required-engine-exchange-boundary-across-targets--1-january-2027)
+matched all 898 ordinary GNU cases across ten targets and passed static
+x64 MSVC checks. [C556](../../tasks/engine-transport-pilot.md#c556-let-an-earlier-supporter-limit-the-principals-next-send--1-january-2027) and
+[C559](../../tasks/engine-transport-pilot.md#c559-bound-the-outgoing-vote-at-the-replacement-close--1-january-2027) check outgoing support at replacement and
+renewed inputs at the proposed send. [C557](../../tasks/engine-transport-pilot.md#c557-check-the-clock-before-reusing-path-delays--1-january-2027) checks clock continuity
+before Engine reuses delay samples from an earlier acquisition. The x64 MSVC
+static checks passed. Retain C489’s optimized stop.
+[C554](../../tasks/engine-transport-pilot.md#c554-check-both-guarded-processing-reads-before-timing-export--1-january-2027)
+refuses contradictory receipt reads before timing export in the portable
+writer. The MSVC build completed. Its result reader stopped on split names.
+Keep the joined verdict separate from the native capture order.
+Require native readback on the admitted client and matching peer.
 [C463–C465](../../tasks/engine-transport-pilot.md#c465-preflight-the-ordinary-user-observer--30-december-2026) demonstrated an ordinary user with an
 inert process and checked the isolated Engine controller separately.
 
@@ -1773,7 +1807,24 @@ refuses late host decisions offline. Native timing review remains due.
 keeps unconfirmed guest requests open after a local client exit.
 [C520](../../tasks/engine-transport-pilot.md#c520-check-original-helper-retirement-before-publication--31-december-2026)
 requires the original inspection and helper exits before a local grant.
-Native role membership and retirement under reply loss remain open.
+[C536](../../tasks/engine-transport-pilot.md#c536-retain-the-original-session-probe-before-inspection--31-december-2026)
+stopped at fixture import. [C539](../../tasks/engine-transport-pilot.md#c539-check-the-original-login-and-a-lost-second-inspection--31-december-2026)
+restored all four inputs. Its old-controller assertion used the wrong
+dispatch instant. [C541](../../tasks/engine-transport-pilot.md#c541-distinguish-the-first-inspection-reservation-from-dispatch--31-december-2026)
+separates reservation from dispatch in a source-only correction.
+[C543](../../tasks/engine-transport-pilot.md#c543-retain-both-transfer-records-after-a-lost-second-inspection--31-december-2026)
+checks the retained request and single grant marker at refusal in source.
+[C546](../../tasks/engine-transport-pilot.md#c546-observe-the-original-helper-before-the-first-windows-inspection--1-january-2027)
+observed the live helper before cleanup. Its check omitted the outstanding
+stop call. [C547](../../tasks/engine-transport-pilot.md#c547-check-disposal-against-the-correct-outstanding-calls--1-january-2027)
+distinguishes refusal before dispatch from an outstanding login in source.
+[C550](../../tasks/engine-transport-pilot.md#c550-observe-retirement-after-an-expired-reservation--1-january-2027)
+retired the cleanup clients in WSL while keeping the expired login pending.
+Losing the second reply blocked Count. With confirmed exits, the reader
+watched one marker for over 35 s and the controller reached Count.
+[C552](../../tasks/engine-transport-pilot.md#c552-observe-the-first-guest-request-before-dispatch--1-january-2027)
+requires custody from the initial login probe through original helper
+retirement, including on reply loss. Admit that witness before dispatch.
 On re-entry demonstrate one fresh permit
 over the read-only mapping and refusal on monitoring loss with an inert
 guest actor. Require reviewed role, lifetime and cleanup evidence.

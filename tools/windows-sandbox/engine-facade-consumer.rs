@@ -1110,6 +1110,10 @@ mod timing_rows {
         received: [Instant; 2],
         /// Packet acceptance times, in the same exchange order.
         committed: [Instant; 2],
+        /// Time from each receive to that receipt's own guarded read.
+        read_ages: [Option<Duration>; 2],
+        /// Time from each acceptance to the same receipt's guarded read.
+        processing_delays: [Option<Duration>; 2],
         /// Elapsed times from each receive to the same terminal processing read.
         joined_ages: Option<[Duration; 2]>,
         /// Common processing read of the preceding job, only for the second job.
@@ -1138,6 +1142,9 @@ mod timing_rows {
                 }),
                 received: receipts.map(super::ManagedProtectedReceipt::received_at),
                 committed: receipts.map(super::ManagedProtectedReceipt::committed_at),
+                read_ages: receipts.map(super::ManagedProtectedReceipt::age_at_join),
+                processing_delays: receipts
+                    .map(super::ManagedProtectedReceipt::acceptance_to_join_delay),
                 joined_ages: report.receive_ages_at_terminal_join(),
                 previous_join,
             };
@@ -1160,45 +1167,67 @@ mod timing_rows {
                 && end <= successor_send
         }
 
-        /// Recover one common processing instant from both original receive times.
-        /// Require the first commit by the next leading capture and the terminal
-        /// commit by that instant. Missing ages, overflow or disorder yield no join.
+        /// Require both guarded reads at or after the terminal commit, in receipt order.
+        /// Both aggregate ages must end at the successor's own read. Missing,
+        /// unrepresentable or contradictory observations refuse export before I/O.
         pub(super) fn joined_at(&self) -> Option<Instant> {
             let [first_age, successor_age]: [Duration; 2] = self.joined_ages?;
             let [first_send, successor_send]: [Instant; 2] = self.pre_send;
             let [first_receive, successor_receive]: [Instant; 2] = self.received;
             let [first_commit, successor_commit]: [Instant; 2] = self.committed;
-            let joined: Instant = successor_receive.checked_add(successor_age)?;
+            let [first_age_at_read, successor_age_at_read]: [Option<Duration>; 2] = self.read_ages;
+            let [first_delay, successor_delay]: [Option<Duration>; 2] = self.processing_delays;
+            let first_read: Instant = guarded_read(
+                [first_receive, first_commit],
+                first_age_at_read,
+                first_delay,
+            )?;
+            let joined: Instant = guarded_read(
+                [successor_receive, successor_commit],
+                successor_age_at_read,
+                successor_delay,
+            )?;
             (self.authentication_ordered()
                 && first_send <= first_receive
-                && first_receive <= first_commit
                 && first_commit <= successor_send
                 && successor_send <= successor_receive
-                && successor_receive <= successor_commit
-                && successor_commit <= joined
-                && first_receive.checked_add(first_age) == Some(joined))
+                && successor_commit <= first_read
+                && first_read <= joined
+                && first_receive.checked_add(first_age) == Some(joined)
+                && successor_receive.checked_add(successor_age) == Some(joined))
             .then_some(joined)
         }
     }
 
-    /// Recover one unmapped catalogue receipt's guarded processing instant.
+    /// Reconstruct the receipt's processing read and the acceptance it follows.
+    /// Refuse missing intervals, overflow or acceptance outside the receive-to-commit span.
+    fn guarded_read(
+        [received, committed]: [Instant; 2],
+        age: Option<Duration>,
+        delay: Option<Duration>,
+    ) -> Option<Instant> {
+        let read: Instant = received.checked_add(age?)?;
+        let accepted: Instant = read.checked_sub(delay?)?;
+        (received <= accepted && accepted <= committed).then_some(read)
+    }
+
+    /// Recover a guarded read only for an ordered series prefix and its
+    /// own unmapped receipt. Packet spans alone cannot establish job order.
     /// Each read follows the terminal commit and its predecessor and precedes
     /// the exclusive cutoff. The reconstructed acceptance must lie between
     /// this receipt's receive return and commit. No clock is sampled here.
     pub(super) fn series_read(
+        order: Result<(), ProtectedReceiptAdmission>,
         admission: ProtectedReceiptAdmission,
-        received: Instant,
-        committed: Instant,
+        [received, committed]: [Instant; 2],
         age: Option<Duration>,
         delay: Option<Duration>,
         floor: Instant,
         cutoff: Instant,
     ) -> Option<Instant> {
-        let read: Instant = received.checked_add(age?)?;
-        let accepted: Instant = read.checked_sub(delay?)?;
+        order.ok()?;
+        let read: Instant = guarded_read([received, committed], age, delay)?;
         (matches!(admission, ProtectedReceiptAdmission::MappingUnavailable)
-            && received <= accepted
-            && accepted <= committed
             && committed <= floor
             && floor <= read
             && read < cutoff)
@@ -1426,6 +1455,8 @@ mod timing_rows {
                 pre_send: [at; 2],
                 received: [at; 2],
                 committed: [at; 2],
+                read_ages: [Some(Duration::ZERO); 2],
+                processing_delays: [Some(Duration::ZERO); 2],
                 joined_ages: Some([Duration::ZERO; 2]),
                 previous_join: None,
             }
@@ -1444,8 +1475,22 @@ mod timing_rows {
                 pre_send: [origin, at(1)?],
                 received: [origin, at(3)?],
                 committed: [at(1)?, at(5)?],
+                read_ages: [5, 2].map(Duration::from_nanos).map(Some),
+                processing_delays: [4, 1].map(Duration::from_nanos).map(Some),
                 joined_ages: Some([Duration::from_nanos(5), Duration::from_nanos(2)]),
                 ..simultaneous(origin)
+            })
+        }
+
+        /// The first read touches the final commit at tick 5. The terminal read is at 6.
+        /// # Errors
+        /// Refuse unavailable fixture observations.
+        fn deferred(origin: Instant) -> std::io::Result<JobTiming> {
+            Ok(JobTiming {
+                read_ages: [5, 3].map(Duration::from_nanos).map(Some),
+                processing_delays: [4, 2].map(Duration::from_nanos).map(Some),
+                joined_ages: Some([Duration::from_nanos(6), Duration::from_nanos(3)]),
+                ..staggered(origin)?
             })
         }
 
@@ -1514,11 +1559,31 @@ mod timing_rows {
                         delay: Option<Duration>,
                         floor: Instant|
              -> Option<Instant> {
-                series_read(admission, receive, commit, age, delay, floor, cutoff)
+                series_read(
+                    Ok(()),
+                    admission,
+                    [receive, commit],
+                    age,
+                    delay,
+                    floor,
+                    cutoff,
+                )
             };
             assert_eq!(
                 read(MappingUnavailable, Some(two), Some(two), terminal),
                 Some(terminal)
+            );
+            assert_eq!(
+                series_read(
+                    Err(ProtectedReceiptAdmission::NativeFiletimeReversed),
+                    MappingUnavailable,
+                    [receive, commit],
+                    Some(two),
+                    Some(two),
+                    terminal,
+                    cutoff,
+                ),
+                None
             );
             assert_eq!(
                 read(MappingUnavailable, Some(three), Some(two), terminal),
@@ -1703,6 +1768,31 @@ mod timing_rows {
                     "",
                 )?;
             }
+            // Both aggregate ages still end at 6. Move only one guarded read
+            // or its reconstructed acceptance across a boundary.
+            let delayed: JobTiming = deferred(origin)?;
+            let ns = |ticks: u64| Some(Duration::from_nanos(ticks));
+            for (read_ages, processing_delays) in [
+                ([ns(4), ns(3)], [ns(3), ns(2)]), // first read before final commit
+                ([ns(7), ns(3)], [ns(6), ns(2)]), // first read after terminal read
+                ([ns(5), ns(2)], [ns(4), ns(1)]), // terminal read disagrees with end
+                ([ns(5), ns(3)], [ns(6), ns(2)]), // acceptance before receive
+                ([ns(5), ns(3)], [ns(4), ns(0)]), // acceptance after commit
+                ([None, ns(3)], delayed.processing_delays),
+                (delayed.read_ages, [ns(4), None]),
+                ([Some(Duration::MAX), ns(3)], delayed.processing_delays),
+            ] {
+                assert_refused_pair(
+                    Some(Ok(())),
+                    [ProtectedReceiptAdmission::SourceScaleUnknown; 2],
+                    &JobTiming {
+                        read_ages,
+                        processing_delays,
+                        ..delayed
+                    },
+                    "",
+                )?;
+            }
             // Both ages end at 5. Move a single send or commit across
             // the adjacent receive, or the second send before the first commit.
             let [first_commit, successor_commit]: [Instant; 2] = valid.committed;
@@ -1842,11 +1932,7 @@ mod timing_rows {
                     ..simultaneous(late)
                 },
                 staggered(early)?,
-                JobTiming {
-                    // Both ages end one tick after the terminal commit.
-                    joined_ages: Some([Duration::from_nanos(6), Duration::from_nanos(3)]),
-                    ..staggered(early)?
-                },
+                deferred(early)?,
             ] {
                 sink.clear();
                 let result: Result<(), SetupFailure> = write(
@@ -2330,9 +2416,9 @@ fn check_catalogue<const PASSES: usize>(
                 return Err(SetupFailure::ManagedCatalogue);
             }
             floor = timing_rows::series_read(
+                job.native_acquisition_order(),
                 receipt.admission(),
-                receipt.received_at(),
-                receipt.committed_at(),
+                [receipt.received_at(), receipt.committed_at()],
                 receipt.age_at_join(),
                 receipt.acceptance_to_join_delay(),
                 floor,

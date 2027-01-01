@@ -16,7 +16,7 @@ use super::{Control, ScopeGuard, StopScope};
 use super::{ManagedClockRead, ProtectedTimingObservationRefusal, check_managed_job_clock_reads};
 #[cfg(any(windows, all(test, target_os = "linux")))]
 use crate::clock_capture::{
-    JobClockBracket, NativeCaptureExtent, ProtectedNativeJobCaptureRefusal,
+    JobClockEvidence, NativeCaptureExtent, ProtectedNativeJobCaptureRefusal,
 };
 use crate::source_policy::{ConfiguredKePreview, KePreviewPolicyGuard, ProtectedReceiptPolicy};
 #[cfg(windows)]
@@ -88,6 +88,9 @@ pub enum ProtectedReceiptAdmission {
     /// The packet span contradicted the original job's QPC or raw wall readings.
     #[cfg(any(windows, all(test, target_os = "linux")))]
     NativeJobCaptures(ProtectedNativeJobCaptureRefusal),
+    /// Two original jobs in one acquisition disagree on the system adjustment settings.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    NativeAdjustmentChanged,
     /// A later packet or job observation has a lower Windows `FILETIME`.
     #[cfg(any(windows, test))]
     NativeFiletimeReversed,
@@ -156,7 +159,7 @@ enum ReceivingDecision {
         /// Original checked captures for paired comparison.
         span: ProtectedNativeCaptureSpan,
         /// Checked outer readings from the same joined job as this packet.
-        job: Option<[JobClockBracket; 2]>,
+        job: Option<JobClockEvidence>,
         /// Ordinary UTC admission while qualified mapping is unavailable.
         admission: ProtectedReceiptAdmission,
     },
@@ -416,7 +419,7 @@ struct FixtureNativeInputs {
     /// One capture input for each original receipt allocation.
     captures: Box<[(Arc<ManagedProtectedHistory>, FixtureNativeCapture)]>,
     /// Independent boundaries from the test's original modeled job.
-    job_brackets: Option<[JobClockBracket; 2]>,
+    job_brackets: Option<JobClockEvidence>,
 }
 
 /// Bounded clock inputs relative to the original terminal commit. Readback is
@@ -471,6 +474,17 @@ impl PairReceivingClock {
     }
 }
 
+/// Historical boundary of one ordered acquisition. Packet and job spans
+/// remain diagnostic even after joined processing disqualifies this prefix.
+#[cfg(any(windows, all(test, target_os = "linux")))]
+#[derive(Clone, Copy)]
+pub(super) struct AcquisitionBoundary {
+    /// The actual checked packet and enclosing job coordinates.
+    pub(super) extent: NativeCaptureExtent,
+    /// Checked processing order, including any earlier refusal on this chart.
+    pub(super) joined: Result<(), ProtectedReceiptAdmission>,
+}
+
 /// Live guard context retained only by the collector of the original prepared job.
 pub(super) struct ManagedReceivingContext {
     /// Exact definition as issued before the job entered the worker.
@@ -483,10 +497,10 @@ pub(super) struct ManagedReceivingContext {
     deadline: Instant,
     /// Original revision transferred before reservation. Native issuance remains held.
     history_mapping: Option<HistoryMappingLease>,
-    /// Original predecessor in an explicit two-job history. A failed
+    /// Original predecessor on the same acquisition chart. A failed
     /// observation is distinct from a job with no predecessor.
     #[cfg(any(windows, all(test, target_os = "linux")))]
-    preceding_capture: Option<Result<NativeCaptureExtent, ProtectedReceiptAdmission>>,
+    preceding_capture: Option<Result<AcquisitionBoundary, ProtectedReceiptAdmission>>,
     /// Original job origin, checked against persistent processing at binding.
     origin: Instant,
     /// Independently scripted prepare and closing reads for this component only.
@@ -589,7 +603,7 @@ impl ManagedReceiving<'_> {
 #[derive(Clone, Copy)]
 enum JobClockCheck {
     /// Original settings and clock reads from the production-shaped Windows adapter.
-    Observed(Result<[JobClockBracket; 2], ProtectedTimingObservationRefusal>),
+    Observed(Result<JobClockEvidence, ProtectedTimingObservationRefusal>),
     /// Test-only routing without the managed clock owner.
     #[cfg(test)]
     Controlled,
@@ -809,7 +823,7 @@ impl ManagedReceivingContext {
         self,
         attempt: &mut SourceAttempt<'_>,
         #[cfg(any(windows, all(test, target_os = "linux")))] preceding_capture: Option<
-            Result<NativeCaptureExtent, ProtectedReceiptAdmission>,
+            Result<AcquisitionBoundary, ProtectedReceiptAdmission>,
         >,
     ) -> Result<Self, ProtectedReceiptAdmission> {
         attempt.bind_original(self.definition.snapshot(), &self.association, self.origin)?;
@@ -910,7 +924,7 @@ impl ManagedReceivingContext {
         mut self,
         histories: &[Arc<ManagedProtectedHistory>; N],
         captures: [FixtureNativeCapture; N],
-        job_brackets: Option<[JobClockBracket; 2]>,
+        job_brackets: Option<JobClockEvidence>,
     ) -> Self {
         self.native_fixture = Some(FixtureNativeInputs {
             captures: histories.iter().cloned().zip(captures).collect(),
@@ -1090,7 +1104,10 @@ fn check_fixture_native_inputs(
     let [first, _, last]: [u64; 3] = capture.filetime;
     let span: NativeCaptureExtent =
         NativeCaptureExtent::fixture(capture.qpc, [first, last], fixture.job_brackets);
-    if let Some([opening, closing]) = fixture.job_brackets
+    if let Some(JobClockEvidence {
+        brackets: [opening, closing],
+        ..
+    }) = fixture.job_brackets
         && let Err(refusal) = span.check_job_brackets(opening, closing)
     {
         return ReceivingDecision::Complete(ProtectedReceiptAdmission::NativeJobCaptures(refusal));
@@ -1107,8 +1124,8 @@ fn check_fixture_native_inputs(
 fn check_windows_mapping_inputs(
     clock_check: JobClockCheck,
     captures: [Option<ProtectedNativeClockObservation>; 3],
-) -> Result<(ProtectedNativeCaptureSpan, Option<[JobClockBracket; 2]>), ProtectedReceiptAdmission> {
-    let job_brackets: Option<[JobClockBracket; 2]> = match clock_check {
+) -> Result<(ProtectedNativeCaptureSpan, Option<JobClockEvidence>), ProtectedReceiptAdmission> {
+    let job_brackets: Option<JobClockEvidence> = match clock_check {
         JobClockCheck::Observed(result) => {
             Some(result.map_err(ProtectedReceiptAdmission::ClockObservations)?)
         }
@@ -1122,7 +1139,11 @@ fn check_windows_mapping_inputs(
             .each_ref()
             .map(ClockCoordinates::filetime_100ns),
     )?;
-    if let Some([opening, closing]) = job_brackets {
+    if let Some(JobClockEvidence {
+        brackets: [opening, closing],
+        ..
+    }) = job_brackets
+    {
         span.ordered_extent(job_brackets)
             .check_job_brackets(opening, closing)
             .map_err(ProtectedReceiptAdmission::NativeJobCaptures)?;

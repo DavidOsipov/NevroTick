@@ -72660,3 +72660,934 @@ and the ten candidate bindings. Compare all service inputs to C533 and
 the two evidence consumers to C519. Check the full index copy, skill pack,
 replay controls, links and secrets before signed publication. The next
 native step requires C520 retirement review and fresh guest admission.
+
+### C534 Recheck joined clock refusal and registration expiry — 31 December 2026
+**P2 · S2.1/S2.2 · C524/C532 checks.** §5 C532 planning and Rust,
+lifecycle and timing contracts, triage and regression selection. F1–F4
+took priority before Rust edits or runs. The [one-shot owner](../crates/nevrotick-engine/src/nts_ke_experiment/mod.rs#L1870)
+checks the original cutoff after registration. The [expiry control](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L1316)
+first saw one dispatch attempt. It now observes zero, one close, the
+separate close error, the original deadline failure and an unused slot
+on return. A timely Stop still joins.
+
+**Windows pair.** [Two loopback jobs](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L4899) use their original
+captures with controlled mappings and presentation. The healthy case
+requires two Core histories. Changing the second close must
+refuse both second receipts for unsupported presentation, skip the second
+publication hook and preserve the first row and floor. The modeled chronology
+cases now use compatible readings. At native execution check the refused member’s
+raw captures and job brackets too. Presentation refusal takes precedence.
+
+**F2 · QA contracts.** A fresh unrelated UUID and a complete digest-bearing
+receipt with one duplicate key caught both isolated omissions. The old controls
+missed both. Healthy neighbors and all 32 repaired-suite cases passed. The
+independent control worker and skill checks used six bounded Python calls.
+The pack and all 25 checker tests passed. All 20 worker inputs matched.
+
+**F4 · correction.** C532 exhausted five units and 2,035 s requested. The two
+C533 compiler and lint repairs exceeded the common cap by 875 s. Count
+seven units, 2,910 s requested, 821.465 s used and a budget breach.
+
+**C534 evidence.** Four of five units requested 1,725 of 2,375 s and used
+525.035 s. First MSVC lint found a missing panic contract and
+104 lines in the assertion helper. Extracting per-job assertions used the one MSVC repair. The
+repaired Windows and GNU lanes share `b2fcb43d` plus `5abfb2101f8b…`,
+883 product paths `81f224196044…` and 1,041 service inputs.
+MSVC target check, lint and library rustdoc passed in WSL. GNU format,
+strict Clippy, 19 focused cases twice, 895 ordinary KE cases, 616 reader
+cases and 204 direct bindings passed. Four units retired.
+Fresh source and receipt reviewers traced the refusal and reconciled 21
+command records. Private `c534-join.e71e8if0` index `fb38f96608a6…` retains first
+failures and the accounting. C520 requires original guest membership
+and independent retirement through reply loss. Retain C533 and §7 holds.
+
+### C535 Keep the observed adjustment through Core admission — 31 December 2026
+
+**P2 · S2.1/S2.2 · C529/C530/C532 checks.** §5 planning, Rust contracts,
+Windows read ownership, security, lifecycle and refusal checks. The pair
+diagnostic could report a conflict after publication. The Engine now carries
+the original checked adjustment word, increment and disabled flag at
+[Core handoff](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history.rs#L287). A contradiction within one acquisition
+blocks the next measurement or checked absence at the shared receiving guard.
+Equal readings grant no timing authority. Previous Core rows retain their original publication times.
+
+**Controlled result.** Before the comparison, changing the high word alone
+let source two reach `HistoryCommitted`. The [four-source acquisition](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L23013)
+now rejects each field change independently, including a missing stamp.
+A change at job five preserves the first four jobs and refuses all four
+renewed publications. The refusal still spends each invocation. The Windows
+pair uses original brackets and packet captures with partly scripted settings.
+
+**Qualification incomplete.** A duplicate gap alternative stopped the first
+target build. The repair passed static MSVC-target checks, strict Clippy
+and library rustdoc on `411a78d89896…`. The GNU run
+then reached the old invocation expectation. Three two-pass trials charge
+six invocations per position. The first single trial spends the seventh.
+An independent reader verified the next ID must be 8. The final GNU-only
+unit changed that test digit and its analysis bindings. On overlay
+`e95310ed75e4…` (b2fcb43d plus C534, product
+`7df81ee6f5c5…`) GNU format and strict Clippy passed. Each of two runs
+passed the same 19 selected KE cases. The recorder requested `base-diff` after the second run
+while the original is `base-overlay`. Exit 1 left the second receipt empty
+before 895-case discovery and the seven reader groups.
+
+**Stop.** Five of five units, 2,375 of 2,375 s requested, 412.008 s used.
+All retired. Private `c535-handoff.6jhahhd5` index `3b5804bfaad9…`
+links C534 and the first failures. Independent design, source and raw readers
+reconciled the Core effects, two 19-case logs and stop. On the next admitted
+verification window check the exact baseline name and digest before dispatch.
+Re-admit the corrected test for MSVC and complete GNU and reader integration.
+Keep C534 holds, native execution, optimized qualification and 90/95 open.
+
+### C536 Retain the original session probe before inspection — 31 December 2026
+
+**P2 · C461/C488/C520 · CHECK-6/19/24/27.** An independent design review traced
+a startup gap in the offline controller. A local session probe could clear its
+pending request before all original helpers exited. The private draft enrolls
+the probe, requires positive retirement for guest exit 54 and permits a retry
+on the exact startup refusal only with independent confirmation of no launch.
+The ordered saved commands, bytes and custody must agree before inspection.
+Draft review found a second clock origin in transport and a runner that could
+accept an unexpected error. The candidate binds the original dispatch cutoff
+and requires the intended consumer result. Both fixes await execution.
+
+**§5 · WSL only.** Plan, threat, IPC and Sandbox review, regression selection,
+fault and lifecycle controls, resource limits and triage. I copied the two
+controller directories but omitted four input files outside them from C520’s
+29-file map. The isolated baseline import stopped at missing C470
+`registration` before any controller case. **0 of 12** executed. Exit 1,
+one of one units, 95 of 95 s requested, 0.221 s used,
+zero retries. The service retired with no jobs. C520 stays at 5 units and
+275 s requested. The two offline efforts together requested 370 s.
+
+Private `c536-session._32wp9c7` index `7385b60d1727…` on
+`b2fcb43d` plus C534/C535 links the frozen host
+`7d32c3434cfd…`, source map `1d869e82a79a…`,
+first failure and four omitted hashes. On fresh admission verify the
+original C470 and three C484 inputs inside the read-only fixture before
+import. Require the original family and cutoff through success, failure and
+loss before any Windows trial. Keep C535 and the production holds open.
+
+### C537 Require an ordered unmapped catalogue before comparison or repeat — 31 December 2026
+
+**P2 · S2.1/S2.2 · C363/C512/C530 checks.** The Engine now uses the
+[original capture order](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L3513) even when no source supplies a
+mapping. A job overlap or a clock adjustment change wins over the missing
+mapping diagnosis after the policy, power and closing checks.
+The [comparison](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L3121) reports `Core(Chronology)`.
+A [collection](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L1880) stops after two submissions. Each path
+retains six original admissions and all charged work. With ordered
+readings the [laboratory caller](../tools/windows-sandbox/engine-facade-consumer.rs#L2359)
+can still receive `MappingUnavailable` or collect four jobs.
+
+**§5 Rust, contract, lifecycle and regression controls.** The two
+[worker tests](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L19453) first saw the wrong diagnosis and four
+submissions on `JobOverlap(2)`. Format also found an extra blank line.
+Removing it was the only test edit. Both controls now pass with ordered
+packet edges, overlapping job brackets and a changed adjustment word.
+
+On `b2fcb43d` plus overlay `296c32784d7a…`, GNU format, strict Clippy,
+22 distinct selected KE cases (8 + 14) and 616 tests in seven reader
+groups passed. Ten files bind 883 product paths `a550f6b39e70…` and 204
+direct dependencies. Static MSVC-target check, Clippy and rustdoc passed
+on the same 1,041 inputs `8409f81950e9…`. Three of four units retired.
+Requested 1,355 of 1,775 s and used 430.552 s. Private `c537-order.btcss60t` index
+`c3198f36edfa…` preserves both failures. Independent design, source and
+receipt review traced the consumers. The coordinator matched all 15 packet
+records by profile and label after a reader paired profiles out of order.
+Native receipts with ordered job brackets, full GNU, 90/95 and release
+remain open. Preserve C535/C536 stops and production holds.
+
+### C538 Check the last job before the Windows client reports receipt order — 31 December 2026
+
+**P2 · S2.1/S2.2 · C456/C537 checks.** The Windows laboratory client could
+report valid receipt order for a collection with ordered packets but
+overlapping jobs. [The reader](../tools/windows-sandbox/engine-facade-consumer.rs#L2354) now requires each joined
+job’s [saved order decision](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L3518), including the transition
+between passes. Cleanup still takes precedence. Admissions, charges and
+previous Core rows retain their original meaning.
+
+**§5 · Planning, Rust, timing contracts, lifecycle and integration.**
+[The controlled worker](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L19453) accepts touching job brackets.
+An overlap at job two stops the repeat. A one-tick overlap at changeover
+survives on jobs three and four. A settings change on job four refuses
+only the final read. The [portable reader](../tools/windows-sandbox/engine-facade-consumer.rs#L1534) accepts the
+same healthy interval it refuses with an order error. Independent review
+traced both Windows success paths. The projection tests the read, while
+Windows execution must establish the final printed result.
+
+**Host checks.** `b2fcb43d` plus `d835a40d61a9…`, 883 product paths
+`4fc76c163633…`, 1,041 service inputs and 18 lab inputs. GNU format,
+strict Clippy, 22 distinct KE cases, 616 reader executions in seven groups
+and 204 direct bindings passed. Static MSVC check, Clippy and rustdoc passed.
+C535’s `base-overlay` is the recorded baseline. All 1,041 starting input
+hashes match C534’s integrated service manifest. Full GNU remains due.
+
+**Readback.** Trial, writer and static link exited 0. The C456 reader matched
+108 of 110 runner names after handling one of three split status lines.
+Keep its exit 1. The single repair read the same raw records against each
+method, class, description and status. It confirmed 110 runner and 34 trial
+cases, five projected writer controls, four adverse logs refused, all 20
+build records and four image/symbol pairs. Independent review covered
+portable evidence. The coordinator verified the raw link and symbols.
+
+All four units retired. Requested 1,975 of 1,975 s and used 420.471 s.
+Private `c538-lab.l6e5dc63` index `f27d7d1d1a50…` preserves both outcomes.
+Rebuild the matching peer and verify original order through the admitted
+Windows caller. Preserve C278/C464/C536, native and production holds,
+optimized qualification, 90/95, installed and release gates.
+
+### C539 Check the original login and a lost second inspection — 31 December 2026
+
+**P2 · S2.1/S2.2 · C461/C488/C520/C536 · CHECK-6/19/24/27.**
+Both observer controllers are byte-identical to C536. The isolated WSL
+fixture now verifies all four external input hashes on the read-only
+mount before import. Both 29-file maps matched. Independent review required
+direct observations before teardown and a lost Second reply on the current
+controller. Those checks require retained pending work and transfer,
+one original marker through refusal and both exits before a healthy handoff.
+
+**First case stopped.** C520 advanced through the first inspection with
+the original helper still alive. Its local client exited 0 and the role
+exited 54. I expected an empty pending set at dispatch. The controller
+had already reserved `initial` and cleared `login0`. The helper survived
+controller return and the fixture then reaped it. Six enrolled peers retired.
+The observer inferred neither guest retirement nor actual launch from these
+local results. Exit 1 at the pending assertion. One case entered, zero
+accepted. All twelve draft cases including lost Second remain unexecuted.
+
+**§5 · Plan, threat model, Sandbox custody, IPC, lifecycle, failure triage.**
+One revised serial unit used 0.501 s of 130 s requested. No retries.
+C520’s five units, C536’s failed import and C539 total seven of seven,
+500 of 500 s requested and 162.319 s used. All units retired. Private
+`c539-pending.510ioh4r` index `0b2dd9e0e039…` binds the
+first verdict, map and dispatch trace to the fixed host
+`7d32c3434cfd…`. Check the old helper with `initial` pending
+inside the dispatcher, then with no work pending after its return.
+Require independent original lifetime, deadline, retained stage and marker
+checks before re-entry. Native execution and C538 holds remain open.
+
+### C540 Reconcile the ordinary Engine roster on the integrated Core handoff — 31 December 2026
+
+**P2 · S2.1/S2.2 · C534/C535/C537/C538.** The resolver matched C535’s
+`base-overlay` (`cd1bf53c8c39…`) and all 1,041 baseline service
+inputs against C534’s integrated set. On the changed history and catalogue
+paths, WSL discovered and passed the exact 895 prior KE names plus both
+C537 controls. Independent and coordinator readback matched 859 library,
+13 binary and 25 integration cases by target and name. No duplicates,
+omissions, failures, ignored or filtered cases. The separate Roughtime
+feature was off.
+
+**§5 scope, regression, lifecycle, resources and triage.** The first
+launcher read stopped on the missing `prior` pointer before service admission.
+Including its pinned C538 bytes resolved that prerequisite. The single
+495 s compiler unit used 230.628 s and retired. Retain C535’s separate
+five-unit stop at 2,375 s and C539’s exhausted observer budget.
+
+Private `c540-handoff.1nltcppv` index `97258378db3a…` binds `b2fcb43d` plus
+`c83cf11b1e5e…`. The 883 product paths `4fc76c163633…` and 1,041
+service inputs `1a3afcebb325…` match C538. Its static Windows checks
+and 616 reader results retain their exact scope. Optimized execution,
+native admission, physical mapping, original Broker withdrawal, 90/95
+and release remain open.
+
+### C541 Distinguish the first inspection reservation from dispatch — 31 December 2026
+
+**P2 · C539 · §5 planning, Sandbox, IPC, contracts, lifecycle, triage and
+handoff.** Both controllers record the initial request before reserving
+it. In the saved 74 events `initial` alone is pending at dispatch, then
+clears. The same helper survives controller return. Only fixture cleanup
+stops it. My first read expected a boolean for executed cases. The receipt
+contains an empty list. Keep the original exit 1.
+
+Private `c539-dispatch.j_r7almz` link `0630a23c103f…` binds a source-only
+fixture correction to C539. It checks the empty set before reservation,
+the same request through dispatch and helper custody before cleanup.
+Refusal must retain `login0` and prevent inspection. The draft parsed.
+The trace lacks the new pre-reservation observation. Zero launches, cases
+and retries. Keep 7/7 units and 500/500 s spent. Require fresh admission,
+independent lifetime and marker review and C539’s native prerequisites.
+
+### C542 Check joined processing order before a second collection — 31 December 2026
+
+**P2 · S2.1/S2.2 · C506/C512/C537 · CHECK-6/7/8/9/11/14/19.**
+[Collection](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview/catalogue.rs#L1880) now requires the
+[original attempt](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/source.rs#L701) for every unmapped series before
+authorizing another pass. The receiver checks all three original reads
+against the last worker commit. A missing mapping supplies no vote or Core
+row. A refused lease cannot satisfy this gate.
+
+**[Worker control](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L19467).** When job two’s first read
+preceded its terminal commit by 1 ns, the old gate submitted four jobs.
+It now stops at two with six original admissions, both spent identities
+and empty history. Equality allows four. Both have ordered native spans
+in the portable model. Comparison already returned `Policy(Stale)` on
+the early read. My initial expectation of `MappingUnavailable` was wrong.
+Only the repeat exposed a product defect. Keep both failures and both
+format exits. The first integration stopped before Clippy. The reserved
+repair applied the reported assertion layout.
+
+**§5 · Rust contracts, P2 transport, chronology, regression and handoff.**
+On `b2fcb43d` plus `ab9bdc2fd63c…`, GNU format and strict Clippy passed.
+All 22 focused cases passed and all 897 ordinary KE names matched C540 by
+target in discovery and execution. Seven reader groups passed 616 cases.
+My first count missed successes split by child output. Matching titles to
+terminal outcomes recovered the exact roster from the same logs. Ten bindings cover 883
+product paths `9c103465b772…`. Static MSVC-target check,
+Clippy and rustdoc passed on the same 1,041 service inputs
+`b7989bc21c4b…`. Independent source and receipt review checked
+the gate, unchanged comparison, raw exits and input identity.
+
+Private `c542-commit-order.r8ji2425` index `3ace94bae0ec…` retains
+the original probe and retirement records. Five of five units requested
+2,375 of 2,375 s and used 644.035 s. At native re-entry check the joined
+reads and dispatch count on the admitted client. Retain C541, §7 holds,
+optimized qualification, native execution, 90/95 and release gates.
+
+### C543 Retain both transfer records after a lost second inspection — 31 December 2026
+
+**P2 · C539/C541 · CHECK-6/19/24/27.** Fresh read-only review traced
+reservation, original helper retirement and the lost reply. The writer
+retains `ready.dat` and one empty grant. The draft compared every name
+at refusal with the grant alone. The corrected assertion requires exactly
+both names and keeps the empty-grant and original inode checks.
+
+**§5 planning, Sandbox custody, lifecycle and refusal triage.** One source
+correction. Reconstructed the prior draft from its pinned inputs, applied
+the new diff in memory and parsed the result. Private `c543-marker.kxbdxl2r`
+link `d682a60ba207…` binds the proposal `dd75bc38db64…` to C541.
+Zero executions. Keep 7/7 units and 500/500 s requested. Require fresh
+admission, fixture closure and lifetime review through teardown. Original
+guest role and helper custody, full timing reconciliation and §7 holds stay open.
+
+### C544 Carry joined read order through the next Core write — 31 December 2026
+
+**P2 · §5 · S2.1/S2.2 · C530/C532/C542 · CHECK-6/7/8/9/11/14/19.**
+The Engine carries the first contradiction in joined processing through
+the remaining members of that acquisition. [Core preparation](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history.rs#L213)
+refuses a measured history or a checked gap on that prefix. Each job
+keeps its own receipt decisions, original work and capture diagnostics.
+
+**Core readback.** In the [controlled four-source pass](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L22902) equality with job
+two’s terminal commit permits all four publications. Moving that job’s
+first guarded read 1 ns earlier left only the first publication. The gap check on source three returned `HistoryPresent` before repair and
+`Deadline` afterward. The old assertion stopped there. On the corrected
+worker the fourth measured job also refused. All four attempts were spent.
+Prior epochs retained terminal identity, publication time, validity, rows
+and fit. The [pair](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L4971) refused both mapped terminals after an early
+opening read and retained the exact +2 ns floor. Native spans stayed ordered
+in the model.
+
+**§5 planning, timing, Rust contracts, P2 security, regression, custody and
+triage.** Independent design and source reviews traced both consumers and found
+a pair assertion that required a read after the first refusal.
+Early processing prevents the later publication read under the guards.
+The corrected case checks both scripted offsets and the retained floor.
+Successful preparation still requires the later guarded read.
+
+**Cumulative charge.** Five of five units, 2,225 of 2,375 s requested,
+435.182 s used. All five outer exits were 1 and all owners retired. Keep
+the original receipts. The adjacent selector passed three cases without the
+intended control. The corrected selector reached a fourth peer with an
+incompatible gap script. Four sends yielded three reports. Moving the gap
+to peer three reached the disputed check. Two controls passed. The parser expected a successful gap. Keep the
+worker’s exit 101 and both original values.
+
+The selector used the repair slot. The corrected witness used 345 s
+of the 495 s GNU roster slot. I combined the GNU checks, then strict Clippy
+refused an unnested pattern. No candidate case ran in that unit. I exceeded
+my earlier repair limit by one equivalent pattern edit. I reassigned the
+remaining static slot to the combined gate and kept the original unit and
+time ceilings.
+
+**Local results · 1 January 2027.** `b2fcb43d` plus `854dd028c907…`,
+883 product paths `030285a4058f…`, 1,041 service inputs
+`8873328c5cec…`. WSL GNU format, strict KE Clippy, 23 distinct
+selected cases (9 + 14), 616 tests in seven reader groups and 204 direct
+bindings passed. Independent readback confirmed identities and retirement.
+Private `c544-joined-prefix.9vtpi5xq` index `88e7f42d9c6c…`
+retains the two test inputs, all failures and the exact checked overlay.
+
+**Next.** The combined owner reserved 280 s after readers and stopped
+before discovery. The current 897-name GNU roster and MSVC check, lint
+and rustdoc remain unexecuted. Review found a separate command error after
+that stop. A private source diff isolates the roster arguments from the
+MSVC options. Require fresh bounded admission for the omitted profiles,
+with separate command validation and sufficient reserved time. Keep
+C489, C543, real timing and Broker custody, native, 90/95 and release open.
+
+### C545 Reconcile the unentered C544 Engine profiles — 1 January 2027
+
+**Prospective variance · P2 · C544 scope and CHECK-19.** C544 ended
+incomplete at five of five units, all five outer exits 1, 2,225 of 2,375 s
+requested, 435.182 s used. The repair allowance stays spent. Independent
+plan review checked the sealed inventory and both admission causes.
+The combined controller lacked the reserved 280 s before discovery.
+Its later MSVC argument list would have inherited the GNU test command.
+Neither profile entered. Use the two distinct C542 owners, one at a time,
+on all 1,041 rechecked inputs after current vendor/tool/resource admission.
+
+**§5 coordinator, preflight, contract and regression selection.** Before
+dependent work I raise the cumulative ceiling to seven units and 3,200 s
+requested, two units and 825 s above C544. Keep its absolute wall stop.
+Charge 495 s for discovery and execution, then 480 s for x64 MSVC static
+check, strict lint and library docs. Zero repairs. Stop on first failure,
+lost ownership or insufficient reserve. Check exact commands and challenge
+a same-count target substitution before admission. Require every prior GNU
+target and case including the empty target, the final pair and catalogue
+controls, four CPUs, 4 GiB and verified retirement. Retain all C544 holds.
+
+**§5 admission, readback and handoff.** The first launcher retained the
+old scope digest and stopped before unit creation. Rebound the launcher
+to the reviewed limits. Two swapped library/binary identities kept every
+count and name but failed target comparison in both discovery and results.
+The GNU runner checks names. Separate raw readback matched C540 and C542
+across all ten targets, including the empty target. All 897 cases passed.
+Before dispatch I reduced the MSVC request to 181 s for the wall reserve.
+Frozen offline KE check and strict Clippy for library and tests and library
+rustdoc passed for Windows x64 from WSL.
+
+**Cumulative cost.** Seven units requested 2,901 s and consumed 718.773 s
+on outer clocks. That exceeds the original ceiling by two units and 526 s.
+All retired before the original wall stop. C544 failures stay charged.
+An independent reader matched target identities, command scope and cleanup.
+My receipt check first mistook the resource wrapper for Cargo. Reading the
+wrapped command confirmed the C542 arguments in all five Cargo calls.
+
+**Candidate and exit.** `b2fcb43d` plus `9c13be7eee54…` before this
+closeout. Same 883 product paths and 1,041 inputs as C544. Private
+`c545-engine-profiles.f1m7aap8` index `fb2690764116…` binds raw
+commands, logs, costs and the C544 index. Require native pair and observer
+readback under [§7](../docs/plans/development-plan.md#current-v1-continuation).
+Retain C489, physical timing, original Broker withdrawal, 90/95 and release gates.
+
+### C546 Observe the original helper before the first Windows inspection — 1 January 2027
+
+**P2 · C520/C536/C539/C541/C543 · CHECK-6/19/24/27.** Scope WSL only.
+§5 planning, independent review, Sandbox and IPC custody, fault recovery,
+lifecycle and timing. The old controller reached inspection with the same
+helper alive. Require the revised one to retain the probe and prevent inspection.
+On a lost Second reply require the original request and marker, both families
+and no Count. A healthy peer must observe that marker for over 35 s and reach
+Count. Require teardown after the consumer observations.
+
+**Revised admission.** The independent plan reader traced the corrected
+C543 witnesses through dispatch, transfer and cleanup. Verify both sets of
+29 inputs on the mounted fixture. C539 spent seven units and 500 s requested.
+Raise the cumulative limit to eight and 630 s before one corrected WSL
+unit, 130 s, 13 serial cases, one CPU, 320 MiB. Stop at first mismatch.
+Zero retries. No guest operations or clock effects.
+
+**First stop.** The old host advanced into inspection with the original
+helper still live after local exit 0 and role exit 54. The repaired host
+refused at login. It kept the request and transfer, made zero queries,
+issued zero permits and skipped inspection. Both local clients exited 0.
+The revised host returned with the helper still live. Only fixture cleanup
+ended it. Independent readback confirmed the original handles and order.
+
+**Fixture failure.** At dispatch the pending set contained `login0` and
+`stop`. After the stop client exited 0 only `login0` remained. Line 342
+required identical sets. Exit 1 after the old control and before the draft
+case verdict. Eleven cases unentered. The private patch checks exact sets
+at each observation, binds the stop record to that client and fixes a stale
+inspection variable in the unreached healthy check. Source readback only.
+
+**Handoff.** `b2fcb43d` plus `b4b98b84fff6…`. Private `c546-helper.q86pitc_`
+index `9789a70094da…` includes route `dd75bc38db64…`,
+raw events, first failure and proposed diff `6c2a199b1f20…`.
+The unit used 0.784 s. All eight units retired, 630 of 630 s requested,
+163.103 s used. No rerun. Require independent source closure and revised
+admission before testing the corrected cases. Keep C520 and §7 Windows,
+physical reference and original Broker withdrawal holds.
+
+### C547 Check disposal against the correct outstanding calls — 1 January 2027
+
+**P2 · C546 · §5 IPC, observer lifetime, triage and handoff.** Independent
+readback admitted a further distinction before entry. An equal copy of the
+role request fails identity before dispatch. Its only pending call during
+disposal is `stop`. Terminal custody must be empty and the stage removed.
+Expiration after reservation must still retain the login and transfer.
+The lost reply must retain Owner and Second after local cleanup.
+
+**Source only.** The C546 fixture required the wrong outstanding set. Its
+first draft corrected dispatch and the later inspection reference but
+missed the pre-dispatch refusal. On the two retained traces the revised
+criteria agree with the original request bytes, successful local stop
+and both terminal sets. Ten altered event comparisons refused. The independent
+reader used seven grouped reads. No further unit or guest ran.
+Eight units and 630 s remain spent. Private `c547-pending.5p910cmt`
+link `cbf4f9179cb4…` binds the cumulative source draft
+`0bf804fe6db9…` to C546.
+
+**Next.** On fresh admission check the role refusal against expiration
+and healthy inspection, then loss and settlement. Preserve C546’s first
+exit, both controllers and all original cases. Keep the §7 observer,
+physical timing, Broker and native holds.
+
+### C548 Keep the second inspection unresolved after a lost reply — 1 January 2027
+
+**P2 · §5 planning, IPC, Sandbox isolation, lifecycle and regression.**
+Before execution C546’s independent plan reviewer also found that both
+hosts call local cleanup directly. C547 looked for transport commands.
+Bind the actual local calls, the transfer before and after removal and
+exact pending sets through stop. Require zero outstanding work for the
+identity mismatch before a request, retention after dispatch, the old
+live-helper control, and all original refusal reasons. On lost Second
+require Owner and Second custody with one grant. Require a healthy Count.
+
+**Prospective revision.** The old stop closed. C546 used all eight units
+and 630 s requested. Preserve its failure. Dispatch and cleanup now have
+separate witnesses. C547 changes the checked states and this revision
+observes their real consumer. For these changed inputs only, allow one
+WSL unit up to 130 s with all 13 controls. This exceeds C546 by one unit
+and 130 requested seconds. Cap the entire chain at nine units and 760 s.
+One CPU, 320 MiB. Stop at the first discrepancy. No repair or additional
+unit. Review the two input sets, exact earlier handles, all exits and
+retirement. No Windows operations or real device changes.
+
+**Outcome.** Nine cases reached their expected outcomes. At initial
+inspection the old host’s original login helper was alive after client
+exit 0 and role exit 54. The revised host retained the pending login and
+transfer without inspection. A mismatched role refused before reservation
+and allowed cleanup. A confirmed startup refusal admitted inspection
+after a healthy second login. The original ledger passed and six altered
+copies failed for their intended reasons.
+
+**First stop.** In case ten, `precall`, the controller recorded `login0`
+and refused dispatch on the original deadline. The fixture assumed
+exactly one reserved call lacked a client. Each cleanup query also held
+a reservation. That ambiguity blocked both inventory calls before launch
+and prevented stop. Line 305 refused `gone=false`, exit 1. No case granted
+a permit. Teardown reaped 22 enrolled peers and joined 103 local
+clients. The fixture joined its viewer. Retirement on Windows remains open.
+
+**Exit.** The last unit used 28.540 s. All nine retired, 760 s requested
+and 191.643 s used. Private `c548-custody.n4xc0g6f` index `2e0c764156ac…`
+retains the logs and raw jobs on `b2fcb43d` plus `30adf7f00976…`.
+Independent source review found the local cleanup seam. Fresh readback
+reconciled all 66 frozen entries and the first failure.
+
+**Next.** Preserve the unresolved login. Bind cleanup to the
+exact original command and distinguish the two identical list calls by
+reservation order. Hold the three unentered cases (`ready`, `lost-second`,
+`settled`), guest custody and [§7 gates](../docs/plans/development-plan.md#current-v1-continuation)
+until their changed prerequisites are admitted.
+
+### C549 Identify each cleanup client by its own request — 1 January 2027
+
+**P2 · C548 · CHECK-6/19/24/27.** §5 planning, Sandbox custody, lifecycle,
+triage and independent review. The private transport draft reads the most
+recent sealed request at dispatch, checks its exact arguments and requires
+that reservation to be pending and unused. Both hosts save synchronously.
+The expired login stays pending. Require the two inventories on either
+side of stop in dispatch order, with separate request identities.
+
+**Source only.** Nine complete WSL traces had 89 matched requests and
+clients. At `precall` four matched and three requests lacked clients.
+The last two have identical arguments and 12 s and 10 s limits. Pending
+membership alone cannot identify either. A fresh reviewer checked both
+hosts, 29 inputs and the ten ledgers including nested calls and cleanup
+in 14 grouped reads. My first inventory read selected the stdout list.
+The edge ledgers supplied the counts. Private `c549-dispatch.zi64klwa` index
+`b33bbd8bcdca…` binds proposed route `3acfccf51176…`
+to C548. Zero launches. Keep all nine units and 760 s spent. Require
+fresh admission of the revised fixture before any execution. The original
+deadline, lost Second, healthy Count and native retirement remain open.
+
+### C550 Observe retirement after an expired reservation — 1 January 2027
+
+**Prospective variance · P2 · C520–C549 · CHECK-6/19/24/27.**
+C548 stopped incomplete. Nine of nine units retired. They requested 760 s
+and used 191.643 s. Preserve the expired wall stop and both failed
+cleanup queries. C549 replaced the assumption of one unlaunched client
+with the controller’s synchronous sealed request. A fresh plan reviewer
+checked the 592 custody entries and both complete input sets. Before
+dependent work I raise the cumulative ceiling by **one unit and 130 s**
+to **ten units and 890 s requested** for this specific change. One WSL
+unit, 130 s, one CPU, 320 MiB, 28 tasks. Stop on first failure.
+No retries or further expansion. Keep the 13 serial cases and frozen
+controllers. No Windows command, guest, physical clock or host settings.
+
+**§5 · C549 skills plus preflight, integration and regression selection.**
+Require each request’s own client through disposal. Expired login must
+stay unresolved without dispatch. A lost Second retains both original
+calls and one marker and blocks Count. A settled reply must reach Count
+on the original marker after 35 s. Check all ledgers, handles and exits
+through retirement. The WSL result controls entry to further source
+review only. Preserve [§7](../docs/plans/development-plan.md#current-v1-continuation)
+and C465/C493 native conditions.
+
+**Observed.** All 13 WSL cases reached their expected stop. The old
+controller began inspection while the login helper lived. The revised
+controller refused. Confirmed startup failure allowed another login.
+When the login deadline expired, the controller retained the unresolved
+request, ran both inventories and stop in order, and joined the viewer.
+
+After a lost Second reply the client exited zero with empty output.
+Both original role and helper pairs stayed live through controller return.
+One permit survived and Count stayed blocked. In the healthy case Owner
+observed the same marker for 35.013 s. Both originals retired before
+Count completed. Each case ended at its defined boundary (`complete=false`).
+
+**Readback.** `b2fcb43d` plus `ff441a8df4ae…`. The sealed dispatch map
+binds the revised host `7d32c3434cfd…` in twelve cases and C520 once.
+The inherited `candidate.sha` still names the earlier host. A fresh reader
+reconciled all 842 ledger files, 199 joined clients and 62 role and helper
+exits. Six of these required fixture cleanup. The unit retired with exit 0
+in 113.601 s. Cumulative supervised use was 305.243 s. All **10 units and
+890 s requested** are spent. Earlier failures stay charged.
+
+The plan reviewer required retirement readback even on wrapper failure.
+I checked the unit and control group independently. Pre-launch readback
+first used the old manager field for the wrapper and stale overlay pins.
+The wrapper and supervisor now have separate bindings. Post-run, I corrected
+the role selector and the folder field in two ledger reads. All original
+receipts remain in private `c550-observer.yudxcurm`, index `590646b14527…`.
+
+**Next condition.** The [Windows Sandbox command](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-cli#exec)
+reports exit of the command. The controller’s native observer is still
+absent. Require a reviewed way to bind the original guest role and helpers
+before dispatch and observe their actual exits through reply loss. Keep
+C465/C493 timing and capacity, physical mapping, original Broker withdrawal
+and production admission open.
+
+### C551 Carry the original exchange deadline into Core — 1 January 2027
+
+**P2 · §5 · S2.1/S2.2 · CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+Planning and independent source review traced the worker’s expiry to
+Core. The two-second caller masks the 60 s exchange limit. Use the joined
+loopback worker with a 90 s caller and longer mapping and age windows.
+Read the real committed contributor at expiry minus 1 ns. At equality
+require Deadline, the prior history and freshness intact, and a spent attempt.
+
+**§5 delivery and review.** Applied Rust and contracts, P2 input and secret
+handling, clock, lifecycle and boundary controls. The [loopback case](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs#L1427)
+committed the second measurement at 59.999999999 s. At 60 s refusal
+kept the first measurement and its freshness. Each trial spent identity two and
+retained the final read. The worker used its real expiry. The fixture
+controls processing time and mapping. Separate guards can refuse equality.
+
+**Bound.** Starting from C550, charge up to four serial WSL units and
+2,400 requested seconds including one causal repair. Allow 720 s for
+format, KE lint, focused cases and affected readers, 510 s for GNU roster
+and 450 s for MSVC static checks. Reserve 720 s for one failed unit only.
+Stop on lost custody, budget or a second failure. Reap each owned group
+before reuse. Require independent readback. Preserve C489 and C550.
+
+**Stopped incomplete.** From `b2fcb43d` plus `3a94f6f86ee1…`,
+883 product paths `68f8728b3c2e…` and 1,041 frozen inputs.
+Clippy first refused a 109-line helper before tests. Moving deadline setup
+to the trial spent the repair. Rebound the candidate only. WSL format,
+strict GNU KE Clippy and all seven selected library histories passed.
+The reader preflight stopped at its original directory binding after
+the repaired trial moved. Neither unit dispatched the seven reader groups.
+Two of four units requested 1,440 of 2,400 s and used 110.552 s. Both
+exited 1 and retired. Independent reviewers traced worker and Core and
+matched both logs. Private `c551-exchange.nb6yujpj` index `9434c850e1ab…`.
+
+**Next condition.** Keep the second stop and the spent repair. Require a
+reviewed current reader identity before future integrated admission.
+Reconcile this exact case in discovery and execution, plus affected readers
+and MSVC. The 898-case GNU roster, native and production admission stay open.
+
+### C552 Observe the first guest request before dispatch — 1 January 2027
+
+**P2 · §5 · C461/C520/C550 · CHECK-6/19/24/27.** Sandbox isolation,
+Windows privilege and lifecycle review. One source trace through the first
+consumer, zero launches. C550 `host.py` `7d32c3434cfd…` lines 214–226 and
+254–269 require the original login family before the first command.
+Line 509 precedes inspection. The observer is absent and line 474 blocks
+preparation. `scope.py` `cf69e8b94513…` sends an existing-session exit probe.
+The [CLI](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-cli#exec)
+returns status. A watcher installed by a later guest command misses that
+first launch. The failed client with a surviving login helper in C550
+distinguishes this case from a confirmed startup denial.
+
+**Next.** Admit a trusted witness before that probe. Keep its exact role
+and helpers through reply loss. Require a terminal read independent of
+the client. A [job’s active count](https://learn.microsoft.com/windows/win32/api/winnt/ns-winnt-jobobject_basic_accounting_information)
+covers assigned processes only. Keep disputed launch pending and block
+inspection. A [startup command](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file#logon-command)
+would change the reviewed inputs. Retain C465, C488/C493 and C550.
+
+### C553 Require the original exchange boundary in KE evidence — 1 January 2027
+
+**P2 · §5 · C551 · CHECK-7/8/19.** Test planning, admission, contract
+and regression selection. The [reader](../scripts/verify.py#L265) and
+[separate expectations](../scripts/tests/test_engine_ke_dependency_profile.py#L782)
+require C551 in the Engine library in both KE rows. Ordinary and optimized
+fixtures contained 153 KE identities. I replaced that case in discovery
+and JUnit with a different joined case from the same library. The old
+reader accepted both substitutions. The new reader refused each report
+independently and accepted each full list.
+
+**Candidate.** `b2fcb43d` plus `43ac9ff26312…`, 883 paths
+`98165613f900…` and 1,041 inputs. Seven of eight previously
+declared paths differed at entry. The first binding preview assumed all
+eight. Exact membership resolved the discrepancy before publication.
+All 204 direct pins matched. Independent review reproduced all ten
+earlier digest carriers by reversing the expected pins.
+
+**Scoped exit.** Two isolated Python units requested 45 + 180 s and
+used 4.645 s. Both owners exited 0 and retired. The first summary parser
+treated “skipped” in a passing name as a status. Raw identity review
+matched all 34 profile cases against source, including eight descriptions
+on a second line. Independent readback confirmed all eight comparisons and
+34 passes. Zero repairs or repeats. Private `c553-identity.zl0a0jwv`
+index `7a5b80314d0f…` retains the original reports and both C551 exits.
+
+**Next.** C551 remains stopped. Keep both 720 s attempts, the spent repair
+and 960 s unused. Its launcher still requires the correct directory and
+a successful predecessor. The single profile suite grants no seven-group
+receipt. Re-admit combined inputs and verify discovery through execution
+on both real KE rows at the due gate. Keep native, 90/95 and release open.
+
+### C554 Check both guarded processing reads before timing export — 1 January 2027
+
+**P2 · S2.1/S2.2 · C538 · CHECK-6/7/8/9/11/14/19/21/24/25/27.** §5 planning,
+Rust contracts, protocol, privacy, lifetime, integration, failure triage
+and independent review. The [Engine](../crates/nevrotick-engine/src/nts_ke_experiment/managed_preview.rs#L1519)
+already orders the two guarded reads. The [Windows lab client](../tools/windows-sandbox/engine-facade-consumer.rs#L1173)
+now checks each receipt against its own interval before reporting pair
+order or opening the timing writer. It shares the catalogue’s acceptance
+check. The ordinary successor summary can precede this timing refusal.
+
+**Control.** Both aggregate ages ended at 6. The earlier lab writer admitted
+a first read at 4 with the final commit at 5. Its refusal test failed,
+four others passed. The repaired writer refuses that order, a read after
+the terminal one and a conflicting terminal endpoint before preparing
+either leg. Equality at 5 preserves all six rows. The fresh reader
+checked both raw writer reports and matching bytes `9aee0be3d47d…`.
+The impossible input tests the writer boundary. Guest projection stays open.
+
+**Stopped after three serial units.** The plan allowed 90 s for the writer
+and 520 s each for the candidate and one causal repair. The first build
+stopped at facade format. Only rustfmt’s line break and trailing comma
+changed. The repaired candidate passed 34 timing trials, five writer
+cases and 20 x64 MSVC build steps in WSL. Four PE/PDB hashes matched.
+The outer name reader still exited 1. It recognized 108 of 110 controls.
+Raw inspection matched all 110 names and outcomes, including three
+two-line descriptions. The final static reader did not run. Keep the
+combined check incomplete. All units retired, exits 2/2/1, **1,130 s
+requested, 190.056 s used**. No further unit.
+
+**Identity and next condition.** `b2fcb43d` plus `266c385d3192…`,
+883 product files `98165613f900…`, 1,041 service inputs and 18
+lab files `0f507677aa80…`. Client `17d05f263928…`.
+Private `c554-pair.cuh65lxi` index `3bc73d9da9a0…` retains
+the control and both build attempts. Reconcile split records at the next
+due facade gate. Preserve C551, C552, coverage, mutation and native holds.
+
+### C555 Admit the required Engine exchange boundary across targets — 1 January 2027
+
+**P2 · S2.1/S2.2 · C551/C553 · CHECK-6/7/8/9/11/14/19/21/24/25/27.**
+§5 planning, Rust contracts, protocol, privacy, integration, preflight,
+triage, regression selection and independent review. Require the [original
+limit](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests/persistent_source.rs#L1427) in library discovery and execution. C551
+stopped after two exits 1, first at lint and then before reader dispatch.
+C553 changed the KE reader and separate expectations. Three service
+inputs changed. Require all six reader owners too. Five lie outside that map.
+The new binding refused both earlier directories and swapped reader order.
+Moving the deadline control to the binary in exchange for a binary case
+kept all names and counts and failed target comparison.
+
+**Charged before dispatch.** Keep both C551 units, 1,440 s requested,
+the spent repair and 110.552 s charged. Include both C553 units, 225 s
+and 4.645 s. For the unentered checks allow 510 s for ordinary GNU including
+one serial reader child capped at 200 s, then 450 s for MSVC. This consumes
+the original two remaining slots on reviewed changed inputs. Aggregate ceiling
+including C553 **six units, 2,625 s requested**, zero repairs. Stop on failure,
+lost custody or insufficient reserve. Preserve C554’s separate stop.
+
+**Host result.** On `b2fcb43d` plus `9265e71a06c2…`, the
+883 product paths `98165613f900…` and 1,041 service inputs
+`6d938c442c25…` matched before and after each unit. Discovery and
+execution matched all **898** ordinary GNU KE cases by name and target.
+The library ran 860. C551 was the sole addition. All ten targets matched,
+including the empty one. All seven reader groups passed **616** distinct
+cases. The static x64 MSVC check and strict Clippy covered the Engine
+library and tests in WSL. Library rustdoc passed. Both exits were zero.
+
+**Review.** Independent admission review required the complete reader inputs
+and ordered command. A fresh reader matched the worker, previous failures,
+all inputs, 898 identities, 616 outcomes including 68 split descriptions
+and the MSVC records. One tick before expiry replaced the prior Core row.
+At expiry the old row and freshness survived and the attempt was spent.
+
+**Cost.** Both units retired after 449.719 s. Discovery took
+26.447 s, execution 172.814 s and reader checks 141.780 s. The six outer
+monotonic records total 560.500 s. Carrying C551/C553’s enclosing charges
+gives 564.916 s. All six units and 2,625 requested seconds are spent.
+Private `c555-roster.ofjc1zc0` index `1519ddc01de6…`
+retains the frozen overlay, first exits, commands and readback.
+Reconcile C554’s split names at the next due facade entry. Keep C489’s
+optimized stop, C552 native prerequisites, both production conditions,
+90/95, package and release open.
+
+### C556 Let an earlier supporter limit the principal’s next send — 1 January 2027
+
+**P2 · S2.1/S2.2 with S1.2 · C444/C551 · REQ-8 · BND-1 · CHECK-6/7/8/9/11/14/21/25/27.**
+§5 plan-code-change, Rust contracts, protocol, privacy, integration,
+lifecycle and boundary selection. A and B both renew. Let just A’s
+last eligible instant fall one tick before, at or after B’s proposed
+16 ms poll. Read both original triplets, the Core vote, learning and
+the sender. Require 8 ms in the first two and 16 ms only in the third.
+Observe actual early refusal, submission at equality and the next debit.
+Keep the original common lease controls.
+
+**Preflight.** Freeze the revised control, current service and product
+inputs, affected readers and previous targets. One coordinator, serial WSL
+units. Allow 510 s for format, strict lint and seven focused worker cases,
+510 s for ordinary KE with the affected readers inside it, 450 s for
+static x64 MSVC and 510 s for one causal repair only. Stop on exhaustion,
+lost custody or second failure. Four units and 1,980 requested seconds
+maximum. Keep the C489/C554 stops and native, production and release gates.
+
+**[Renewal to sender](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs#L2460).** The common end could
+hide a scheduler using only B’s inputs. Three added trials keep B’s triplet
+valid beyond the proposed delay. They check A’s three inclusive ends,
+both renewed votes, B’s principal role and the third learned round. A’s
+last tick at 16 ms − 1 ns or 16 ms kept B at 8 ms. One tick later earned
+16 ms. The controlled sender refused one tick early, submitted at equality
+and charged the next interval. All eleven earlier trials remain.
+
+**Development check.** On `b2fcb43d` plus `95f0e82d0770…`,
+only the poll test changed among 883 product roles (`2e8321203c81…`).
+Service inputs `dd1bf5c34e4a…` matched across all three units.
+Format, strict Clippy and seven focused GNU cases passed. KE discovery
+and execution agreed by target and name on 898 ordinary cases across
+ten targets. Seven reader groups passed 616 cases. WSL static x64 MSVC
+check, strict Clippy and library rustdoc passed. Independent source
+review traced both original series through Core to the send floor.
+Fresh readback matched all 1,041 inputs, test identities, exits and cleanup.
+
+**Cost.** Three units requested 1,470 of 1,980 s and used 509.911 s
+(86.701, 346.624 and 76.587 s before rounding the sum). All retired.
+Zero repairs. Private `c556-poll.e354yy45` index `e6bcbd4083b8…`
+retains the selected bytes, commands and exits. The first manifest preview
+rejected the changed path in the wrong slot. The same verifier accepted
+it in the designated slot before dispatch.
+
+Require C552’s original guest witness and independent retirement before
+native entry. Preserve C489, C554, both production prerequisites, 90/95,
+packaging and release.
+
+### C557 Check the clock before reusing path delays — 1 January 2027
+
+**P2 · S2.1/S2.2 with S1.2 · REQ-8 BND-1 CHECK-6/7/8/9/11/14/21/25/27.**
+§5 planning, Rust contracts, peer and clock boundaries, lifecycle, integration,
+triage, review and handoff. When reusing delay samples,
+[Engine](../crates/nevrotick-engine/src/nts_ke_experiment/receiving/history/source.rs#L1042) checks the last published clock readings
+against the new job at preparation and close. Only Core publication advances
+the saved readings. Both packets count even when only the second adds a row.
+
+**Controlled worker.** Core initially accepted a changed clock adjustment (18 passed,
+one failed). With the guard, that change, a one-tick FILETIME reversal
+and a pair starting one QPC tick early each blocked reuse even with ordered
+packets. Each refusal charged the attempt and preserved Core history,
+freshness and the previous delays. A valid retry began between the committed and
+rejected closes. Independent source review prompted the advancing renewal fixture
+and that retry. Independent readback matched the final inputs, exits and names.
+
+**Original five WSL units.** I used three repairs against a limit of
+one. The first runner stopped on C556’s prefix before Cargo. After the
+causal failure, Clippy found E0308 on the triplet borrow. Ordinary GNU then
+passed 859 library cases and failed the reversal control. The test used tick 39
+after a refusal, still later than the last accepted 32. Nine targets never ran.
+An intervening valid triplet put the next opening at 47 against committed 48.
+The last 450 s moved from static MSVC to final GNU before dispatch.
+The five units requested 2,340 s in total and used 693.709 s. Both repair
+overruns and first exits remain in `c557-donors.g_jx6351` index `0f953df30d62…`.
+
+**Development only.** `b2fcb43d` plus `38ab06a120bb…`,
+883 product paths `42b975c5828b…` and 1,041 service inputs
+`0e2bb170e0fa…`. Format, strict KE Clippy, 898 matched ordinary GNU cases
+over ten targets including the 19 delay cases, and 616 cases in seven reader
+groups passed.
+
+**Due Windows build.** The last repair displaced MSVC and changed the
+triplet worker. Its earlier seal predates the corrected FILETIME control.
+Before dispatch I raised the five-unit limit to six and added 450 s
+for that target alone. Private `c557-target.uwb4yn3n` index `877e587ae27f…`
+retains the prospective decision, all earlier charges and the original
+wall stop. Six units retired. They requested **2,790 s** in total and used
+**767.232 s**, with three repairs against one and zero retries on MSVC.
+
+**Static Windows result.** All 1,041 service inputs matched the alternate
+tree `df162133ebdf…` and the final GNU inputs. WSL x64 MSVC KE library and
+test checks, strict Clippy and library rustdoc passed. Independent readback
+matched the commands and retirements. The delay cases still supply scripted
+coordinates. The original Windows captures require guest execution. Retain
+C489, C554, C552, physical timing, original Broker withdrawal, 90/95
+and package gates.
+
+**Delivery.** C556 tree `ff79edfe7ddc…` remains staged separately. The
+configured signer timed out at 35 s. Recheck the branch and exact staged
+tree when the signer is available. Private `checkpoint-status-39euttd8` index
+`df12395c6aad…` retains the attempt. C557 needs its own staged review.
+
+### C558 Bound the missing timestamp by its own exchange — 1 January 2027
+
+**P2 · S2.1/S2.2 with S1.2 · C551 checks · stopped.** §5 planning,
+Rust contracts, authority, boundary, lifecycle, triage and staged review.
+The joined worker case asks whether a checked gap still bounds the Engine
+decision after Core checks four measured peers. Require agreement 1 ns
+before the first exchange ends and expiry at equality. Both closes must
+preserve the earlier fit and the debit. Neither close was observed.
+
+**First failures.** GNU lint refused two similar names (Clippy 101).
+Renaming the policy snapshot reached 11/12 selected cases. The new case
+failed at `closed.get()` before a second observer registered. Independent
+source review traced fresh providers sharing one retired slot. After
+the second-failure stop, I recorded a second repair against one
+planned. Independent review checked the separate seed slots, deadlines
+and composite guard. The revised GNU unit kept its original 530 s ceiling.
+Clippy refused two static declarations after statements (101).
+Zero boundary cases ran on that revision. No further dispatch.
+
+**Custody.** Three retired units requested 730 + 730 + 530 of 2,450 s
+and used 173.680 s. The last 460 s Windows build allocation stayed unused.
+Private `c558-exchange.9t2nqv6z`, index `9977b17f123d…`,
+retains all stops and `c558-held.patch` against C557.
+At a new admission, move both seed declarations above the first statement.
+Check `history_worker_bounds_unmeasured_positions` before broader use.
+The incomplete trial is held separately from C557 delivery
+`13772fe94e4d…`. Both C557 and C556 staged views survive.
+Current signing and push await David’s configured signer.
+
+### C559 Bound the outgoing vote at the replacement close — 1 January 2027
+
+**P2 · S2.1/S2.2 with S1.2 · C445/C556 checks.** §5 planning and QA
+selection, Rust contracts, peer and time limits, lifecycle and joined delivery.
+Keep C558 stopped on its separate patch. Vary A’s old lease alone through
+one tick before, at and after A’s guarded replacement close. Require
+the same fresh Core learning and observe B’s actual attempted send at
+8, 16 and 16 ms respectively in the existing interruption case.
+A fresh-context reviewer traced all three original cutoffs to the poll guard.
+
+**Work limit.** One serial WSL owner. Format, strict KE lint and seven
+poll cases within 520 s. Ordinary GNU KE and affected readers within
+510 s, x64 MSVC static checks within 450 s, one causal repair within
+520 s. At most four units and 2,000 s requested. Stop on a second failure,
+exhaustion or lost ownership. Keep C489/C552/C554, production and release holds.
+
+**[Engine and Core](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/poll.rs#L2459).** The outgoing source was eligible at
+projection in all three trials. Its original triplet ended 1 ns before, at
+or 1 ns after the guarded close. Core learned on round three each time.
+Only early expiry kept B at 8 ms. Equality and one tick of spare life
+earned 16 ms. At each floor the protected sender refused one tick early
+without a debit, delivered through the scripted adapter at equality and
+charged the next 8 ms. The scheduling rule already handled these cases.
+
+**Local results.** `b2fcb43d` plus `caa1283c8959…`.
+Only the worker trial changed among 883 product inputs (`49513c476a5b…`).
+WSL format, strict KE Clippy, seven selected poll cases, 898 ordinary GNU
+cases across ten targets and 616 cases in seven reader groups passed.
+The focused cases recur in the 898. All 1,041 service inputs matched
+(`537891c99426…`) for the x64 MSVC check, strict Clippy and library
+rustdoc. Three units retired after requesting 1,480 of 2,000 s and using
+531.519 s. Zero repairs. The private `c559-poll.xyangllw` index
+`8d12a0b4d4c0…` binds commands, raw results and cleanup.
+Independent source and GNU evidence reviews checked the handoff,
+send effects and exact case names. Native execution, production mapping,
+coverage, mutation, package and release gates remain open.

@@ -25,6 +25,8 @@ use crate::{
 };
 
 use super::super::{ProtectedReceiptAdmission, ReceivedOrdinaryReceipt};
+#[cfg(any(windows, all(test, target_os = "linux")))]
+use super::NativeCaptureExtent;
 use super::mapping::{
     HistoryClock, HistoryDeclaration, HistoryMappingGuard, HistoryMappingLease,
     HistoryMappingOwner, HistoryMappingRevision,
@@ -54,6 +56,9 @@ struct PathDelays {
     ratio: FixtureDelayRatio,
     /// Compare allocation identity without keeping the issuer alive.
     issuer: Weak<HistoryMappingOwner>,
+    /// Last published donor job. Refused proposals never advance this edge.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    capture: NativeCaptureExtent,
     /// Oldest first. Only the occupied prefix participates in a decision.
     rows: [Delay; 6],
     /// Warm up on exactly six accepted observations.
@@ -108,6 +113,8 @@ impl PathDelays {
                 Self {
                     ratio,
                     issuer: prepared.mapping.issuer(),
+                    #[cfg(any(windows, all(test, target_os = "linux")))]
+                    capture: prepared.capture,
                     rows: [incoming; 6],
                     used: 0,
                 }
@@ -127,6 +134,12 @@ impl PathDelays {
                 path.rows.rotate_left(1);
                 path.rows[5] = incoming;
             }
+        }
+        // The proposal is still private. Keep its closing evidence with the rows
+        // until the same guarded publication installs them together.
+        #[cfg(any(windows, all(test, target_os = "linux")))]
+        if let Some(path) = &mut proposal {
+            path.capture = prepared.capture;
         }
         Ok(proposal)
     }
@@ -527,7 +540,7 @@ pub(crate) struct SourceAttempt<'owner> {
     association: Option<Arc<()>>,
     /// The only opportunity to prepare received numerics for this invocation.
     opportunity: Option<NonZeroU64>,
-    /// Only an independent comparison or the first scored pass may report a missing mapping.
+    /// A working pass may check an absence. Any complete series may lack a lease.
     pass: PassUse,
     /// Pass-local publication or absence. A refused absence retains just
     /// the original cause and cannot transfer a binding.
@@ -689,12 +702,11 @@ impl SourceAttempt<'_> {
         self.pass = PassUse::Working;
     }
 
-    /// Remember only the missing lease at the receiver. This gives no vote
-    /// and cannot turn a supplied but refused lease into an unmapped job.
+    /// Keep the missing lease for both collection and comparison. Only
+    /// the original ordered triplet can identify this unmapped attempt.
+    /// This grants no vote and cannot relabel a refused lease.
     pub(super) fn note_missing_mapping(&mut self) {
-        if self.pass == PassUse::Working {
-            self.pass = PassUse::Unmapped;
-        }
+        self.pass = PassUse::Unmapped;
     }
 
     /// Retain the identity only for the complete, ordered originals of
@@ -995,8 +1007,8 @@ impl SourceAttempt<'_> {
         Ok(Some((&previous.original, delays)))
     }
 
-    /// Run under the original preparation and closing guards. The previous
-    /// terminal binds both restriction epochs across every accepted handoff.
+    /// Recheck live donors at preparation and close. Their original terminal
+    /// binds both policy periods and the next acquisition's opening edge.
     /// # Errors
     /// Reject stale policy or any expired donor, even a proposed eviction.
     pub(super) fn check_delay_path<const N: usize>(
@@ -1026,6 +1038,8 @@ impl SourceAttempt<'_> {
         {
             return Err(ProtectedReceiptAdmission::Deadline);
         }
+        #[cfg(any(windows, all(test, target_os = "linux")))]
+        super::check_handoff(delays.capture, prepared.capture)?;
         Ok(())
     }
 
