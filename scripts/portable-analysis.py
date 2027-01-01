@@ -97,7 +97,7 @@ ENGINE_CONTRACT_SUBJECTS = (("library", "crates/nevrotick-engine/src/lib.rs"),)
 # Historical coverage/mutation/fuzz candidates and their closed gates stay fixed.
 CONTRACT_PRODUCT_BINDING = {
     "source_file_count": 883,
-    "candidate_sha256": "9387ca955845b2b76b6a6cc3be05d4ec87cf754d54b6db8916ff4395c36326d5",
+    "candidate_sha256": "4e920b647db69e42976835a69fbdbe512eb9cd1dc1b07bb0cdf55ed6ba0d1c38",
 }
 SERVICE_LIFECYCLE_SUBJECTS = (("lifecycle", "crates/windows-platform/src/service.rs"),)
 SERVICE_SCM_SUBJECTS = (*SERVICE_LIFECYCLE_SUBJECTS, ("scm", "crates/windows-platform/src/scm.rs"))

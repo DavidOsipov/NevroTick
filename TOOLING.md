@@ -1588,6 +1588,73 @@ toolchain update instead of installing an unrelated LLVM or copying Clang option
 into `RUSTFLAGS`. Diagnostics and comparison profiles require their own admitted
 scope; a compiler accepting an option establishes no performance benefit.
 
+## Offline Engine checkpoint
+
+Use the [checkpoint runner](scripts/verify-engine-checkpoint.py) for the
+[C560 host setup](tasks/engine-transport-pilot.md#stabilize-the-offline-engine-verification-path--1-january-2027).
+The old combined allowance is exhausted. Never create a live grant from
+an earlier approval or use another directory to restart a spent campaign.
+
+With a funded offline fixture, run
+`/usr/bin/prlimit --fsize=268435456 -- /usr/bin/python3.12 -IB scripts/verify-engine-checkpoint.py preflight --offline-dir /absolute/private/fixture`.
+Use `status` with the same directory for readback. The operator supplies
+an external mode-0700 directory with two mode-0600 files.
+
+* `inputs.json` has exactly `snapshot` (the absolute C233 `vendor.tar.zst`
+  path) and `crates` (eight absolute paths). The shared acquisition reader
+  matches archives by reviewed digest. Keep the original compiler and
+  service lock owners. Preflight restores, checks and removes one private
+  tree, probes isolation and lists seven reader groups without running tests.
+* `budget` is one newline-terminated ASCII line
+  `NV1 <units> <repairs> <total-seconds> <candidate-sha256-or-dash>`.
+  A dash allows only preparation. Reserve 120 s per preflight and 750 s
+  for the readers and ordinary GNU checks together. A failure consumes
+  its reservation. Re-entry costs one repair and a fresh preflight.
+  Preserve every reservation and output.
+  Interrupted attempts and missing evidence require reconciliation.
+
+On WSL, `/usr/bin/python3.12 -IB scripts/supervise-engine-checkpoint.py probe`
+exercises both service confirmations and retirement with an inert child.
+It uses no grant. Keep its private observations. It runs no product checks.
+
+For one newly authorized pair use the [supervisor](scripts/supervise-engine-checkpoint.py)
+with `run` in place of `probe`. Only the operator supplies
+`~/.local/share/nevrotick/engine-ke-checkpoint` with the above inputs and
+`NV1 2 0 870 <approved-candidate-sha256>`. The 970 s envelope includes
+the 120 s preflight, 750 s checks and 100 s for setup and cleanup.
+The [unit owner](scripts/engine-checkpoint-unit.sh) limits the service to
+890 s within that envelope. It checks the original invocation, PID, cgroup
+and effective limits before each action. Require both verified receipts,
+terminal `complete`, client success and retirement.
+
+The sibling `engine-ke-checkpoint-supervisor` directory consumes the one
+start before repository imports. Preserve it even if empty. A failed
+start is spent even when the worker's `status` shows unused reservations.
+The lower-level CLI cannot see the supervisor charge. Never restart via
+that CLI or delete the record. Count edits and failures before entry
+separately. Keep both directories under operator control. Same-account
+replacement or manual bypass is outside this guard.
+
+On an authorized `run`, the worker executes the seven Python groups on
+the frozen source before dispatching Cargo. The readers get a read-only
+build directory and a temporary home without Cargo overrides. Each of the
+617 discovered cases must start, pass and finish once. A skip, unexpected result or
+missing case stops the run. The receipt covers `reader-list.json` and
+each of `reader-1.json` through `reader-7.json` alongside the GNU logs.
+Keep MSVC, client, native and release checks separate.
+
+## Local push guard
+
+The optional Linux [pre-push hook](tools/git-guards/pre-push) is inactive
+until the operator integrates it with existing hooks. For a regular checkout
+with a real `.git` directory, the operator's mode-0600 `.git/nevrotick-push-once`
+contains `NV1 <remote-name> <sha256-of-exact-remote-location>` and the exact
+[Git update line](https://git-scm.com/docs/githooks#_pre_push), each ending in LF.
+It permits a single branch update with full SHA-1 object IDs and consumes
+the match before returning success, even if the transfer later fails.
+It does not grant authority to stage, sign, commit or release. Keep server
+protections in place. [Local hooks can be skipped](https://git-scm.com/docs/git-push).
+
 ## Starting implementation
 
 The prepared adaptive-history ownership controls have a separate development

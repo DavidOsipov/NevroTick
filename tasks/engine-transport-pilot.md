@@ -73720,3 +73720,198 @@ receipt. §5 integration, triage and independent source review leave GNU,
 MSVC and client checks open. Re-entry requires fresh authority and offline
 validation of all vendor archives, including compressed members. Keep
 C489, C552 and production holds.
+
+### Stabilize the offline Engine verification path — 1 January 2027
+
+**CHECK-19/25/26 · BND-8 · THR-15.** The [offline runner](../TOOLING.md#offline-engine-checkpoint)
+completed the approved pair on `19ac9dc3` plus the local corrections.
+All 617 readers and 899 ordinary GNU cases passed. C558 now has integrated
+host evidence. The grant is spent and the [push guard](../TOOLING.md#local-push-guard)
+remains inactive. Recheck the changed client and MSVC inputs separately.
+
+**§5 and limits.** Planning, architecture, threat and independent review
+set the failure cases. Dependency, build and data contracts bind the graph,
+tools and ledger. QA triage, stabilization, preflight, planning, regression
+selection, contract, boundary, lifecycle, security and fault controls feed
+isolated integration, static checks, black-box review and handoff. Stop on
+lost custody or exhaustion. Limit 12 × 90 s plus 3 × 180 s including setup
+and retirement, five corrections and two fresh reviewers up to 7 min each.
+Keep the commands, identities, raw stops and results together in private
+`~/.local/share/nevrotick/verification-recovery.zCfXPXH7`.
+
+**Evidence.** Fresh `runner_plan` required the ten targets including empty
+Roughtime, pre-import charging and bounded decompression. Units 01–04
+passed 31 archive controls, reproduced eight plain-TAR refusals and matched
+all eight restored crates. Corrected missing-file refusal and the comparison
+against an older reader digest. Both historical 898-case logs match C559
+and fail the 899-case C560 expectation. Units 05–08 exercised real setup
+(28.60 s), sealed raw results, separated reservations from disposable files
+and repeated preparation (25.83 s). Local workflow checks passed on seven
+workflows. Security tests passed 126 with one explicit Windows lifecycle skip.
+
+Fresh `checkpoint_exercise` saw the public plan summary, no private verdict
+or grader. Unit 09 verified the receipt and rejected an equal-size command
+change. U09-1 exposed retry after an unconfirmed child stop (exit 3).
+Unit 10 replayed the same inert fault. Both restarts refused, no second
+dispatch occurred and normal failed commands still retired. All 21 checks
+passed in the Rust workflow's local isolation function. The reviewer
+confirmed U09-1 closed from the changed source and coordinator replay.
+
+**Final host preparation.** Unit 11, candidate `301fac8761f5…`, receipt
+`e4c53c1ffc45…`, 28.92 s. Under the 256 MiB file cap the runner verified
+595 packages and 29,772 files, the executable paths and sandbox limits,
+all 617 reader identities in seven groups, and scratch removal. See
+`final.sha256` and `final/attempt-01`. The ten-target GNU commands were
+prepared only. Fresh authority is required for the spent combined run.
+GNU, reader execution, MSVC and client checks remain open. Keep C489, C552,
+physical timing, Broker withdrawal, native, coverage, mutation and release
+gates. No hosted, product or phase acceptance from this exercise.
+Unit 12 binds the focused replay and handoff checks to the final files.
+The 12 units reserved 1,350 of 1,620 seconds including setup failures
+and four corrections. No extension or carryover.
+
+**Reader execution · CHECK-19/25/26, BND-8, THR-15.** At `19ac9dc3`
+the nine handoff hashes match. The coordinator owns the new Python reader
+path under the stabilization request. Prior combined work remains spent.
+§5 planning, triage, gap analysis and fresh plan review found that discovery
+alone omits runtime inputs. Bind those inputs and commands before copying.
+Preflight, regression selection and build isolation require the seven groups
+on the frozen copy. Contract, lifecycle, fault, boundary and integration
+controls require all 617 original IDs to start, pass and finish once.
+Refuse omissions, skips, substitutions and altered receipts. Keep discovery
+inert. Static checks, independent readback and scoped qualification retain
+the first failures in `/tmp/nevrotick-reader.AYJnfVDY`. Limit this Python
+work to eight 90 s controls and four 240 s isolated exercises, including
+setup and cleanup, four corrections and two read-only reviews of up to
+four minutes each. No live grant, product execution or publication.
+
+**Local result.** All 617 Python readers passed in seven isolated groups
+on the 1,124-file copy `dddf1e99c8a6…`. The 27 checkpoint tests passed
+under the Rust workflow's local isolation settings. The separate
+preparation-only CLI restored 595 packages and 29,772 files, discovered
+617 IDs, executed zero cases and retired scratch in 26.214 s. Candidate
+`c6d3c895658c265dd4fb8b809c002cd1fb69719270fd33c33066ef061d62f71a`,
+receipt `95afdc96e706…`. Keep the private commands, artifacts and scope in
+`/tmp/nevrotick-reader.AYJnfVDY` alongside `prepared.sha256`.
+
+**Failures and recovery.** Fresh `reader_plan` identified the gap between
+listing and executing cases. In `readers-1`, fixture messages polluted the
+third group's output despite exit zero. Buffering per case preserved the
+exact result channel. In `readers-2`, 373 passed. Fresh `reader_review`
+confirmed inherited Cargo overrides and a missing codec helper in the last
+two groups on worker `a65fa030…`. The coordinator added that helper, isolated
+the reader environment and made the build tree read-only. In `readers-3`,
+worker `ea5ed5ea…` passed with the Cargo configuration present and an empty
+vendor mount. The separate preflight used the real vendor. The reviewers
+did not qualify the final worker. Control 06 compared against the earlier
+`base-product.json`. Control 07 used the original pinned `product.json`,
+`ordinary-bind.json` and `reader-owner-bindings.json` and matched 883,
+1,041 and six inputs respectively. It reconciled each ID, command apart
+from owned paths, receipt and retirement. No product files changed.
+
+**Handoff.** Eight controls including the blocked nested namespace probe
+and its isolated host check, four exercises, three corrections and both
+reviews used the allotted work. No carryover. The live path must still
+run the readers and 899 GNU cases under a fresh exact grant and external
+supervisor. Its shared timing and end-to-end receipt remain untested.
+Keep MSVC, client, C489, C552, physical timing, original Broker withdrawal,
+90% coverage, 95% mutation, independent and release gates open. §7 still
+requires guest observation before the inert Windows trial.
+
+**External launch and retirement · CHECK-19/25/26 · BND-8 · THR-15.**
+At `19ac9dc3` I own the WSL supervisor outside the frozen `c6d3c895658c…`
+worker. The old launcher depends on one expired packet. Reuse its original
+invocation and resource checks. A fixed inert command must observe the same
+limits, run once after confirmation and retire its cgroup. Refuse an unowned
+start, lost retirement or a second launch after setup failure. §5 planning,
+independent plan review, build, contract, lifecycle, fault, integration and
+black-box checks apply. Limit eight 90 s units including setup, isolated
+controls, at most two inert services and readback, two repairs and two
+read-only reviews up to four minutes each. Stop on unresolved ownership.
+No live preparation, product execution, grant, Windows or publication.
+The earlier allowances remain spent.
+
+Fresh `supervision_plan` completed source review of the frozen worker, CLI,
+CI, tooling, retained launcher and prior handoff. Its revisions apply before
+implementation. SUP-1 leaves both locks with the worker and charges the
+supervisor once. SUP-2 admits the child only after a separate confirmation
+matches its own invocation, PID, group and limits. SUP-3 requires two
+reconciled receipts, terminal success and retirement. Allow 870 s for the
+two worker actions within a 890 s live service and 970 s overall only if
+funded. Independent inert exercises use a 20 s service. Keep commands,
+review and results in private `supervisor.krNvJlRL`.
+
+**Result.** The [supervisor](../scripts/supervise-engine-checkpoint.py)
+accepted both observations of inert invocation `c51a83fe…` (PID 757500)
+and confirmed retirement. The independent `supervision_review` inspected
+the first probe and 34 controls. It found an uncharged helper import and
+possible continuation after monitor loss. Unit 05 now covers both including
+two refused restarts and no second reservation. All 36 isolated controls
+passed. Unit 06 observed both confirmations on the corrected files. These
+last checks are coordinator evidence. Unit 02 retained the fixture failure
+caused by a Bash variable shadowing the observation. The seven workflow
+checks passed, with 126 security controls passing and one Windows skip.
+Eight units including setup and readback, both repairs and both reviews
+allocated. No live grant or product dispatch. GitHub's
+[format failure](https://github.com/DavidOsipov/NevroTick/actions/runs/53153680180/job/164598481324)
+withdraws `c6d3c895658c…` from consideration for the combined run.
+Unit 08 matched the two retirements, both final observations and file
+identities. Its last checksum collection included the empty `owner-started`
+directory and exited 1. The aggregate is partial. All eight units and both
+corrections are spent. No retry.
+
+**Hosted format failure · CHECK-19/25/26.** The coordinator owns only
+the `19ac9dc3` Rustfmt failure at `runtime_boundary.rs:1197` and its
+source bindings. Preserve the exact sent-label fault and diagnostic.
+Apply §5 Rust, contract, static, triage and focused integration checks.
+Compare the failing and formatted workspace, require one changed product
+input, follow C560's ten-file binding recipe and check all 204 direct
+inputs and affected policy readers. Six 90 s units including setup,
+readback and one correction maximum. No combined or hosted launch.
+Stop on unrelated input drift or lost custody.
+
+**Corrected locally.** The pinned `cargo fmt --all -- --check` reproduced
+job 164598481324's one diff and then passed on the read-only workspace.
+The [loopback fault](../crates/nevrotick-engine/tests/runtime_boundary.rs#L1196)
+keeps the same call, literals and rejection. The 883-input product
+`4e920b647db6…` and 1,041-input service `d1b43810209f…` match the original
+maps except for that file and, in the service, its analysis binding.
+All 141 isolated policy checks passed. Reversing the ten candidate, five
+reader and one line-policy digest updates reproduced the ten original
+files exactly. All 204 direct inputs matched. See private
+`ci-format.w4DSOBHz`, index `190d2a7d7c2d…`. Six units and the one
+correction spent. Hosted recheck, compilation and runtime remain open.
+The expected combined input ID is
+`45933f033b1808e729b3ecc1f6e21b5c4cb334b02d83d1736bb4230306c0b5db`.
+No fresh grant, preflight or run is implied by this calculation.
+
+**Authorized combined host check.** David's later one-use approval
+supersedes the withdrawn candidate. I own the `45933f03…` run via
+`/usr/bin/python3.12 -IB scripts/supervise-engine-checkpoint.py run`.
+One start, 970 s total (120 preparation, 750 execution, 100 overhead),
+no retries. Require the same source, tools, commands, 617 reader and 899
+GNU names, two terminal receipts and actual retirement. Preserve any
+failure. No Windows, publication or clock authority.
+
+**Combined result.** One start, no retries or setup failures. The supervisor
+measured 476.461 s monotonic (17:37:00–17:44:13 UTC on the host clock).
+Each preparation verified 595 packages and 29,772 files. Candidate to
+launch took about 15 s each and discovery to last reader about 158 s by
+file times. The seven groups passed 110/34/115/57/57/40/204 cases. Rustfmt
+and strict Clippy passed. Cargo reported 19.53 s for Clippy, 26.38 s and
+21.44 s for test builds, and the harnesses reported 153.38 s of execution.
+Discovery and actual passes matched the C559 names plus the observer case
+across ten targets, including empty Roughtime.
+Preflight `1e093b204489…` and execution `de8c4301b807…` verified. Both scratch
+trees and invocation `8db08e326090…` retired. No reservations remain.
+Private `~/.local/share/nevrotick/ke-pair.nSwuWKod/originals.sha256`
+(`858c66a932fd…`) binds all 58 records including the worker and supervisor.
+
+Fresh `combined_receipts` completed read-only review in 74 of 80 s.
+It matched 11 raw files, both rosters and the [missing-stamp case](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/worker_tests.rs#L23792)
+through both [closing reads](../crates/nevrotick-engine/src/nts_ke_experiment/recovery/history_worker/absence.rs#L524).
+Core agreed 1 ns before 60 s and withheld members at equality with `Expired`.
+The observer diagnostic and substituted CLI label passed. A real unconfirmed
+send remains unobserved. I checked both service confirmations and retirement.
+Hosted CI, optimized C489, MSVC, client, C552, native, production, 90/95
+and release checks retain their separate status.

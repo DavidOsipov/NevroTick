@@ -1576,10 +1576,10 @@ Re-enter only under the [qualification rules](#qualification-coordination-and-ev
   static MSVC checks cannot close it.
 - [C554](../../tasks/engine-transport-pilot.md#c554-check-both-guarded-processing-reads-before-timing-export--1-january-2027) and
   [C558](../../tasks/engine-transport-pilot.md#c558-bound-the-missing-timestamp-by-its-own-exchange--1-january-2027) have focused results in
-  [C560](../../tasks/engine-transport-pilot.md#c560-check-the-original-exchange-close-at-core-and-timing-export--1-january-2027). Carry the missing-stamp boundary into the next integrated
-  Engine run. Recheck the client on changed inputs. Keep guarded processing
-  separate from native capture order. Require native readback from the
-  admitted client and matching peer.
+  [C560](../../tasks/engine-transport-pilot.md#c560-check-the-original-exchange-close-at-core-and-timing-export--1-january-2027). The [ordinary GNU run](../../tasks/engine-transport-pilot.md#stabilize-the-offline-engine-verification-path--1-january-2027)
+  includes both missing-stamp boundaries. Recheck MSVC and the client
+  on changed inputs. Keep guarded processing separate from native capture
+  order. Require native readback from the admitted client and matching peer.
 
 **Next native decision.** [C550](../../tasks/engine-transport-pilot.md#c550-observe-retirement-after-an-expired-reservation--1-january-2027) covers the local controller in WSL.
 Before Windows dispatch, [C552](../../tasks/engine-transport-pilot.md#c552-observe-the-first-guest-request-before-dispatch--1-january-2027) requires an independent witness for

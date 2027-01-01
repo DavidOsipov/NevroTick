@@ -1,0 +1,56 @@
+#!/usr/bin/python3 -IB
+"""Optional Linux pre-push guard for an ordinary NevroTick checkout.
+
+Only the operator provides a single matching permit in the real .git directory.
+This guard never contacts a remote, stages, signs or invokes Git. See TOOLING.md.
+"""
+import fcntl
+import hashlib
+import os
+import re
+import stat
+import sys
+
+PERMIT = "nevrotick-push-once"
+BRANCH = rb"refs/heads/[a-zA-Z0-9][a-zA-Z0-9._/-]{0,199}"
+OBJECT = rb"[0-9a-f]{40}"
+
+
+def approve() -> bool:
+    """Consume the exact remote, location and one branch update before returning success."""
+    if len(sys.argv) != 3 or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", sys.argv[1]):
+        return False
+    endpoint = os.fsencode(sys.argv[2])
+    if not 0 < len(endpoint) <= 4096:
+        return False
+    change = sys.stdin.buffer.read(513)
+    pattern = rb" ".join((BRANCH, b"(" + OBJECT + b")", BRANCH, OBJECT)) + rb"\n"
+    match = re.fullmatch(pattern, change)
+    if not match or match[1] == b"0" * 40:
+        return False
+    expected = f"NV1 {sys.argv[1]} {hashlib.sha256(endpoint).hexdigest()}\n".encode("ascii") + change
+    parent = os.open(".git", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        flags = os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW
+        with os.fdopen(os.open(PERMIT, flags, dir_fd=parent), "rb") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            item = os.fstat(stream.fileno())
+            if (not stat.S_ISREG(item.st_mode) or stat.S_IMODE(item.st_mode) != 0o600
+                    or item.st_uid != os.getuid() or item.st_nlink != 1
+                    or item.st_size != len(expected) or stream.read(len(expected) + 1) != expected
+                    or not os.path.samestat(item, os.stat(PERMIT, dir_fd=parent, follow_symlinks=False))):
+                return False
+            os.unlink(PERMIT, dir_fd=parent)
+            os.fsync(parent)
+            return True
+    finally:
+        os.close(parent)
+
+
+if __name__ == "__main__":
+    try:
+        if approve():
+            sys.exit(0)
+    except OSError:
+        pass
+    sys.exit("Push refused. Require a fresh permit for this exact remote and branch update.")

@@ -227,8 +227,9 @@ scaffolding require a task need and authorization.
    source, host, cross-build, native, package and release evidence distinct.
 4. Clock effects, service replacement and MSI faults require owned disposable
    Windows fixtures and restoration. Routine tests use controlled peers.
-   Preserve live work, index and receipts. Stage, sign, commit and publish
-   only within authorization.
+   Preserve live work, index and receipts. Check authorization separately for
+   editing, staging, committing, signing and pushing. A push grant covers one
+   specified remote and branch update. See [publication controls](TOOLING.md#local-push-guard).
 
 For skill changes run `python3 -B .agents/skills/scripts/check_skills.py`.
 For checker/covered-contract changes run

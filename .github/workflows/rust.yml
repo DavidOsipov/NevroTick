@@ -52,7 +52,7 @@ jobs:
       - name: Prepare the Linux sandbox and host Fontconfig prerequisites
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends bubblewrap apparmor-profiles pkg-config libfontconfig-dev
+          sudo apt-get install --yes --no-install-recommends bubblewrap apparmor-profiles pkg-config libfontconfig-dev zstd
           sudo apparmor_parser -r /usr/share/apparmor/extra-profiles/bwrap-userns-restrict
           bwrap --version
           bwrap --unshare-all --die-with-parent --new-session --cap-drop ALL --clearenv \
@@ -88,6 +88,8 @@ jobs:
             -s scripts/tests -p test_timing_reference_trial.py -v
           check_isolated /usr/bin/python3 -I -X dev -Werror -B -m unittest discover \
             -s scripts/tests -p test_service_cross_link.py -v
+          check_isolated /usr/bin/python3 -I -X dev -Werror -B -m unittest discover \
+            -s scripts/tests -p 'test_engine_checkpoint*.py' -v
           check_isolated --analysis-controls /usr/bin/python3 -X dev -Werror -B -m unittest -v \
             scripts.tests.test_portable_analysis \
             scripts.tests.test_verify_service_analysis \

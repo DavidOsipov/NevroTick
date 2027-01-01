@@ -411,7 +411,7 @@
     "admission_status": "admitted-domain-external-contracts-only",
     "package": "time-domain",
     "source_file_count": 883,
-    "candidate_sha256": "9387ca955845b2b76b6a6cc3be05d4ec87cf754d54b6db8916ff4395c36326d5",
+    "candidate_sha256": "4e920b647db69e42976835a69fbdbe512eb9cd1dc1b07bb0cdf55ed6ba0d1c38",
     "critical_files": [
       "crates/time-domain/src/coordinate.rs",
       "crates/time-domain/src/era.rs",

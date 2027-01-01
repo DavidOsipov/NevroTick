@@ -1197,7 +1197,10 @@ fn transcript_controls(output: &CliOutput, clients: [SocketAddr; 2]) -> Check<()
     let healthy = std::str::from_utf8(&output.stdout)?;
     let faults = [
         (
-            healthy.replace("send_call=confirmed_complete", "send_call=invoked_unconfirmed"),
+            healthy.replace(
+                "send_call=confirmed_complete",
+                "send_call=invoked_unconfirmed",
+            ),
             "CLI send call differs from observed loopback query",
         ),
         (
