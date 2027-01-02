@@ -28,6 +28,11 @@ use super::{
     SourceAttempt, SourceConfigurationSnapshot, SourcePolicyAuthority, SourcePolicyError,
     SourceProtectedProbeFailure, job, run_member,
 };
+#[cfg(any(windows, all(test, target_os = "linux")))]
+use crate::cadence::{
+    CadenceChange, CadenceObservation, CadenceRefusal, CadenceUpdate, ControlledCadence,
+    ControlledCadenceClock,
+};
 use crate::nts_ke_experiment::receiving::history::{HistoryClockClosing, HistoryMappingGuard};
 use crate::nts_ke_experiment::receiving::{
     HistoryClock, HistoryMappingLease, ProtectedReceiptAdmission,
@@ -141,7 +146,7 @@ impl<'a> CatalogueCustodians<'a> {
                 .ok_or(ProtectedHistoryError::MappingWithdrawn)?;
             let original: HistoryMappingGuard<'_> = retained
                 .mapping()
-                .lock()
+                .lock(&gates.1)
                 .map_err(|_: ProtectedReceiptAdmission| ProtectedHistoryError::MappingWithdrawn)?;
             if !original.on_clock(clock) {
                 return Err(ProtectedHistoryError::MappingWithdrawn);
@@ -683,6 +688,40 @@ impl OperatorCalculation {
         Ok(strata)
     }
 
+    /// Read the conflicting job's original declaration and first send.
+    /// The locked catalogue already matched the complete triplet, slot,
+    /// operator and shared chart. Never use the older fit still in storage.
+    /// # Errors
+    /// Refuse an unbound position, a missing stamp or a foreign origin.
+    fn withheld_replacement(
+        index: usize,
+        members: CatalogueOriginals<'_>,
+        mappings: &[Option<CatalogueBinding>],
+        first: &ke::SourceHistory,
+        horizon: MonotonicDurationNs,
+    ) -> Result<(FixtureSeriesDeclaration, MonotonicNs), ProtectedHistoryError> {
+        let stale: ProtectedHistoryError = ProtectedHistoryError::Policy(SourcePolicyError::Stale);
+        let binding: &CatalogueBinding =
+            mappings.get(index).and_then(Option::as_ref).ok_or(stale)?;
+        let sent: Instant = binding.conflict_send().ok_or(stale)?;
+        let operator: time_core::DeclaredOperator = members
+            .iter()
+            .nth(index)
+            .ok_or(stale)?
+            .configuration()
+            .declared_operator()
+            .ok_or(stale)?;
+        let gap: FixtureSeriesDeclaration = binding
+            .absence_declaration(operator, horizon)
+            .ok_or(stale)?;
+        Ok((
+            gap,
+            first
+                .comparison_time(sent)
+                .map_err(ProtectedHistoryError::Core)?,
+        ))
+    }
+
     /// Evaluate the chosen request on the original locked views once.
     /// Keep every projected position aligned, including nonvoters. Core
     /// checks each live subset against that roster and its retained cutoffs.
@@ -749,6 +788,19 @@ impl OperatorCalculation {
                                     gaps.get(..members.len()).ok_or(invalid)?,
                                 )
                             }
+                            (Some(previous), Some(index))
+                                if roles.get(index) == Some(&FixturePositionRole::Unmeasured) =>
+                            {
+                                let (gap, sent): (FixtureSeriesDeclaration, MonotonicNs) =
+                                    Self::withheld_replacement(
+                                        index,
+                                        members,
+                                        mappings,
+                                        first,
+                                        request.horizon,
+                                    )?;
+                                previous.advance_unmeasured(source, agreement, original, gap, sent)
+                            }
                             (Some(previous), Some(_)) => {
                                 previous.advance(source, agreement, original)
                             }
@@ -783,6 +835,22 @@ impl OperatorCalculation {
                 return Ok(result);
             }
         };
+        Self::rank_initial(agreement, parameters, members, roles)
+    }
+
+    /// Translate the first principal's exact live view back to its original
+    /// position. A checked absence never owns a view or receives a rank.
+    /// # Errors
+    /// Preserve the original ranking failure or missing catalogue identity.
+    fn rank_initial(
+        agreement: &FixtureConditionedAgreement<'_, '_>,
+        parameters: FixturePrincipalParameters,
+        members: CatalogueOriginals<'_>,
+        roles: &[FixturePositionRole],
+    ) -> Result<Self, ProtectedHistoryError> {
+        let invalid: ProtectedHistoryError =
+            ProtectedHistoryError::Principal(FixturePrincipalError::Invariant);
+        let views: &[FixtureConditionedView<'_>] = agreement.views();
         let Some(chosen): Option<&FixtureConditionedView<'_>> = agreement
             .initial_principal(
                 parameters,
@@ -1420,6 +1488,23 @@ pub(in crate::nts_ke_experiment) struct CatalogueComparison {
     pub(in crate::nts_ke_experiment) choice: Option<CatalogueChoice>,
 }
 
+impl CatalogueComparison {
+    /// Bind the original quorum, projection span, contributor rules and
+    /// absolute distance ceiling together before the first reservation.
+    pub(in crate::nts_ke_experiment) const fn combination(
+        horizon: MonotonicDurationNs,
+        quorum: ConfiguredQuorum,
+        settings: FixtureConditionedCombinationParameters,
+        limit: FixtureRootDistanceLimit,
+    ) -> Self {
+        Self {
+            quorum,
+            horizon,
+            choice: Some(CatalogueChoice::Combine(settings, limit)),
+        }
+    }
+}
+
 /// The caller fixes the entire bounded workload before the first reservation.
 #[derive(Clone, Copy)]
 pub(in crate::nts_ke_experiment) enum CataloguePasses {
@@ -1454,8 +1539,8 @@ impl CataloguePasses {
         self.ordered() && matches!(comparison.choice, Some(CatalogueChoice::Combine(..)))
     }
 
-    /// Only a scored replacement starts with an original reference. Such
-    /// a pass needs a fresh fit at every position even if continuity lapses.
+    /// Only a scored replacement starts with an original reference. Freeze
+    /// that requirement independently of later losses of polling continuity.
     fn scored_predecessor<'pass>(
         self,
         request: Option<&CatalogueComparison>,
@@ -1782,8 +1867,6 @@ pub struct ManagedProtectedCatalogueReport {
     series: Vec<ManagedProtectedSeriesReport>,
     /// First failure outside an ordinary joined report.
     interruption: Option<SourceProtectedProbeFailure>,
-    /// A delivered event between jobs prevents submitting the next reservation.
-    idle_interruption: Option<ManagedPowerObservation>,
     /// Separate closing outcome. Collection and cleanup never rewrite it.
     decision: Option<Result<ProtectedOperatorObservation, ProtectedHistoryError>>,
     /// Successful checks before the final replacement, only on a refresh.
@@ -1867,7 +1950,6 @@ impl ManagedProtectedCatalogueReport {
             quorum,
             series,
             interruption: None,
-            idle_interruption: None,
             decision: None,
             intermediate: None,
             close_error: None,
@@ -1939,7 +2021,7 @@ impl ManagedProtectedCatalogueReport {
     /// # Errors
     /// Preserve the first unavailable, withdrawn or stale policy decision.
     fn check_handoff(
-        &self,
+        series: &[ManagedProtectedSeriesReport],
         authority: &SourcePolicyAuthority,
     ) -> Result<(), SourceProtectedProbeFailure> {
         let policy: PolicyGuard<'_> =
@@ -1953,7 +2035,7 @@ impl ManagedProtectedCatalogueReport {
                         Failed::from(Failure::Control),
                     )),
                 })?;
-        for member in &self.series {
+        for member in series {
             member
                 .check_catalogue_receipts(&policy)
                 .map_err(SourceProtectedProbeFailure::from_source_policy)?;
@@ -2037,10 +2119,22 @@ impl ManagedProtectedCatalogueReport {
         self.interruption.as_ref()
     }
 
+    /// A joined prefix can precede a failed collection. Release the shared
+    /// frame only after both the worker and the one observer retired.
+    pub(crate) fn permits_cadence_release(&self) -> bool {
+        self.power_unregistration_error().is_none()
+            && self
+                .interruption()
+                .is_none_or(SourceProtectedProbeFailure::permits_cadence_release)
+    }
+
     /// An invalidated idle interval at activation, before the next submission.
     #[must_use]
     pub const fn idle_interruption(&self) -> Option<ManagedPowerObservation> {
-        self.idle_interruption
+        match &self.interruption {
+            Some(refusal) => refusal.idle_interruption(),
+            None => None,
+        }
     }
 
     /// Sole observer's actual unregistration status, independent of packet work.
@@ -2367,6 +2461,35 @@ pub(in crate::nts_ke_experiment) struct CatalogueInputs<'a> {
     pub(in crate::nts_ke_experiment) continuation: Option<[CatalogueContinuation<'a>; 2]>,
 }
 
+#[cfg(windows)]
+impl<'a> CatalogueInputs<'a> {
+    /// Bind a fresh per-position issuer and use the original native inputs
+    /// unless the test caller explicitly supplies a capture edge.
+    fn series(
+        prepare: &'a mut dyn FnMut(usize, &mut ke::Config) -> Option<HistoryMappingLease>,
+        #[cfg(test)] capture: &'a dyn Fn(
+            ke::receiving::ManagedReceivingContext,
+            &job::ReceivingOutcome,
+        ) -> ke::receiving::ManagedReceivingContext,
+    ) -> Self {
+        Self {
+            prepare,
+            #[cfg(test)]
+            capture,
+            #[cfg(test)]
+            read: None,
+            #[cfg(test)]
+            before_close: None,
+            #[cfg(test)]
+            after_reference: None,
+            #[cfg(test)]
+            transpose_absence: None,
+            #[cfg(test)]
+            continuation: None,
+        }
+    }
+}
+
 impl CatalogueInputs<'_> {
     /// Sample once at the actual edge, with a scripted input only on request.
     #[cfg(test)]
@@ -2420,7 +2543,6 @@ fn prepare_position<'target>(
     target: &'target PowerTarget,
     member: PairPreparation<'_>,
     attempt: &mut SourceAttempt<'_>,
-    interruption: &mut Option<ManagedPowerObservation>,
 ) -> Result<ke::ManagedObservedJob<'target>, SourceProtectedProbeFailure> {
     let job: ke::ManagedObservedJob<'_> = ke::prepare_managed_observed(
         config,
@@ -2434,12 +2556,176 @@ fn prepare_position<'target>(
     .map_err(SourceProtectedProbeFailure::from_observer_start)?;
     let idle: ManagedPowerObservation = job.active.preceding_idle();
     if idle != ManagedPowerObservation::NoEventObserved {
-        *interruption = Some(idle);
-        return Err(SourceProtectedProbeFailure::from_run_failure(
-            RunFailed::Preparation(Failed::from(Failure::Control)),
-        ));
+        return Err(SourceProtectedProbeFailure::from_idle(idle));
     }
     Ok(job)
+}
+
+#[cfg(any(windows, all(test, target_os = "linux")))]
+impl ControlledCadence<'_> {
+    /// Request one protected series, then at most one on a different saved
+    /// revision of the same controlled schedule. Both use the original
+    /// process slot and observer, with separate due, cutoff and worker checks.
+    ///
+    /// After a complete first job, advance the original fixture clock and
+    /// return the issuer's exact update and observation. Keep this synchronous
+    /// callback bounded and retain the update for reconciliation. The second
+    /// cutoff cannot exceed the original. Inspect both receipts and observer
+    /// close even on refusal. No native mapping or periodic work is supplied.
+    #[cfg(windows)]
+    pub fn trigger_nts_protected_change<'update>(
+        &mut self,
+        clock: &mut ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        replace: impl FnOnce(
+            &mut ControlledCadenceClock,
+        )
+            -> Result<(&'update CadenceUpdate, CadenceObservation), CadenceRefusal>,
+    ) -> CadenceChange {
+        self.acquire_change(
+            clock,
+            authority,
+            replace,
+            (&ke::PROCESS_WORKER, ke::subscribe_managed_power),
+            job::SubmissionReservation::try_submit_managed,
+            (
+                Some(&mut ke::read_managed_clock),
+                &mut CatalogueInputs::series(
+                    &mut |_: usize, _: &mut ke::Config| None,
+                    #[cfg(test)]
+                    &ke::unmodified_receiving,
+                ),
+            ),
+        )
+    }
+
+    /// Substitute only the controlled slot, power delivery and acquisition
+    /// inputs. Keep the same issuer, reservation, publication and close.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn acquire_change_for_test<'update, Close, Subscribe>(
+        &mut self,
+        clock: &mut ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        replace: impl FnOnce(
+            &mut ControlledCadenceClock,
+        )
+            -> Result<(&'update CadenceUpdate, CadenceObservation), CadenceRefusal>,
+        owner: (&'static job::WorkerSlot, Subscribe),
+        submit: impl FnMut(
+            job::SubmissionReservation,
+            job::ProtectedRequests,
+        ) -> Result<job::SubmittedJob, job::SubmitError>,
+        inputs: &mut CatalogueInputs<'_>,
+    ) -> CadenceChange
+    where
+        Close: FnOnce() -> Result<(), NonZeroU32>,
+        Subscribe: FnOnce(Arc<PowerTarget>) -> Result<Close, ()>,
+    {
+        self.acquire_change(
+            clock,
+            authority,
+            replace,
+            owner,
+            submit,
+            #[cfg(windows)]
+            (None, inputs),
+            #[cfg(not(windows))]
+            inputs,
+        )
+    }
+
+    /// Prepare each admitted claim on one provider and monotonic chart.
+    /// Retain the idle epoch through the policy edit. A new history lease
+    /// cannot replace the preceding capture or lower the processing floor.
+    /// Drop the worker before reporting the one actual observer retirement.
+    fn acquire_change<'update, Close, Subscribe>(
+        &mut self,
+        clock: &mut ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        replace: impl FnOnce(
+            &mut ControlledCadenceClock,
+        )
+            -> Result<(&'update CadenceUpdate, CadenceObservation), CadenceRefusal>,
+        (slot, subscribe): (&'static job::WorkerSlot, Subscribe),
+        mut submit: impl FnMut(
+            job::SubmissionReservation,
+            job::ProtectedRequests,
+        ) -> Result<job::SubmittedJob, job::SubmitError>,
+        #[cfg(windows)] (mut read_clock, inputs): (
+            Option<&mut ke::ManagedClockReader<'_>>,
+            &mut CatalogueInputs<'_>,
+        ),
+        #[cfg(not(windows))] inputs: &mut CatalogueInputs<'_>,
+    ) -> CadenceChange
+    where
+        Close: FnOnce() -> Result<(), NonZeroU32>,
+        Subscribe: FnOnce(Arc<PowerTarget>) -> Result<Close, ()>,
+    {
+        let chart: Arc<ProtectedPairChart> = ProtectedPairChart::start();
+        let target: Arc<PowerTarget> = Arc::new(PowerTarget::new());
+        let mut register: Option<Subscribe> = Some(subscribe);
+        let mut floor: Option<Instant> = None;
+        self.trigger_change_with(
+            clock,
+            replace,
+            (job::ManagedWorker::new(slot), None),
+            |(worker, unregister): &mut (job::ManagedWorker, Option<Close>),
+             expected: &SourceConfigurationSnapshot,
+             cutoff: Instant,
+             previous: Option<&ManagedProtectedSeriesReport>| {
+                let prefix: &[ManagedProtectedSeriesReport] =
+                    previous.map_or(&[], std::slice::from_ref);
+                if previous.is_some() {
+                    drop(
+                        target
+                            .lock_after_pass()
+                            .map_err(SourceProtectedProbeFailure::from_idle)?,
+                    );
+                }
+                authority.with_protected_attempt(
+                    crate::source_policy::AcquisitionTarget::Direct(expected),
+                    |config: ke::Config, attempt: &mut SourceAttempt<'_>| {
+                        let member: PairPreparation<'_> =
+                            PairPreparation::catalogue(&chart, prefix, None, floor);
+                        let job: ke::ManagedObservedJob<'_> = prepare_position(
+                            inputs.configure(0, config),
+                            cutoff,
+                            worker,
+                            &target,
+                            member,
+                            attempt,
+                        )?;
+                        if previous.is_some() {
+                            ManagedProtectedCatalogueReport::check_handoff(prefix, authority)?;
+                        }
+                        if let Some(start) = register.take() {
+                            *unregister = Some(
+                                start(Arc::clone(&target))
+                                    .map_err(SourceProtectedProbeFailure::from_registration)?,
+                            );
+                        }
+                        let observed: ke::ObservedInvocation = run_member(
+                            job,
+                            |reservation: job::SubmissionReservation| {
+                                submit(reservation, job::ProtectedRequests::History)
+                            },
+                            Some((attempt, job::ProtectedRequests::History)),
+                            #[cfg(windows)]
+                            &mut read_clock,
+                            #[cfg(test)]
+                            inputs.capture,
+                        );
+                        floor = floor.max(attempt.floor());
+                        ManagedProtectedSeriesReport::from_observed(Ok(observed), attempt)
+                    },
+                )
+            },
+            |(worker, unregister): (job::ManagedWorker, Option<Close>)| {
+                drop(worker);
+                unregister.and_then(|close: Close| close().err())
+            },
+        )
+    }
 }
 
 /// One immutable plan and one live admission from first reservation to
@@ -2501,7 +2787,7 @@ where
              mappings: &mut [Option<CatalogueBinding>]| {
                 let mut continuous: Option<&ManagedProtectedCatalogueReport> =
                     self.passes.scored_predecessor(self.request.as_ref(), previous);
-                let allows_absence: bool = self.request.is_some() && continuous.is_none();
+                let scored_replacement: bool = continuous.is_some();
                 for (position, source) in self.expected.iter().enumerate() {
                     let handoff: Option<&ManagedProtectedCatalogueReport> =
                         if position == 0 { previous.or(preceding) } else { None };
@@ -2510,7 +2796,7 @@ where
                     );
                     let outcome: Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> =
                         self.authority.with_protected_attempt(
-                            source,
+                            crate::source_policy::AcquisitionTarget::Direct(source),
                             |config: ke::Config, attempt: &mut SourceAttempt<'_>| {
                                 let original: (ke::Config, Option<HistoryMappingLease>) =
                                     inputs.configure(position, config);
@@ -2521,16 +2807,17 @@ where
                                     &self.target,
                                     member,
                                     attempt,
-                                    &mut report.idle_interruption,
                                 )?;
                                 if let Some(previous) = handoff {
-                                    previous.check_handoff(self.authority)?;
+                                    ManagedProtectedCatalogueReport::check_handoff(&previous.series, self.authority)?;
                                 }
                                 if let Some(start) = self.register.take() {
                                     self.unregister = Some(start(Arc::clone(&self.target))
                                         .map_err(SourceProtectedProbeFailure::from_registration)?);
                                 }
-                                if allows_absence {
+                                if scored_replacement {
+                                    attempt.request_scored_replacement();
+                                } else if self.request.is_some() {
                                     attempt.request_working_pass();
                                 }
                                 let observed: ke::ObservedInvocation = run_member(
@@ -2547,7 +2834,7 @@ where
                                 self.timing.floor = self.timing.floor.max(attempt.floor());
                                 // Preflight and collect bind the two slice lengths.
                                 ManagedProtectedSeriesReport::take_member(
-                                    observed, attempt,
+                                    observed, attempt, self.authority,
                                     if self.request.is_some() { Some(&mut mappings[position]) } else { None },
                                     &mut continuous,
                                 )
@@ -2605,10 +2892,11 @@ impl SourcePolicyAuthority {
 
     /// Collect the entire declared loopback catalogue. Compare the first
     /// still-current position per declared operator at one common instant.
-    /// A projected fit can expire before grouping. A missing timestamp or
-    /// a definite leap contradiction can exclude a position only if all
-    /// old contributors and delay donors expired before its first send or
-    /// it had no history. A mixed gap or ambiguous warning refuses the pass.
+    /// A projected fit can expire before grouping. A missing timestamp
+    /// requires an empty slot or expiry of all old contributors and delay
+    /// donors before its first send. A verified leap conflict withholds
+    /// that position even over a live fit. Mixed gaps and ambiguous warnings
+    /// refuse the pass.
     /// The requested quorum stays fixed. All original revisions must remain
     /// current and every included input must survive the final check.
     /// No retry, operator-independence check, production mapping or clock effect follows.
@@ -2692,11 +2980,9 @@ impl SourcePolicyAuthority {
         self.invoke_single_catalogue(
             expected,
             cutoff,
-            Some(CatalogueComparison {
-                quorum,
-                horizon,
-                choice: Some(CatalogueChoice::Combine(settings, limit)),
-            }),
+            Some(CatalogueComparison::combination(
+                horizon, quorum, settings, limit,
+            )),
         )
     }
 
@@ -2736,9 +3022,10 @@ impl SourcePolicyAuthority {
     /// once in order. After each replacement evaluate all original positions
     /// under the same fault assumption, distance limit and exclusive cutoff.
     /// A fit expired at projection contributes no vote. At opening or on
-    /// replacement, a checked absence needs an empty slot or
-    /// complete expiry before acquisition. This unscored pass does not
-    /// carry reference scores. A returning group needs new evidence.
+    /// replacement, a missing timestamp needs an empty slot or complete
+    /// expiry before acquisition. A verified leap conflict withholds even
+    /// a live fit. This pass carries no reference scores. A returning group
+    /// needs new evidence.
     /// Retain untouched positions' original ages, identities and mappings.
     /// Loss at closing refuses that comparison without reducing its population.
     /// Inspect intermediate decisions on the pair and both endpoint reports.
@@ -2769,11 +3056,12 @@ impl SourcePolicyAuthority {
     }
 
     /// Track the chosen reference across one ordered laboratory refresh.
-    /// Each position supplies three authenticated receipts, then one measured
-    /// replacement series in the same order. A checked absence
-    /// can open an empty or fully expired position without voting. Its
-    /// evidence must remain current until replacement. A retained measured
-    /// fit leaves the vote only after its original cutoff at projection.
+    /// Each position supplies three authenticated receipts, then one
+    /// replacement series in the same order. A missing stamp can open an
+    /// empty or fully expired position but cannot replace it. A proven
+    /// calendar conflict withholds that position even over a live fit.
+    /// Its evidence must stay current. Only a later measured series can
+    /// restore the vote. The previous history and age remain unchanged.
     /// Every comparison checks the entire roster and requires
     /// the current replacement through close. Inspect each reference update for
     /// pending, retained or newly earned results. An optional frequency
@@ -2808,11 +3096,9 @@ impl SourcePolicyAuthority {
         self.invoke_catalogue_windows(
             expected,
             cutoff,
-            Some(CatalogueComparison {
-                quorum,
-                horizon,
-                choice: Some(CatalogueChoice::Combine(settings, limit)),
-            }),
+            Some(CatalogueComparison::combination(
+                horizon, quorum, settings, limit,
+            )),
             CataloguePasses::Refresh,
         )
     }
@@ -2860,11 +3146,9 @@ impl SourcePolicyAuthority {
         self.invoke_catalogue_windows(
             expected,
             cutoff,
-            Some(CatalogueComparison {
-                quorum,
-                horizon,
-                choice: Some(CatalogueChoice::Combine(settings, limit)),
-            }),
+            Some(CatalogueComparison::combination(
+                horizon, quorum, settings, limit,
+            )),
             CataloguePasses::Pair,
         )
     }
@@ -2901,22 +3185,12 @@ impl SourcePolicyAuthority {
             ke::subscribe_managed_power,
             job::SubmissionReservation::try_submit_managed,
             Some(&mut ke::read_managed_clock),
-            &mut CatalogueInputs {
+            &mut CatalogueInputs::series(
                 // No native measurement authority until the issuer is qualified.
-                prepare: &mut |_: usize, _: &mut ke::Config| None,
+                &mut |_: usize, _: &mut ke::Config| None,
                 #[cfg(test)]
-                capture: &ke::unmodified_receiving,
-                #[cfg(test)]
-                read: None,
-                #[cfg(test)]
-                before_close: None,
-                #[cfg(test)]
-                after_reference: None,
-                #[cfg(test)]
-                transpose_absence: None,
-                #[cfg(test)]
-                continuation: None,
-            },
+                &ke::unmodified_receiving,
+            ),
         )
     }
 
@@ -3493,6 +3767,7 @@ impl ManagedProtectedSeriesReport {
     fn take_member(
         observed: ke::ObservedInvocation,
         attempt: &mut SourceAttempt<'_>,
+        authority: &SourcePolicyAuthority,
         destination: Option<&mut Option<CatalogueBinding>>,
         continuous: &mut Option<&ManagedProtectedCatalogueReport>,
     ) -> Result<Self, SourceProtectedProbeFailure> {
@@ -3502,7 +3777,11 @@ impl ManagedProtectedSeriesReport {
                 && !binding
                     .as_ref()
                     .is_some_and(|prior: &CatalogueBinding| -> bool {
-                        prior.mapping().lock().is_ok()
+                        authority
+                            .catalogue_policy()
+                            .is_ok_and(|policy: PolicyGuard<'_>| -> bool {
+                                prior.mapping().lock(&policy).is_ok()
+                            })
                     })
             {
                 *continuous = None;

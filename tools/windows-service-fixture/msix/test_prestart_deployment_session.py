@@ -1346,17 +1346,51 @@ sys.stdout.buffer.write(bytes.fromhex(sys.argv[6]))
         self.assertEqual(self.events, [])
         self.assertEqual(captures.records, ())
 
-    def test_render_refusal_does_not_activate_the_guest_or_publish_any_capture(self) -> None:
+    def test_invalid_owner_inputs_refuse_before_any_prestart_effect(self) -> None:
+        inputs: DeploymentOwnerInputs = self.rendered_inputs()
+        invalid: Path = inputs.template.parent / "bad\0parent" / inputs.template.name
+        for reason, candidate in (
+            ("template path", replace(inputs, template=inputs.template.name)),
+            ("^deployment owner template read refused$", replace(inputs, template=invalid)),
+            ("template differs", replace(inputs, template_pin=Member(inputs.template_pin.size, "0" * 64))),
+            ("owner SID", replace(inputs, deployment_sid="S-1-5-21-1337\n")),
+            ("signer digest", replace(inputs, signer_sha256="g" * 64)),
+            ("owner deadlines", replace(inputs, retirement_milliseconds=inputs.work_milliseconds)),
+        ):
+            with self.subTest(reason=reason), self.full.actor(b"") as access, self.full.actor(b"") as ordinary:
+                events: list[LaunchEvent] = []
+                captures: session.PrestartCaptures = session.PrestartCaptures()
+                provisioning: ScriptedOwnerAttempt[DeploymentRun] = ScriptedOwnerAttempt("provisioning", events, access)
+                standard: ScriptedOwnerAttempt[DeploymentRun] = ScriptedOwnerAttempt("standard", events, ordinary)
+                deployment: ScriptedOwnerAttempt[RenderedDeploymentOwner] = ScriptedOwnerAttempt("deployment", events)
+                with self.assertRaisesRegex(ReceiptRefused, reason):
+                    launch_rendered_prestart_session(
+                        self.run, provisioning, standard, deployment, candidate,
+                        self.work_deadline, self.retirement_deadline, captures=captures,
+                    )
+                self.assertEqual(events, [])
+                self.assertEqual(captures.records, ())
+                captures._claim()
+
+    def test_template_changed_after_preflight_retires_access_without_activating_the_guest(self) -> None:
         captures: session.PrestartCaptures = session.PrestartCaptures()
         inputs: DeploymentOwnerInputs = self.rendered_inputs()
-        inputs = replace(inputs, template_pin=Member(inputs.template_pin.size, "0" * 64))
+        source: bytes = inputs.template.read_bytes()
+        template: Path = self.artifact.path.with_name(inputs.template.name)
+        template.write_bytes(source)
+
+        def change_template() -> None:
+            template.write_bytes(b"!" + source[1:])
+
         with self.full.actor(b"") as access, self.full.actor(b"") as ordinary:
-            provisioning = ScriptedOwnerAttempt[DeploymentRun]("provisioning", self.events, access)
+            provisioning: ScriptedOwnerAttempt[DeploymentRun] = ScriptedOwnerAttempt(
+                "provisioning", self.events, access, on_start=change_template,
+            )
             standard = ScriptedOwnerAttempt[DeploymentRun]("standard", self.events, ordinary)
             deployment = ScriptedOwnerAttempt[RenderedDeploymentOwner]("deployment", self.events)
             with self.assertRaisesRegex(ReceiptRefused, "deployment owner template differs"):
                 launch_rendered_prestart_session(
-                    self.run, provisioning, standard, deployment, inputs,
+                    self.run, provisioning, standard, deployment, replace(inputs, template=template),
                     self.work_deadline, self.retirement_deadline, captures=captures,
                 )
             self.assert_rollback("provisioning", "standard")

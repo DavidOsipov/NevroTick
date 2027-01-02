@@ -48852,3 +48852,111 @@ and check the role and integrated host together. I retained the patch and its pi
 privately and restored all 72 host inputs and ten prior bindings. The original
 index is intact. Re-admit the service inputs on integration. Native activation,
 installed rights, C562 and package gates remain open.
+
+### C574 Bind guarded MSIX members and admit the deployment handoff — 2 January 2027
+
+**P6 · S0.6 · W11-W05/08/10 · MD-P4 · CHECK-18/20/23–27.**
+I own the host readers and launch boundary. Require the original event
+build digest beside both service exports and Inert. A resealed replacement
+must fail guarded readback even if structural checks pass. Keep signed
+readback separate. Refuse bad deployment settings before either access
+role, recheck after launch and retire both on late change. Keep the
+healthy four captures and exercise the specific guest handoff.
+
+David’s 2 January correction authority extends C562 and the two interrupted
+handoffs above. Retain their charges and failures. From C573 use both live
+maps, unique role edit, discovery first and reviewed pin changes only.
+Apply §5 package, service, metadata, build, privilege, recovery, contract
+and integration QA with independent plan and result reviews. Allow six
+120 s setup/readbacks, seven isolated host units (2,440 s together
+including overhead), two 420 s reviews, 4,000 s total and at most four
+corrections including setup. No guest, deployment, signing or release.
+
+**First pass.** Two base controls passed while the combined CLI was
+unavailable (seven failed assertions). The original strict reader rejected
+the stale role before the first binding edit. One setup correction used
+the admitted starting maps and both role readers before writing. The
+second application changed nothing. On `c2c8eef59eaf…` all 72 package,
+238 pre-start, 90 role and 53 handoff cases passed, with 144 policy
+controls in one setup. Five setup/readbacks, five supervised units
+(1,520 s reserved), two reviews. All five retired.
+
+**Review correction.** A NUL in the template path can escape as a raw
+`ValueError` before launch. Use the same refusal as other template read
+errors and check zero effects. Under David’s correction authorization
+extend the same campaign to eight setup/readbacks (including both pairs
+of isolated policy suites), nine supervised units sharing the original
+2,440 s and three reviews. Total 4,660 s, same four-correction cap.
+Recheck the changed role, both maps and the four host selections.
+
+**Final readback.** The [archive reader](../tools/windows-service-fixture/msix/check_package.py#L737)
+refuses a resealed event replacement against the separate build pin.
+The [deployment owner](../tools/windows-service-fixture/msix/prestart_deployment_owner.py#L345)
+refuses the malformed path before either start or capture claim. Later
+template change retires both actors. On `259babbc1947…` all four
+selections (453 cases) and 144 policy cases passed. Independent review
+confirmed both maps, 204 direct bindings checked by the coordinator,
+the rosters and retirement. Product `b53ba9781b4a…`, service `8c601aefa4e4…`.
+
+Private `msix-guard.rEDlcR0b/evidence.sha256` (`88a01828a70a…`, 275
+files) binds both passes, the initial refusals and the corrections.
+Eight setup/readbacks, nine units (2,402 s reserved, 360.838 s elapsed),
+three reviews and two corrections. The synthetic ZIP's 66,560-byte DLL
+exceeds staging's 65,536-byte cap. No generated-DLL staging, Windows,
+signing, trust or activation claim follows.
+
+### C576 Carry one service and UI build into the portable MSIX inputs — 2 January 2027
+
+**P3/P5/P6 · W11-W05/10 · MD-P4 · CHECK-1/2/14/18/20/23/25/26/27.**
+I own the shared inputs, links and package readback. Reuse C574’s maps
+and the C507 graph, source and two-profile refusal checks before linking
+the baseline-first Engine and Broker. Bind both to a fresh C246-style
+guarded UI and Observe export. Require the original PE/PDBs and artwork,
+generation, pins and source agreement at the real pair and PRI readers.
+Reject a stale pair, a changed role and incorrect service startup.
+Restore and reread. No MakePRI, Windows launch, signing or publication.
+
+**§5 plan and limits.** Apply dependency and service custody, strict
+contracts, metadata and build security to the C424 compiler and restored
+vendor. Keep the original Slint 1.18.1 winit/software, AccessKit and
+Fluent embedded files, UI-M0 fixtures and D1–D3 holds. Use package,
+resource, static, integration, negative, lifecycle and fault QA on
+the exports, with independent entry and result review. Stop a dependent
+stage on a missing prerequisite. Allow 16 setup/readbacks at 120 s each,
+16 serial supervised units sharing 5,180 s including overhead, six
+420 s reviews and up to five corrections including setup (9,620 s total).
+Keep spent prior allowances and all native and release gates.
+
+**Static pairing and portable resource inputs passed.** The current lab
+UI and disabled Engine/Broker roles agree over all 885 product inputs
+`b53ba9781b4a…`. The Windows-target build passed 40 lanes and 235 named
+controls. UI and Observe carry generation `f7b12013b144…`. Observe stays
+outside the payload. The actual stager accepted the matched pair,
+rejected C245 (21 missing and 73 changed shared pins) and refused nine
+altered UI/Observe bindings or map cases. Changing one byte at offset
+78 of either service preserved PE/PDB admission but failed its link
+receipt. Restored inputs passed. The PRI preparer bound 55 files,
+53 inventory members and 51 assets. A changed script and manual startup
+for either service refused. Both services remain disabled.
+
+**Evidence on `fcb30852` plus the current overlay.** The first graph
+used a vendor path excluded at link. Re-admission from the identical
+narrow copy passed. Service `8c601aefa4e4…`, graph `d88ad1a90247…`,
+privilege `d464342f5514…`, both GNU profiles (119 platform, 284 fixture
+identities including the separately invoked child), 39 platform
+doctests, 220 readers and four missing/substituted case checks.
+[Service link](../scripts/cross-link-service-fixture.py) `7d4e94814072…`
+and UI `a856af0193bd…` have separate receipts. See
+`matching-roles.lnOg3Fys` index `653590c95c07…`, `link/role-pins`, step 10
+and `ui-index.sha` for the 237-member UI archive `7c80381654f6…`
+and independent readback. Ten units retired (3,285 s reserved).
+Retain 19 backwards UTC samples and step 5’s reversed dates.
+Use monotonic limits. Thirteen setup/readbacks, five independent reviews and
+three corrections including two reviewer read errors used 6,945 s
+of reservations. Owners retired. Reclaimed 124,162,048 bytes of tmpfs
+and about 801 MB on disk from the two recorded private roots.
+
+**Next.** The [PRI handoff](#preserve-the-original-pri-pair-from-collection-to-pack-inputs--12-december-2026)
+requires the original XML, PRI and paired receipt or a new admitted
+51/50 MakePRI run with the same watchdog, descendant and storage checks.
+No complete package, installed behavior, signatures or native credit.

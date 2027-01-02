@@ -789,10 +789,6 @@ impl FixtureConditionedAgreement<'_, '_> {
             Some(budget) => Some(self.operator_support(budget).map_err(Failure::Support)?),
             None => None,
         };
-        let updated: Option<usize> = match event {
-            ConditionedEvent::Seed(_) | ConditionedEvent::Catalogue(..) => None,
-            ConditionedEvent::Renewal(_, index) => Some(index),
-        };
         let rank: ConditionedRank = self
             .rank_conditioned(event, strata)
             .map_err(Failure::Principal)?;
@@ -813,7 +809,9 @@ impl FixtureConditionedAgreement<'_, '_> {
             rank.state,
             FixtureReferenceUpdate {
                 kind: rank.kind,
-                updated,
+                // Only the serial owner can name the stepped catalogue
+                // position. Its live view may have just been withheld.
+                updated: None,
                 principal: rank.position,
                 estimate,
             },
@@ -987,7 +985,8 @@ impl FixtureReferenceUpdate {
         self.kind
     }
 
-    /// Return the replacement position, or none on the initial comparison.
+    /// Return the original stepped position, including a checked nonvoter,
+    /// or none on the initial comparison. This does not indicate credit.
     #[must_use]
     pub const fn updated_position(&self) -> Option<usize> {
         self.updated
@@ -1215,7 +1214,7 @@ impl FixtureConditionedRefresh {
         strata: &[FixturePrincipalStratum],
     ) -> Result<Self, FixtureConditionedCombinationError> {
         let floor: MonotonicNs = self.scores.evaluated_at();
-        self.advance_after(agreement, strata, floor)
+        self.advance_after(agreement, strata, floor, None)
     }
 
     /// Consume the same ordered state with the reference receiver's closing
@@ -1228,6 +1227,7 @@ impl FixtureConditionedRefresh {
         agreement: &FixtureConditionedAgreement<'_, '_>,
         strata: &[FixturePrincipalStratum],
         floor: MonotonicNs,
+        withheld: Option<(FixtureSeriesDeclaration, MonotonicNs)>,
     ) -> Result<Self, FixtureConditionedCombinationError> {
         let population: usize = self.scores.roster_len();
         if self.next >= population {
@@ -1236,21 +1236,33 @@ impl FixtureConditionedRefresh {
         if !self.catalogue_limits().matches(agreement) {
             return Err(Failure::Catalogue);
         }
-        // Establish the exact set from prior declarations before inspecting
-        // replacements. Even an expired predecessor needs a live successor
-        // on its turn. A live dissenter cannot quietly drop out.
+        // The locked acquisition can withhold only the position whose
+        // turn it is. Match its new association before excluding the old
+        // fit. Every other live view, including every dissenter, remains due.
         let views: &[FixtureConditionedView<'_>] = agreement.views();
-        let at: MonotonicNs = views
-            .first()
-            .ok_or(Failure::Invariant)?
-            .fit()
-            .projected_at();
+        let anchor: &FixtureConditionedView<'_> = views.first().ok_or(Failure::Invariant)?;
+        let at: MonotonicNs = anchor.fit().projected_at();
+        let floor: MonotonicNs = floor.max(self.scores.evaluated_at());
+        if let Some((declaration, sent)) = withheld {
+            if self.order == RefreshOrder::Views {
+                return Err(Failure::Catalogue);
+            }
+            let index: usize = self.next;
+            let slot: &mut Option<OriginalSeries> =
+                self.originals.get_mut(index).ok_or(Failure::Invariant)?;
+            let prior: &OriginalSeries = slot.as_ref().ok_or(Failure::Invariant)?;
+            *slot = Some(
+                prior
+                    .replace_unmeasured(declaration, sent, floor, anchor)
+                    .ok_or(Failure::Renewal { index })?,
+            );
+        }
         let mut positions: [usize; MAX_SUPPORTERS] = [0; MAX_SUPPORTERS];
         let order: &mut [usize] = positions.get_mut(..views.len()).ok_or(Failure::Catalogue)?;
         let mut live = order.iter_mut();
         for (index, slot) in self.originals.iter().take(population).enumerate() {
             let prior: &OriginalSeries = slot.as_ref().ok_or(Failure::Invariant)?;
-            if index != self.next && prior.is_unmeasured() {
+            if (index != self.next || withheld.is_some()) && prior.is_unmeasured() {
                 if prior.expired_at(at) {
                     return Err(Failure::Catalogue);
                 }
@@ -1268,7 +1280,7 @@ impl FixtureConditionedRefresh {
             let current: OriginalSeries =
                 OriginalSeries::capture(view).ok_or(Failure::Series { index })?;
             if index == self.next {
-                if !current.renews(prior, floor.max(self.scores.evaluated_at())) {
+                if !current.renews(prior, floor) {
                     return Err(Failure::Renewal { index });
                 }
                 *slot = Some(current);
@@ -1276,10 +1288,10 @@ impl FixtureConditionedRefresh {
                 return Err(Failure::Changed { index });
             }
         }
-        let changed: usize = order
-            .iter()
-            .position(|&index: &usize| index == self.next)
-            .ok_or(Failure::Invariant)?;
+        let changed: Option<usize> = order.iter().position(|&index: &usize| index == self.next);
+        if changed.is_some() == withheld.is_some() {
+            return Err(Failure::Invariant);
+        }
         if self.order != RefreshOrder::Views {
             agreement.check_catalogue_strata(strata)?;
         }
@@ -1318,7 +1330,8 @@ impl FixtureConditionedRefresh {
             order.get(index).copied().ok_or(Failure::Invariant)
         };
         self.observation.principal = self.observation.principal.map(position).transpose()?;
-        self.observation.updated = self.observation.updated.map(position).transpose()?;
+        // One step was consumed even if its position has no live index.
+        self.observation.updated = self.next.checked_sub(1);
         if let Some(estimate) = &mut self.observation.estimate {
             estimate.restore_positions(order, population)?;
         }

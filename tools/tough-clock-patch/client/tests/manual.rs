@@ -517,11 +517,41 @@ struct Preview {
     sha256: [u8; 32],
 }
 
+/// One caller's allowance across cold readers. Zero denies that resource.
+/// These are signed payload bytes, independent of metadata and wire traffic.
+struct TargetBudget {
+    /// Inclusive signed length allowed for any one file.
+    per_file: u64,
+    /// Remaining target opens, including failures.
+    requests_left: u32,
+    /// Remaining signed lengths, including incomplete transfers.
+    bytes_left: u64,
+}
+
+impl TargetBudget {
+    /// Reserve both resources before dispatch or leave both unchanged.
+    /// An attempted open consumes the reservation regardless of its outcome.
+    fn reserve(&mut self, length: u64) -> bool {
+        if length > self.per_file {
+            return false;
+        }
+        let Some(requests): Option<u32> = self.requests_left.checked_sub(1) else {
+            return false;
+        };
+        let Some(bytes): Option<u64> = self.bytes_left.checked_sub(length) else {
+            return false;
+        };
+        self.requests_left = requests;
+        self.bytes_left = bytes;
+        true
+    }
+}
+
 /// Outcome of one confirmed attempt against the offline mirror.
 enum Download {
     /// The signed facts changed. Inspect the new offer before trying again.
     Changed,
-    /// The file exceeds the caller's allowance for this attempt.
+    /// The file or attempt exceeds the caller's remaining allowance.
     OverBudget,
     /// The complete target passed both stream and exact length checks.
     Verified(Vec<u8>),
@@ -542,8 +572,8 @@ impl Preview {
         })
     }
 
-    /// Refresh the selection, then check the caller's inclusive allowance for
-    /// this file's signed payload bytes before opening the target stream.
+    /// Refresh the selection before charging the original caller. No other
+    /// reader can spend from this allowance while the stream is outstanding.
     /// # Errors
     /// Preserve lookup, transport and terminal digest errors. Return bytes
     /// only after the complete verified stream also matches the exact length.
@@ -553,7 +583,7 @@ impl Preview {
         origin: &Path,
         state: &Path,
         now: Timestamp,
-        payload_limit: u64,
+        budget: &mut TargetBudget,
         requests: Requests,
     ) -> Check<Download> {
         let current: Repository = observe(runtime, origin, state, now, requests)?;
@@ -561,9 +591,11 @@ impl Preview {
         if self != selected {
             return Ok(Download::Changed);
         }
-        if selected.length > payload_limit {
+        if !budget.reserve(selected.length) {
             return Ok(Download::OverBudget);
         }
+        // Tough lends an opaque stream. Finish it here with the allowance
+        // still exclusively borrowed, including terminal digest verification.
         let stream = runtime
             .block_on(current.read_target(&selected.name))?
             .ok_or("missing confirmed target")?;
@@ -608,6 +640,11 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
     preview.deliveries(&origin, &[])?;
 
     // The bytes are still present when a new attempt reaches exact equality.
+    let mut budget: TargetBudget = TargetBudget {
+        per_file: 14_629,
+        requests_left: 2,
+        bytes_left: 43_887,
+    };
     let late: Requests = Requests::default();
     let failure: Error = *selection
         .clone()
@@ -616,7 +653,7 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
             &origin,
             &work.path().join("late"),
             expiry,
-            14_629,
+            &mut budget,
             late.clone(),
         )
         .err()
@@ -630,28 +667,35 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
         }
     ));
     late.deliveries(&origin, &[])?;
+    assert_eq!((budget.requests_left, budget.bytes_left), (2, 43_887));
 
     // Same fresh metadata and healthy file. One byte short must stop even
     // the first target request, while an exact fit can complete.
+    let mut smaller: TargetBudget = TargetBudget {
+        per_file: 14_628,
+        requests_left: 1,
+        bytes_left: 14_629,
+    };
     let short: Requests = Requests::default();
     let refused: Download = selection.clone().download(
         &runtime,
         &origin,
         &work.path().join("short"),
         before,
-        14_628,
+        &mut smaller,
         short.clone(),
     )?;
     short.deliveries(&origin, &[])?;
     assert!(matches!(refused, Download::OverBudget));
+    assert_eq!((smaller.requests_left, smaller.bytes_left), (1, 14_629));
 
     let ready: Requests = Requests::default();
-    let Download::Verified(delivered) = selection.clone().download(
+    let Download::Verified(delivered): Download = selection.clone().download(
         &runtime,
         &origin,
         &work.path().join("ready"),
         before,
-        14_629,
+        &mut budget,
         ready.clone(),
     )?
     else {
@@ -659,6 +703,7 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
     };
     assert_eq!(delivered.as_slice(), TARGET);
     ready.deliveries(&origin, std::slice::from_ref(&address))?;
+    assert_eq!((budget.requests_left, budget.bytes_left), (1, 29_258));
 
     // An exact signed description is necessary for transfer. It cannot vouch
     // for the mirror's last byte until the verified stream completes.
@@ -668,12 +713,13 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
     edited.push(b'!');
     fs::write(&path, edited)?;
     let mismatch: Error = *selection
+        .clone()
         .download(
             &runtime,
             &origin,
             &work.path().join("edited"),
             before,
-            14_629,
+            &mut budget,
             tampered.clone(),
         )
         .err()
@@ -681,6 +727,22 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
         .downcast::<Error>()?;
     changed(&mismatch, &address)?;
     drop(runtime);
+    assert_eq!((budget.requests_left, budget.bytes_left), (0, 14_629));
+
+    // A new reader and healthy bytes cannot restore the spent request.
+    fs::write(&path, TARGET)?;
+    let drained: Requests = Requests::default();
+    let blocked: Download = selection.download(
+        &self::runtime()?,
+        &origin,
+        &work.path().join("restored"),
+        before,
+        &mut budget,
+        drained.clone(),
+    )?;
+    drained.deliveries(&origin, &[])?;
+    assert!(matches!(blocked, Download::OverBudget));
+    assert_eq!((budget.requests_left, budget.bytes_left), (0, 14_629));
     // Reconcile after retirement to include traffic from every late clone.
     preview.deliveries(&origin, &[])?;
     late.deliveries(&origin, &[])?;
@@ -688,6 +750,88 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
     ready.deliveries(&origin, std::slice::from_ref(&address))?;
     tampered.deliveries(&origin, std::slice::from_ref(&address))?;
     work.close()?;
+    Ok(())
+}
+
+/// Lose one open, then retry from new runtimes against the repaired mirror.
+/// The last request fits at equality and cannot start one signed byte short.
+#[test]
+fn cold_transfers_retain_the_original_signed_byte_budget() -> Check {
+    let now: Timestamp = "2026-12-30T19:00:00Z".parse()?;
+    let balances: [(u64, u64, u64); 2] = [(43_886, 29_257, 14_628), (43_887, 29_258, 14_629)];
+    for (initial, after_miss, after_success) in balances {
+        let work: TempDir = TempDir::new()?;
+        let origin: PathBuf = work.path().join("origin");
+        mirror(&origin)?;
+        let path: PathBuf = origin.join(format!("targets/manual_repo/{DIGEST}.basic_repo.py"));
+        let address: Url = Url::from_file_path(&path).map_err(|()| "published target")?;
+        let mut budget: TargetBudget = TargetBudget {
+            per_file: 14_630,
+            requests_left: 3,
+            bytes_left: initial,
+        };
+        let preview: Requests = Requests::default();
+        let choice: Preview = Preview::inspect(&observe(
+            &runtime()?,
+            &origin,
+            &work.path().join("preview"),
+            now,
+            preview.clone(),
+        )?)?;
+        preview.deliveries(&origin, &[])?;
+
+        // Only the preview and allowance survive each fresh runtime and reader.
+        let attempt =
+            |state: &str, trace: &Requests, funds: &mut TargetBudget| -> Check<Download> {
+                choice.clone().download(
+                    &runtime()?,
+                    &origin,
+                    &work.path().join(state),
+                    now,
+                    funds,
+                    trace.clone(),
+                )
+            };
+        // The transport never returns a stream for the first attempt.
+        fs::remove_file(&path)?;
+        let absent: Requests = Requests::default();
+        let failure: Error = *attempt("missing", &absent, &mut budget)
+            .err()
+            .ok_or("missing target admitted")?
+            .downcast::<Error>()?;
+        absent.deliveries(&origin, std::slice::from_ref(&address))?;
+        missing(&failure, &address)?;
+        assert_eq!((budget.requests_left, budget.bytes_left), (2, after_miss));
+
+        fs::write(&path, TARGET)?;
+        let repaired: Requests = Requests::default();
+        let retry: Download = attempt("repaired", &repaired, &mut budget)?;
+        let Download::Verified(first): Download = retry else {
+            return Err("funded retry refused".into());
+        };
+        repaired.deliveries(&origin, std::slice::from_ref(&address))?;
+        assert_eq!(first.as_slice(), TARGET);
+        assert_eq!(
+            (budget.requests_left, budget.bytes_left),
+            (1, after_success)
+        );
+
+        let last: Requests = Requests::default();
+        let result: Download = attempt("last", &last, &mut budget)?;
+        if after_success == 14_628 {
+            last.deliveries(&origin, &[])?;
+            assert!(matches!(result, Download::OverBudget));
+            assert_eq!((budget.requests_left, budget.bytes_left), (1, 14_628));
+        } else {
+            last.deliveries(&origin, std::slice::from_ref(&address))?;
+            let Download::Verified(second): Download = result else {
+                return Err("exact retry refused".into());
+            };
+            assert_eq!(second.as_slice(), TARGET);
+            assert_eq!((budget.requests_left, budget.bytes_left), (0, 0));
+        }
+        work.close()?;
+    }
     Ok(())
 }
 
@@ -753,17 +897,23 @@ fn changed_file_requires_another_preview_before_dispatch() -> Check {
     ];
     let records: [Requests; 4] =
         std::array::from_fn(|_: usize| -> Requests { Requests::default() });
+    let mut budget: TargetBudget = TargetBudget {
+        per_file: 14_630,
+        requests_left: 1,
+        bytes_left: 14_630,
+    };
     for ((kind, prior), requests) in wrong.into_iter().zip(&records) {
         let delivered: Download = prior.download(
             &runtime,
             &origin,
             &work.path().join(kind),
             fresh,
-            14_629,
+            &mut budget,
             requests.clone(),
         )?;
         requests.deliveries(&origin, &[])?;
         assert!(matches!(delivered, Download::Changed), "{kind}");
+        assert_eq!((budget.requests_left, budget.bytes_left), (1, 14_630));
     }
     drop(runtime);
     preview.deliveries(&origin, &[])?;

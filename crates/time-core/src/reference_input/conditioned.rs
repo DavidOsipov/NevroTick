@@ -222,12 +222,46 @@ impl<'chart> FixtureCatalogueReference<'chart> {
         agreement: &'step FixtureConditionedAgreement<'step, 'step>,
         strata: &[FixturePrincipalStratum],
     ) -> Result<FixturePendingReference<'step, 'chart>, Failure> {
+        self.replace(chart, agreement, strata, None)
+    }
+
+    /// Withhold only the next position on a complete, authenticated
+    /// contradiction. The caller must verify the original receipts, clock,
+    /// issuer and leading send, and hold all guards through close. No new
+    /// observation is credited. Other pending observations can still earn
+    /// a reference. Failure consumes this ordered acquisition.
+    /// # Errors
+    /// Refuse a changed declaration, stale evidence, a send before the
+    /// previous close, a missing live neighbor or a failed calculation.
+    pub fn advance_unmeasured<'step>(
+        self,
+        chart: &'step FixtureAffineChart,
+        agreement: &'step FixtureConditionedAgreement<'step, 'step>,
+        strata: &[FixturePrincipalStratum],
+        declaration: FixtureSeriesDeclaration,
+        sent: MonotonicNs,
+    ) -> Result<FixturePendingReference<'step, 'chart>, Failure> {
+        self.replace(chart, agreement, strata, Some((declaration, sent)))
+    }
+
+    /// Stage the original receiver and outgoing projection once per turn.
+    /// # Errors
+    /// Preserve the ordered score owner's first refusal without fallback.
+    fn replace<'step>(
+        self,
+        chart: &'step FixtureAffineChart,
+        agreement: &'step FixtureConditionedAgreement<'step, 'step>,
+        strata: &[FixturePrincipalStratum],
+        withheld: Option<(FixtureSeriesDeclaration, MonotonicNs)>,
+    ) -> Result<FixturePendingReference<'step, 'chart>, Failure> {
         Ok(FixturePendingReference {
             receiver: self.receiver,
             chart,
             agreement,
             outgoing: self.scores.outgoing_projection(),
-            scores: self.scores.advance_after(agreement, strata, self.closed)?,
+            scores: self
+                .scores
+                .advance_after(agreement, strata, self.closed, withheld)?,
         })
     }
 

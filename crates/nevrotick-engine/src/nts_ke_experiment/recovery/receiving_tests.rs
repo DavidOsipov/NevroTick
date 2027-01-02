@@ -591,7 +591,7 @@ fn exercise_history(case: HistoryCase) -> Result<(), Failure> {
         history_initial(&mut owner, &control, if tight { 13 } else { 0 })?
             .commit_first_for_successor(&mut owner)?
             .into_first_history(&bound)?
-            .into_worker_history(&control.first_receipt_identity)?
+            .into_worker_history(&control.origin_ke.identity)?
     };
     assert_eq!(work.snapshot(), (1, 1, if tight { 35 } else { 61 }));
     assert_eq!(first.history().receipt().serial(), 1);

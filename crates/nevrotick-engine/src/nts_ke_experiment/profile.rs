@@ -49,7 +49,7 @@ pub enum CertificateTimeProvenance {
 }
 
 /// Inclusive process-local bounds surrounding the original full TLS handshake.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Eq, PartialEq)]
 pub(super) struct FullAuthenticationBracket([Instant; 2]);
 
 impl FullAuthenticationBracket {
@@ -164,7 +164,38 @@ enum OriginalNativeObservation {
     },
 }
 
-/// Actual negotiated profile retained beside the same-connection material.
+/// Copyable historical facts for a packet receipt. No native payload, keys,
+/// current trust or authority can leave the job through this projection.
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) struct AuthenticationHistory {
+    /// The verifier and wall-time input selected for this connection.
+    provenance: CertificateTimeProvenance,
+    /// Original full handshake, absent for some diagnostic operations.
+    bracket: Option<FullAuthenticationBracket>,
+    /// The native receipt belonged to this same full handshake.
+    #[cfg(windows)]
+    native_observed: bool,
+}
+
+impl AuthenticationHistory {
+    /// Historical wall-time input, independent of current clock accuracy.
+    pub(super) const fn provenance(self) -> CertificateTimeProvenance {
+        self.provenance
+    }
+
+    /// Original bounds, never renewed by UDP processing.
+    pub(super) const fn bracket(self) -> Option<FullAuthenticationBracket> {
+        self.bracket
+    }
+
+    /// Report historical completeness without exposing a certificate or name.
+    #[cfg(windows)]
+    pub(super) const fn native_observed(self) -> bool {
+        self.native_observed
+    }
+}
+
+/// Actual negotiated profile moved once from the candidate to its original job.
 pub(super) struct StrictProfile {
     /// Exact TLS-1.3 suite, captured from the completed connection.
     _suite: Suite,
@@ -276,12 +307,28 @@ impl StrictProfile {
         self.full_authentication_bracket
     }
 
-    /// Inspect only receipt presence and its original bounds in native controls.
-    /// This test-only projection exposes no native payload or authority constructor.
+    /// Snapshot at commit or recheck against the actual profile under the
+    /// receiving guards. Observation failure alone never changes TLS success.
+    pub(super) fn history(&self) -> AuthenticationHistory {
+        AuthenticationHistory {
+            provenance: self.certificate_time_provenance(),
+            bracket: self.full_authentication_bracket(),
+            #[cfg(windows)]
+            native_observed: self
+                .original_native_bracket()
+                .is_ok_and(|bounds: [Instant; 2]| {
+                    self.full_authentication_bracket
+                        .map(FullAuthenticationBracket::bounds)
+                        == Some(bounds)
+                }),
+        }
+    }
+
+    /// Read the original historical receipt, never a new trust assessment.
     /// # Errors
     /// Return the retained bounded reason when original history is unavailable.
-    #[cfg(all(test, windows))]
-    pub(super) fn original_native_control_status(
+    #[cfg(windows)]
+    pub(super) fn original_native_bracket(
         &self,
     ) -> Result<[Instant; 2], rustls_platform_verifier::ObservationUnavailable> {
         let Self {

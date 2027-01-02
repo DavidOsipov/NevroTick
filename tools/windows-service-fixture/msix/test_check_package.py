@@ -354,7 +354,8 @@ class PackageReaderTests(unittest.TestCase):
         })
         return report
 
-    def test_guarded_build_checks_the_original_role_exports_against_the_archive(self) -> None:
+    def stage_guarded_images(self) -> tuple[str, ...]:
+        """Retain the two static service exports and the matching Inert build outside the archive."""
         from test_prepare_payload import write_guarded_role_export, write_inert_static_build
 
         role_receipt: Path = self.root / "cross-fixture.json"
@@ -377,9 +378,102 @@ class PackageReaderTests(unittest.TestCase):
             "--guarded-inert", str(inert_build / INERT),
             "--guarded-inert-receipt-sha256", inert_pin,
         )
-        exact: dict[str, bytes] = {**self.payload, **role_images, INERT: inert_image}
-        for name, data in exact.items():
+        self.payload.update(role_images)
+        self.payload[INERT] = inert_image
+        for name, data in self.payload.items():
             (self.payload_dir / name).write_bytes(data)
+        return guarded
+
+    def test_guarded_event_archive_binds_every_unsigned_image(self) -> None:
+        guarded: tuple[str, ...] = self.stage_guarded_images()
+        resource: Path = self.add_event_resource()
+        original: bytes = self.payload[EVENT_RESOURCE]
+        pin: str = sha256(original).hexdigest()
+        evidence: tuple[str, ...] = (*guarded, "--guarded-event-resource-sha256", pin)
+        types: bytes = content_types(EVENT_DEFAULT_TYPE)
+        self.write_package(types_xml=types)
+        healthy: subprocess.CompletedProcess[str] = self.run_reader(include_event_resource=True, guarded=evidence)
+        self.assertEqual(healthy.returncode, 0, healthy.stderr)
+        self.assertEqual(healthy.stderr, "")
+        report: dict[str, object] = json.loads(healthy.stdout)
+        self.assertEqual(report["status"], "unsigned-guarded-scmfixture-event-package-checked")
+        self.assertEqual(report["signing_inventory"], expected_signing_inventory(include_event_resource=True))
+        self.assertEqual(report["guarded_build"], {
+            "scope": "static-guarded-archive-members",
+            "service_link_receipt_sha256": sha256((self.root / "cross-fixture.json").read_bytes()).hexdigest(),
+            "inert_build_receipt_sha256": sha256((self.root / "inert-build/receipt.json").read_bytes()).hexdigest(),
+            "event_resource_sha256": pin,
+        })
+        for option, reason in (
+            ("--guarded-service-receipt-sha256", "guarded service link evidence refused"),
+            ("--guarded-inert-receipt-sha256", "guarded Inert build evidence refused"),
+        ):
+            with self.subTest(option=option):
+                wrong: list[str] = list(evidence)
+                wrong[wrong.index(option) + 1] = "0" * 64
+                rejected: subprocess.CompletedProcess[str] = self.run_reader(
+                    include_event_resource=True, guarded=tuple(wrong),
+                )
+                self.assertEqual((rejected.returncode, rejected.stdout), (1, ""), rejected.stderr)
+                self.assertIn(reason, rejected.stderr)
+        # Rebuild every pack-side record after changing just the resource data.
+        changed: bytes = original.replace(b"TEMPLATE", b"MODIFIED")
+        self.assertNotEqual(original, changed)
+        resource.write_bytes(changed)
+        self.payload[EVENT_RESOURCE] = changed
+        self.write_input_set(self.payload)
+        self.assert_accepted(self.write_package(types_xml=types), include_event_resource=True)
+        stale: subprocess.CompletedProcess[str] = self.run_reader(include_event_resource=True, guarded=evidence)
+        self.assertEqual((stale.returncode, stale.stdout), (1, ""), stale.stderr)
+        self.assertIn("archived event resource differs from its selected build", stale.stderr)
+        resource.write_bytes(original)
+        self.payload[EVENT_RESOURCE] = original
+        self.write_input_set(self.payload)
+        self.write_package(types_xml=types)
+        restored: subprocess.CompletedProcess[str] = self.run_reader(include_event_resource=True, guarded=evidence)
+        self.assertEqual(restored.returncode, 0, restored.stderr)
+        self.assertEqual(json.loads(restored.stdout)["guarded_build"], report["guarded_build"])
+        # A matching pin still leaves the resource-only PE check due.
+        executable: bytearray = bytearray(original)
+        struct.pack_into("<I", executable, 144 + 16, 4096)
+        resource.write_bytes(executable)
+        tampered: dict[str, bytes] = {**self.payload, EVENT_RESOURCE: bytes(executable)}
+        self.write_input_set(tampered)
+        self.write_package(payload=tampered, types_xml=types)
+        refused: subprocess.CompletedProcess[str] = self.run_reader(
+            include_event_resource=True, guarded=(*evidence[:-1], sha256(executable).hexdigest()),
+        )
+        self.assertEqual((refused.returncode, refused.stdout), (1, ""), refused.stderr)
+        self.assertIn(f"{EVENT_RESOURCE} resource-only PE differs", refused.stderr)
+
+    def test_guarded_event_selection_requires_both_profiles_and_the_original_pin(self) -> None:
+        guarded: tuple[str, ...] = self.stage_guarded_images()
+        self.add_event_resource()
+        self.write_package(types_xml=content_types(EVENT_DEFAULT_TYPE))
+        pin: tuple[str, str] = ("--guarded-event-resource-sha256", sha256(self.payload[EVENT_RESOURCE]).hexdigest())
+        for evidence, event in (
+            (guarded, True), ((*guarded, pin[0], "A" * 64), True),
+            ((*guarded, *pin, *pin), True),
+            ((*guarded, *pin), False), (pin, True), (pin, False),
+        ):
+            with self.subTest(evidence=evidence, event=event):
+                result: subprocess.CompletedProcess[str] = self.run_reader(guarded=evidence, include_event_resource=event)
+                self.assertEqual((result.returncode, result.stdout), (1, ""), result.stderr)
+                self.assertIn("guarded event resource", result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+        conflict: subprocess.CompletedProcess[str] = self.run_reader(include_event_resource=True, signed_fixture=True)
+        self.assertEqual((conflict.returncode, conflict.stdout), (2, ""))
+        self.assertIn("not allowed with argument", conflict.stderr)
+
+    def test_guarded_build_checks_the_original_role_exports_against_the_archive(self) -> None:
+        guarded: tuple[str, ...] = self.stage_guarded_images()
+        role_receipt: Path = self.root / "cross-fixture.json"
+        role_bytes: bytes = role_receipt.read_bytes()
+        role_report: dict[str, object] = json.loads(role_bytes)
+        role_pin: str = sha256(role_bytes).hexdigest()
+        inert_pin: str = sha256((self.root / "inert-build/receipt.json").read_bytes()).hexdigest()
+        inert_image: bytes = self.payload[INERT]
+        exact: dict[str, bytes] = self.payload
         self.write_input_set(exact)
         self.write_package(payload=exact)
         positive: subprocess.CompletedProcess[str] = self.run_reader(guarded=guarded)

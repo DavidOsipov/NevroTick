@@ -458,7 +458,7 @@ source_sha256 = [
     { path = "tools/windows-service-fixture/msix/inert_v3.c", sha256 = "e3dc8af8e931437fb825e8e5b1c916a0b7b7ca5ae61e8bdbf66b772f2234050d" },
     { path = "tools/windows-service-fixture/msix/AppxManifest.xml", sha256 = "76f52cde2c3fc40b39a2150f3529df0bcab76d99886293fef81e71e33881b41c" },
     { path = "tools/windows-service-fixture/msix/prepare_payload.py", sha256 = "c886f6946b4f6d965f8f748fa645bea12cb768efa1a3637a17f80b314b21f506" },
-    { path = "tools/windows-service-fixture/msix/check_package.py", sha256 = "b8f9b239a3dd019b4643f643204b086c8824f5fd3feb58c648f90394590e7739" },
+    { path = "tools/windows-service-fixture/msix/check_package.py", sha256 = "97ba83853513bad215e24d0c2c5ce3deea13586077d516708ea766c17de317d7" },
     { path = "tools/windows-service-fixture/msix/build_inert.py", sha256 = "72932dbeb01bdfdb14d83f9d814dc381d258c2cc74444b4375b9394d62c7effa" },
 ]
 
@@ -517,7 +517,7 @@ source_state = "fixture"
 observed_evidence = "source-attribution-only"
 required_evidence = "guest-receiver-helper-source-to-dll-rendered-staged-bytes-loaded-modules-native-policy-installed-package-pending"
 source_sha256 = [
-    { path = "tools/windows-service-fixture/msix/prestart_deployment_owner.py", sha256 = "036df0f4af4bee333f3dc35c62f4ada675b74f44adfaf9c386a1f7e03ab59280" },
+    { path = "tools/windows-service-fixture/msix/prestart_deployment_owner.py", sha256 = "2c8d0e8d026a3422c22cdd87067b2f42d17c16cf42d58ca6e1ce1f082f099108" },
     { path = "tools/windows-service-fixture/msix/prestart_deployment_owner.ps1.in", sha256 = "2268c4513cf6101d3765133e025dbd8fb26fa0aa333bd81b4de13fa2606f0956" },
     { path = "tools/windows-service-fixture/msix/prestart_mapped_deployment.py", sha256 = "bdf70d86f98eb5fbf8f59f112c4e8664f9ae30f98cb176c2199d8da7493c217e" },
     { path = "tools/windows-service-fixture/msix/prestart_deployment_activation.py", sha256 = "6381836c19917e1bdbac2a3cecb01dc3cfb1556f844eccf52cc6af4a97b0d324" },

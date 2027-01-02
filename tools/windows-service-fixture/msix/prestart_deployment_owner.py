@@ -11,7 +11,7 @@ from zipfile import BadZipFile
 from zlib import error as DeflateError
 
 from check_package import (
-    BASE_PAYLOAD, SERVICES, PackageMember, Refused, fixture_payload_sha256, is_sha256, read_fixture_package,
+    BASE_PAYLOAD, SERVICES, PackageMember, fixture_payload_sha256, is_sha256, read_fixture_package,
     read_regular,
 )
 from prestart_deployment_session import (
@@ -146,8 +146,8 @@ def launch_rendered_prestart_session(
     """Join the fixed full-mode renderer to one admitted three-role launch.
 
     The caller supplies independently admitted actors, a signed artifact and
-    continuous quiescence. Compare the original pinned archive, payload and
-    role images before the coordinator attempts any owner or claims captures.
+    continuous quiescence. Check the fixed deployment inputs and the original
+    archive before the coordinator attempts any owner or claims captures.
     The coordinator retains the original deadlines and owns ordered launch and
     retirement. Native held-file trust checks and staged-object custody remain
     with their original owners.
@@ -158,7 +158,7 @@ def launch_rendered_prestart_session(
     require(type(run) is DeploymentRun, "pre-start launches require the base deployment run")
     require_deployment_run(run)
     _remaining(deadline)
-    admitted: DeploymentOwnerInputs = _bind_full_mode_archive(run, inputs)
+    admitted: DeploymentOwnerInputs = _admit_full_mode_inputs(run, inputs, deadline)
     _remaining(deadline)
     return launch_prestart_session(
         run, provisioning, standard, _RenderedDeploymentAttempt(admitted, deployment),
@@ -166,21 +166,23 @@ def launch_rendered_prestart_session(
     )
 
 
-def _bind_full_mode_archive(run: DeploymentRun, inputs: DeploymentOwnerInputs) -> DeploymentOwnerInputs:
-    """Bind actual archive bytes, authored inventory and both role pins before launch."""
-    require(is_sha256(inputs.expected_payload_sha256), "invalid deployment owner payload digest")
-    pins: dict[str, Member] = _snapshot_pins(inputs.pins, _PIN_LIMITS)
+def _admit_full_mode_inputs(
+    run: DeploymentRun, inputs: DeploymentOwnerInputs, deadline: float,
+) -> DeploymentOwnerInputs:
+    """Check the archive and template under the original cutoff and retain the pin snapshot."""
+    pins: dict[str, Member] = _deployment_pins(run, inputs.pins)
+    bindings: list[str] = _deployment_bindings(
+        run.id, inputs.deployment_sid, inputs.signer_sha256, inputs.expected_payload_sha256,
+        inputs.work_milliseconds, inputs.retirement_milliseconds, full_prestart=True,
+    )
     archive: Member = pins["archive"]
-    require(archive.sha256 == run.signed_package_sha256
-            and pins["identity_module"].sha256 == run.companion_sha256
-            and pins["observer"].sha256 == run.observer_sha256,
-            "deployment owner pins differ from the admitted run")
     path: Path = inputs.signed_archive
     require(isinstance(path, Path) and path.is_absolute(), "pre-start signed archive requires an absolute path")
     try:
         raw: bytes = read_regular(path, archive.size, "pre-start signed archive")
     except (OSError, ValueError) as error:
         raise ReceiptRefused("pre-start signed archive read refused") from error
+    _remaining(deadline)
     require(len(raw) == archive.size and sha256(raw).hexdigest() == archive.sha256,
             "pre-start signed archive bytes differ from the admitted pin")
     try:
@@ -193,6 +195,8 @@ def _bind_full_mode_archive(run: DeploymentRun, inputs: DeploymentOwnerInputs) -
         body: bytes = members[name].data
         require(Member(len(body), sha256(body).hexdigest()) == expected,
                 f"pre-start signed archive role pin differs: {name}")
+    _remaining(deadline)
+    _prepare_owner(inputs.template, inputs.template_pin, bindings, pins)
     return replace(inputs, pins=pins)
 
 
@@ -224,6 +228,30 @@ def render_deployment_owner(
     if full_prestart:
         require(isinstance(run, Run), "full pre-start requires both admitted access actors")
         require_run(run)
+    bindings: list[str] = _deployment_bindings(
+        run_id, deployment_sid, signer_sha256, expected_payload_sha256,
+        work_milliseconds, retirement_milliseconds, full_prestart=full_prestart,
+    )
+    return _render_owner(template, template_pin, bindings, _deployment_pins(run, pins))
+
+
+def _deployment_pins(run: DeploymentRun, pins: Mapping[str, Member]) -> dict[str, Member]:
+    """Bind the checked deployment roster to the original package and observer inputs."""
+    bound_pins: dict[str, Member] = _snapshot_pins(pins, _PIN_LIMITS)
+    require(
+        bound_pins["archive"].sha256 == run.signed_package_sha256
+        and bound_pins["identity_module"].sha256 == run.companion_sha256
+        and bound_pins["observer"].sha256 == run.observer_sha256,
+        "deployment owner pins differ from the admitted run",
+    )
+    return bound_pins
+
+
+def _deployment_bindings(
+    run_id: UUID, deployment_sid: str, signer_sha256: str, expected_payload_sha256: str,
+    work_milliseconds: int, retirement_milliseconds: int, *, full_prestart: bool,
+) -> list[str]:
+    """Check the fixed deployment settings before encoding them as literal bindings."""
     require(is_prestart_sid_text(deployment_sid), "invalid deployment owner SID")
     require(
         type(signer_sha256) is str and SHA256.fullmatch(signer_sha256) is not None,
@@ -236,14 +264,7 @@ def render_deployment_owner(
         and retirement_milliseconds - work_milliseconds <= 30_000,
         "invalid deployment owner deadlines",
     )
-    bound_pins: dict[str, Member] = _snapshot_pins(pins, _PIN_LIMITS)
-    require(
-        bound_pins["archive"].sha256 == run.signed_package_sha256
-        and bound_pins["identity_module"].sha256 == run.companion_sha256
-        and bound_pins["observer"].sha256 == run.observer_sha256,
-        "deployment owner pins differ from the admitted run",
-    )
-    bindings: list[str] = [
+    return [
         f"[guid]$expectedRunId = '{run_id}'",
         "[string]$ownerRole = 'deployment'",
         f"[string]$expectedActorSid = '{deployment_sid}'",
@@ -253,7 +274,6 @@ def render_deployment_owner(
         f"[int]$retirementMilliseconds = {retirement_milliseconds}",
         "[bool]$fullPrestart = " + ("$true" if full_prestart else "$false"),
     ]
-    return _render_owner(template, template_pin, bindings, bound_pins)
 
 
 def render_prestart_access_owner(
@@ -318,18 +338,18 @@ def _snapshot_pins(pins: Mapping[str, Member], limits: Mapping[str, int]) -> dic
     return {label: bound_pins[label] for label in limits}
 
 
-def _render_owner(
+def _prepare_owner(
     template: Path, template_pin: Member, bindings: list[str], pins: Mapping[str, Member],
-) -> tuple[bytes, Member]:
-    """Render one closed binding block into the original verified template."""
+) -> tuple[list[bytes], bytes]:
+    """Verify the pinned template, unique insertion point and exact bound entry size."""
     _check_pin(template_pin, _TEMPLATE_LIMIT, "template")
     require(
-        template.name == "prestart_deployment_owner.ps1.in" and template.is_absolute(),
+        isinstance(template, Path) and template.name == "prestart_deployment_owner.ps1.in" and template.is_absolute(),
         "invalid deployment owner template path",
     )
     try:
         source: bytes = read_regular(template, template_pin.size, "deployment owner template")
-    except (OSError, Refused) as error:
+    except (OSError, ValueError) as error:
         raise ReceiptRefused("deployment owner template read refused") from error
     require(
         len(source) == template_pin.size and sha256(source).hexdigest() == template_pin.sha256,
@@ -346,8 +366,19 @@ def _render_owner(
         "",
     ]
     block: bytes = "\n".join(binding_lines).encode("ascii")
+    entry_size: int = len(source) - len(_BINDINGS) + len(block)
+    require(entry_size <= _TEMPLATE_LIMIT, "deployment owner entry size exceeds limit")
+    return lines, block
+
+
+def _render_owner(
+    template: Path, template_pin: Member, bindings: list[str], pins: Mapping[str, Member],
+) -> tuple[bytes, Member]:
+    """Recheck the staged inputs at use and pin the entry built from that same read."""
+    lines: list[bytes]
+    block: bytes
+    lines, block = _prepare_owner(template, template_pin, bindings, pins)
     entry: bytes = b"".join(block if line == _BINDINGS else line for line in lines)
-    require(len(entry) <= _TEMPLATE_LIMIT, "deployment owner entry size exceeds limit")
     return entry, Member(len(entry), sha256(entry).hexdigest())
 
 

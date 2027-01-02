@@ -79,9 +79,16 @@ python3 -I -B tools/windows-service-fixture/msix/check_package.py \
 Success has status `unsigned-guarded-scmfixture-package-checked` and records
 both original receipt digests. The reader requires the admitted MakeAppx
 SDK digests in the inventory, and compares the three exact archive member
-bytes with their separately admitted static builds. Signing,
-installed activation and native startup need their own evidence. Select the
-signed or event-resource check separately for those fixture profiles.
+bytes with their separately admitted static builds.
+
+For the unsigned fixture with event messages, also pass
+`--include-event-resource --guarded-event-resource-sha256 "$event_dll_sha256"`.
+Take the DLL’s `sha256` from the independently admitted event build receipt
+used at staging. A digest from the packing inventory cannot establish that
+identity. The reader checks the fourth member and its resource-only PE
+structure before returning `unsigned-guarded-scmfixture-event-package-checked`.
+Keep signed-fixture inspection separate. Signing, installed activation and
+native startup need their own evidence.
 
 Run the payload publication and unsigned package reader regressions with
 `python3 -I -B -m unittest discover -s tools/windows-service-fixture/msix`.

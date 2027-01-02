@@ -1306,7 +1306,7 @@ impl<'a> AssociationOwner<'a> {
         self.check_send_owner(&ticket, sender.control())?;
         let remote: SocketAddr = self.material.udp;
         let authentication: Option<super::super::profile::FullAuthenticationBracket> =
-            self.material.profile.full_authentication_bracket();
+            self.full_authentication_bracket();
         let prior_commit: Option<Instant> = self
             .ledger
             .prior_authentication
@@ -1797,6 +1797,9 @@ impl<'a> AssociationOwner<'a> {
                     charged,
                     staged,
                     span,
+                    #[cfg(test)]
+                    || -> Instant { stage_clock.read() },
+                    #[cfg(not(test))]
                     Instant::now,
                     |_, receipt, replacement, submission| (receipt, replacement, submission),
                 )?;

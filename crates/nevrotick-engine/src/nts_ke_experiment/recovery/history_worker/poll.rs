@@ -279,6 +279,8 @@ enum Trial {
     RoomForBoth,
     NoLearning,
     Withdrawal,
+    /// Retire the whole chart after the last renewed fit and before the close.
+    Calendar,
     /// Withdraw an actual supplier at the extra turn's final close.
     LastWithdrawal,
     Gap,
@@ -1085,6 +1087,8 @@ fn decision_sample(
 }
 
 /// Reconcile attempts with staged comparisons and successful closes.
+/// # Errors
+/// Preserve a missing ordinary terminal in the initial pass.
 /// # Panics
 /// The interrupted pass may not restart or issue an additional loan.
 fn check_attempts(
@@ -1094,7 +1098,10 @@ fn check_attempts(
     submitted: usize,
     staged: usize,
     measured: usize,
-) {
+) -> Result<(), Failure> {
+    for series in pair.first().series() {
+        last(series)?;
+    }
     let expected: usize = if confirm && trial != Trial::Withdrawal {
         5
     } else {
@@ -1122,6 +1129,7 @@ fn check_attempts(
             .and_then(ManagedProtectedCatalogueReport::operator_decision)
             .and_then(Result::err),
     );
+    Ok(())
 }
 
 /// Intervene after the fresh series without changing its captured receipts.
@@ -1204,7 +1212,7 @@ fn acquire(
     worker: super::PassWorker<super::ManagedWorker>,
     probe: &PassProbe<'_>,
     leases: Vec<Option<HistoryMappingLease>>,
-    (renewed, clock): (&[Arc<HistoryMappingOwner>], &HistoryClock),
+    (renewed, clock): (&[Arc<HistoryMappingOwner>], &Arc<HistoryClock>),
     gap: Instant,
     principal: &SourceHandle,
 ) -> Result<
@@ -1215,6 +1223,7 @@ fn acquire(
     ),
     Failure,
 > {
+    use super::super::persistent_source::after_event;
     use crate::nts_ke_experiment::managed_preview::{ReferenceObserver, ReferenceTurn};
     let peer: SocketAddr = SocketAddr::from(([127, 0, 0, 2], 123));
     let binding: SourceBinding = principal.bind(peer).map_err(Failure::SourcePolicy)?;
@@ -1242,6 +1251,7 @@ fn acquire(
     } else {
         None
     };
+    let mut successor: Option<Arc<HistoryClock>> = None;
     let (pair, submitted): (ManagedProtectedCataloguePairReport, usize) = probe.run_on(
         worker,
         Some(ReturnTrial::Refresh(RefreshTrial::Equal)),
@@ -1295,12 +1305,14 @@ fn acquire(
          -> () {
             assert!(support.is_none());
             stage_poll_input(probe, renewed, trial, &staged, estimate.is_some());
+            if trial == Trial::Calendar && staged.get() == 3 {
+                successor = after_event(probe.authority, clock, Instant::now(), 24).ok();
+                assert!(successor.is_some());
+            }
         },
     )?;
+    assert_eq!(successor.is_some(), trial == Trial::Calendar);
     assert_eq!(sequence.next(), None);
-    for series in pair.first().series() {
-        last(series)?;
-    }
     check_attempts(
         trial,
         probe.confirmation.is_some(),
@@ -1308,7 +1320,7 @@ fn acquire(
         submitted,
         staged.get(),
         measured.get(),
-    );
+    )?;
     Ok((pair, preflight.take().ok_or(Failure::Control)?, injected))
 }
 
@@ -1366,7 +1378,7 @@ fn check_renewal(
     let terminal: &ManagedProtectedReceipt = last(&replacement.series()[1])?;
     let sent: Instant = terminal.application_clock_captures()[0].monotonic_after();
     let mut decision: Instant = terminal.application_clock_captures()[2].monotonic_after();
-    if trial == Trial::Withdrawal {
+    if matches!(trial, Trial::Withdrawal | Trial::Calendar) {
         assert_eq!(
             replacement.operator_decision(),
             Some(Err(ProtectedHistoryError::MappingWithdrawn))
@@ -1728,6 +1740,7 @@ const fn expected_spacing(trial: Trial) -> Duration {
         | Trial::LastReservation
         | Trial::NoLearning
         | Trial::Withdrawal
+        | Trial::Calendar
         | Trial::LastWithdrawal
         | Trial::Gap
         | Trial::OutgoingInput(Relation::Less)
@@ -2030,6 +2043,16 @@ fn poll_after_movement(
         trial, &probe, &principal, original, sent, decision, injected,
     )?;
     check_prior(prior, &pair, received)
+}
+
+/// A normally supported renewal loses its extra interval at calendar retirement.
+/// # Errors
+/// Preserve the real peer, worker, issuer and sender failures.
+#[test]
+fn history_worker_cancels_poll_at_calendar_retirement() -> Result<(), Failure> {
+    static SLOT: WorkerSlot = WorkerSlot::new();
+    static CLAIM: ProcessAdmission = ProcessAdmission::new();
+    observe(Trial::Calendar, (&SLOT, &CLAIM))
 }
 
 /// Check denial and exact next eligibility on either side of a stable renewal.

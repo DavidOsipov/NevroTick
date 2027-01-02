@@ -1008,6 +1008,57 @@ mod configuration {
         Ok(())
     }
 
+    /// Refuse a futile maintenance request if no installed UDP route can
+    /// possibly send before the original cutoff. Never bind or debit a peer.
+    /// KE still chooses the actual endpoint and the sender rechecks both floors.
+    /// # Errors
+    /// Preserve policy loss, sticky exhaustion, refusal and impossible timing.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    pub(super) fn check_maintenance_routes(
+        selected: &SourceConfigurationSnapshot,
+        guard: &PolicyGuard<'_>,
+        cutoff: Instant,
+    ) -> Result<(), SourcePolicyError> {
+        let state: &super::PolicyState = guard.state()?;
+        let source: &super::Record = state.record(RecordKey::Source(selected.source.index))?;
+        let target: &crate::KePreviewTarget = selected
+            .preview_target
+            .as_ref()
+            .ok_or(SourcePolicyError::ConfigurationChanged)?;
+        let mut refusal: SourcePolicyError = SourcePolicyError::InvalidEndpoint;
+        for key in selected.addresses.keys.iter().flatten() {
+            // KE can change only the port on the original numeric peer.
+            let port: u16 = match *key {
+                EndpointKey::V4(_, port) | EndpointKey::V6(_, port, _) => port,
+            };
+            if EndpointKey::new(SocketAddr::new(target.peer().ip(), port))? != *key {
+                continue;
+            }
+            let endpoint: Option<&super::EndpointRecord> =
+                state.endpoints.iter().find(|entry| entry.key == Some(*key));
+            if endpoint.is_none() && !state.endpoints.iter().any(|entry| entry.key.is_none()) {
+                if refusal != SourcePolicyError::NotDue {
+                    refusal = SourcePolicyError::Capacity;
+                }
+                continue;
+            }
+            match source.earliest_with(endpoint.map(|entry: &super::EndpointRecord| &entry.record))
+            {
+                Ok(Some(floor)) if floor >= cutoff => refusal = SourcePolicyError::NotDue,
+                Ok(_) => return Ok(()),
+                Err(reason)
+                    if refusal == SourcePolicyError::InvalidEndpoint
+                        || (reason != SourcePolicyError::Disabled
+                            && refusal == SourcePolicyError::Disabled) =>
+                {
+                    refusal = reason;
+                }
+                Err(_) => {}
+            }
+        }
+        Err(refusal)
+    }
+
     /// Force the genuine installed revision to its last valid value for a boundary test.
     /// # Errors
     /// Refuse unknown, absent or already exhausted configuration.
@@ -1724,6 +1775,20 @@ impl Record {
         self.changed = true;
     }
 
+    /// Combine one source with its exact endpoint, if already bound. An
+    /// unbound endpoint has no floor and cannot remove the source's floor.
+    /// # Errors
+    /// Refuse either record's retained denial or unavailable state.
+    fn earliest_with(&self, endpoint: Option<&Self>) -> Result<Option<Instant>, SourcePolicyError> {
+        self.available()?;
+        if let Some(peer) = endpoint {
+            peer.available()?;
+            Ok(self.floor.max(peer.floor))
+        } else {
+            Ok(self.floor)
+        }
+    }
+
     /// Current receive availability intentionally ignores the next-send floor.
     /// # Errors
     /// Refuse a sticky unavailable record or its retained direct server refusal.
@@ -1765,6 +1830,10 @@ struct EndpointRecord {
 
 /// Private canonical state; only short checked transactions may mutate it.
 struct PolicyState {
+    /// Original post-event chart for every position, including empty slots.
+    /// No peer, source replacement or watchdog can clear this requirement.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    calendar: Option<crate::nts_ke_experiment::CalendarBarrier>,
     /// Immutable admitted bounds, retained across all sessions.
     limits: SourcePolicyLimits,
     /// Fixed source catalogue.
@@ -1849,9 +1918,7 @@ impl PolicyState {
         self.binding(binding)?;
         let source = self.record(RecordKey::Source(binding.source.index))?;
         let endpoint = self.record(RecordKey::Endpoint(binding.endpoint))?;
-        source.available()?;
-        endpoint.available()?;
-        Ok(source.floor.max(endpoint.floor))
+        source.earliest_with(Some(endpoint))
     }
 
     /// Stage both own-interval debits before invocation; failure debits neither.
@@ -2052,6 +2119,8 @@ impl PolicyCell {
         Ok(Arc::new(Self {
             identity_domain,
             state: Mutex::new(PolicyState {
+                #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+                calendar: None,
                 limits,
                 sources,
                 configurations,
@@ -2088,6 +2157,28 @@ pub(super) struct PolicyGuard<'a> {
 }
 
 impl PolicyGuard<'_> {
+    /// Read the current chart requirement under the same custody as each receipt.
+    /// # Errors
+    /// Never treat lost policy custody as an empty requirement.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    pub(crate) fn calendar(
+        &self,
+    ) -> Result<Option<&crate::nts_ke_experiment::CalendarBarrier>, SourcePolicyError> {
+        Ok(self.state()?.calendar.as_ref())
+    }
+
+    /// Install the controlled supplier's checked transition under its original lock.
+    /// # Errors
+    /// Leave every position unchanged on loss of custody.
+    #[cfg(all(feature = "ke-association-prototype", test))]
+    pub(crate) fn retire_calendar(
+        &mut self,
+        required: crate::nts_ke_experiment::CalendarBarrier,
+    ) -> Result<(), SourcePolicyError> {
+        self.state_mut()?.calendar = Some(required);
+        Ok(())
+    }
+
     /// Borrow the actual guarded state, never a detached mutation snapshot.
     /// # Errors
     /// Refuse unavailable custody after this guard has relinquished its mutex guard.
@@ -2217,7 +2308,8 @@ mod comparison {
         Operators(CatalogueOriginals<'pass>),
         /// A scored seed accepts a bound absence but requires every measured
         /// report to project. At renewal only other measured series may
-        /// expire. The updated position must supply a live replacement.
+        /// expire. The updated position requires a live replacement or
+        /// a verified calendar conflict on its own new series.
         Renewal(
             CatalogueOriginals<'pass>,
             FixtureRootDistanceLimit,
@@ -2235,8 +2327,8 @@ mod comparison {
 
     impl HistorySelection<'_> {
         /// Match the entire ordered pass to the locked histories before
-        /// projection. A checked absence binds the entire original triplet,
-        /// its empty or fully expired slot and the same clock as the measured positions.
+        /// projection. An absence binds the entire triplet to the measured
+        /// chart. Only a checked conflict can withhold a live retained fit.
         /// # Errors
         /// Refuse partial or replaced inputs without changing a history. A live
         /// pass must also respect the latest processing time of every slot.
@@ -2310,7 +2402,8 @@ mod comparison {
                     && let Some(binding) = records.get(index).and_then(Option::as_ref)
                     && let Some(through) = binding.absence_through()
                 {
-                    if matches!(self, Self::Renewal(_, _, _, Some(updated)) if updated == index)
+                    if (matches!(self, Self::Renewal(_, _, _, Some(updated)) if updated == index)
+                        && binding.conflict_send().is_none())
                         || !binding.matches_absence(report, slot, anchor?)
                     {
                         return Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale));
@@ -2502,7 +2595,7 @@ mod comparison {
             self.cell.lock().map_err(ProtectedHistoryError::Policy)
         }
 
-        /// Admit every installed position in order before starting any acquisition.
+        /// Admit every installed position in order before starting a full pass.
         /// The minimum setting here tests Core's population bounds only. No vote
         /// count is established, and each actual job reauthorizes its own definition.
         /// # Errors
@@ -2510,6 +2603,42 @@ mod comparison {
         pub(crate) fn check_protected_catalogue(
             &self,
             expected: &[SourceConfigurationSnapshot],
+        ) -> Result<(), SourcePolicyError> {
+            self.check_catalogue_positions(expected, None)
+        }
+
+        /// Require an explicit member of the full original roster for a single
+        /// maintenance series. No comparison or substitute position is requested.
+        /// The job reauthorizes the chosen source after policy custody is released.
+        /// # Errors
+        /// Reject any roster mismatch or no possible route for the selection.
+        pub(crate) fn check_maintenance_source(
+            &self,
+            expected: &[SourceConfigurationSnapshot],
+            selected: &SourceConfigurationSnapshot,
+            cutoff: Instant,
+        ) -> Result<(), SourcePolicyError> {
+            let index: usize = selected.source_identity().index;
+            if !expected
+                .get(index)
+                .is_some_and(|entry: &SourceConfigurationSnapshot| {
+                    entry.same_configuration(selected)
+                })
+            {
+                return Err(SourcePolicyError::InvalidSelection);
+            }
+            self.check_catalogue_positions(expected, Some((selected, cutoff)))
+        }
+
+        /// Validate each original under one policy guard. Only a current,
+        /// unselected disabled definition can be idle during maintenance.
+        /// Checking the current handle alone would hide a stale disabled revision.
+        /// # Errors
+        /// Preserve all membership, availability and declaration failures.
+        fn check_catalogue_positions(
+            &self,
+            expected: &[SourceConfigurationSnapshot],
+            maintenance: Option<(&SourceConfigurationSnapshot, Instant)>,
         ) -> Result<(), SourcePolicyError> {
             if expected.len() != self.histories.len() {
                 return Err(SourcePolicyError::InvalidSelection);
@@ -2519,12 +2648,21 @@ mod comparison {
                     minimum.threshold_for_count(u8::try_from(expected.len()).ok())
                 })
                 .map_err(|_| SourcePolicyError::InvalidSelection)?;
+            let guard: PolicyGuard<'_> = self.cell.lock()?;
             for (index, source) in expected.iter().enumerate() {
                 if source.source_identity().index != index {
                     return Err(SourcePolicyError::InvalidSelection);
                 }
-                self.authorize_protected_ke(source)?;
+                match configuration::check_preview_snapshot(source, &guard, None) {
+                    Err(SourcePolicyError::Disabled)
+                        if maintenance
+                            .is_some_and(|(selected, _)| !selected.same_configuration(source)) => {}
+                    result => result?,
+                }
                 source.check_operator_peers(&expected[..index])?;
+            }
+            if let Some((selected, cutoff)) = maintenance {
+                configuration::check_maintenance_routes(selected, &guard, cutoff)?;
             }
             Ok(())
         }
@@ -2580,8 +2718,9 @@ mod comparison {
                  -> Result<ProtectedHistoryComparison, ProtectedHistoryError> {
                     let agreement: &FixtureConditionedAgreement<'_, '_> =
                         result.map_err(ProtectedHistoryError::Core)?;
+                    let policy: PolicyGuard<'_> = self.catalogue_policy()?;
+                    first.check_calendar(&policy)?;
                     if let HistorySelection::Operators(series) = selection {
-                        let policy: PolicyGuard<'_> = self.catalogue_policy()?;
                         for member in series.iter() {
                             configuration::check_preview_snapshot(
                                 member.configuration(),
@@ -2968,7 +3107,10 @@ impl SourcePolicyAuthority {
         if !definition.snapshot().same_configuration(expected) {
             return Err(SourcePolicyError::ConfigurationChanged);
         }
-        Ok(ProtectedKeSource { definition })
+        Ok(ProtectedKeSource {
+            definition,
+            maintenance: false,
+        })
     }
 
     /// Issue a current source-revision target from this actual authority only.
@@ -3725,6 +3867,11 @@ pub(super) struct KePreviewPolicyGuard<'a> {
 
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 impl KePreviewPolicyGuard<'_> {
+    /// Borrow the original policy through the guarded receiving decision.
+    pub(super) const fn retained(&self) -> &PolicyGuard<'_> {
+        &self.guard
+    }
+
     /// Check current definition and availability while retaining actual custody.
     /// None checks the source before a returned UDP endpoint is known; Some also
     /// checks that endpoint's original membership and any existing restriction.
@@ -3842,15 +3989,73 @@ impl PolicyGuard<'_> {
     }
 }
 
+/// Original target of one explicitly requested acquisition. Maintenance
+/// narrows KE eligibility without changing the installed source identity.
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+#[derive(Clone, Copy)]
+pub(crate) enum AcquisitionTarget<'a> {
+    /// Ordinary invocation retains existing negotiated endpoint checks.
+    Direct(&'a SourceConfigurationSnapshot),
+    /// Require at least one possible route throughout KE.
+    Maintenance(&'a SourceConfigurationSnapshot),
+}
+
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+impl<'a> AcquisitionTarget<'a> {
+    /// Return the unchanged original without granting permission.
+    pub(crate) const fn original(self) -> &'a SourceConfigurationSnapshot {
+        match self {
+            Self::Direct(original) | Self::Maintenance(original) => original,
+        }
+    }
+
+    /// Authorize the actual definition and keep the extra restriction on
+    /// the job itself. Never attach a per-job flag to persistent history.
+    /// # Errors
+    /// Preserve the original owner, revision and restriction failures.
+    pub(crate) fn authorize(
+        self,
+        owner: &SourcePolicyAuthority,
+    ) -> Result<ProtectedKeSource, SourcePolicyError> {
+        let mut source: ProtectedKeSource = owner.authorize_protected_ke(self.original())?;
+        source.maintenance = matches!(self, Self::Maintenance(_));
+        Ok(source)
+    }
+}
+
 /// Explicit single-invocation authorization from the actual catalogue authority.
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 pub(super) struct ProtectedKeSource {
     /// Reuse the checked immutable inputs shared with the no-send branch.
     definition: ConfiguredKePreview,
+    /// Additional pre-negotiation route check for this maintenance request.
+    maintenance: bool,
 }
 
 #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
 impl ProtectedKeSource {
+    /// During KE only, recheck route availability against the job's clamped
+    /// expiry. The original definition has already passed the guard's check.
+    /// # Errors
+    /// Reject detached custody, restrictions and no possible route. Never debit.
+    pub(super) fn check_transport(
+        &self,
+        policy: &KePreviewPolicyGuard<'_>,
+        expiry: Instant,
+    ) -> Result<(), SourcePolicyError> {
+        if !std::ptr::eq(policy.original, &raw const self.definition) {
+            return Err(SourcePolicyError::Foreign);
+        }
+        if self.maintenance {
+            configuration::check_maintenance_routes(
+                &self.definition.snapshot,
+                &policy.guard,
+                expiry,
+            )?;
+        }
+        Ok(())
+    }
+
     /// Borrow the originally issued definition without granting an endpoint.
     pub(super) const fn definition(&self) -> &ConfiguredKePreview {
         &self.definition

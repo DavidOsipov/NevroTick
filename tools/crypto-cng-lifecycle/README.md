@@ -185,7 +185,19 @@ resume return failure. Invalid arguments return 2 if reported.
 No result grants synchronization or clock authority. See
 [C565](../../tasks/engine-transport-pilot.md#c565-run-a-source-owned-exchange-from-the-existing-probe--1-january-2027)
 and [C566](../../tasks/engine-transport-pilot.md#c566-preserve-the-leap-and-power-observations-on-the-managed-result--1-january-2027)
-for the controlled checks. **Windows execution remains held.**
+for the controlled checks.
+
+For a three-request diagnostic, replace the leading flag with
+`--managed-protected-utc-series`. Use the same sockets and name with the
+`--protected-series-ordinary-observe-exit` peer. All requests share one
+association and cutoff. The observer acknowledges client exit separately.
+The record adds `first` and `middle` admissions. The outcome, authentication
+and leap fields describe the terminal operation. `complete=1` requires the
+original ordered triplet with no power event. Without a qualified mapping
+it can succeed with zero rows. A controlled fit contributes three rows.
+Earlier fits never count. Check the exit code too, since later cleanup or
+output can fail. An abnormal join reports retained work on stderr when
+available. **Windows execution remains held.**
 
 ## Bounded ordinary-validation KE producer source
 
@@ -266,6 +278,27 @@ is wiping-owned; the DER copy consumed by the provider and native copies remain
 unqualified. The original source-only fixture description does not by itself
 admit a current runnable peer; later linked-image and guest observations retain
 their own exact-candidate scope.
+
+For one ordinary exchange append `--protected-initial-ordinary-observe-exit`.
+The peer writes `port=<tcp> udp_port=<udp>\n` to a new `peer.ready` before
+accepting TLS. The controller supplies `127.0.0.1:<tcp>` and `127.0.0.1:<udp>`
+in `NV_NTS_SUCCESSOR_KE_PEER` and `NV_NTS_SUCCESSOR_UDP_PEER` to
+`managed-protected-single`. Expect one ordinary reply, unavailable mapping
+and zero history rows. Only after reaping the original client may the
+controller publish `client-exited=1\n` in the sibling `peer.client-exited`.
+Require both child exits, complete output and the one-reply witness with
+zero extra datagrams. The TCP-only controller cannot run this mode.
+
+For a saved cadence change use one `--protected-series-pair-observe-exit`
+peer. Pass its two endpoints to `managed-protected-change` in the same
+two variables as `managed-protected-single`. The client installs the
+180-second interval after the first 120-second schedule has run. Both
+fixture claims are immediately due and share one 45-second deadline.
+Expect six authenticated replies on two associations, unavailable
+mapping, zero history rows and `fresh_sync=0`. Require a clean observer
+close. Reap the original client before writing `client-exited=1\n` and
+check both exits within the peer’s original 60 seconds. This mode needs
+a controller that can verify both endpoints and client retirement.
 
 The catalogue fixture appends `--protected-series-ordinary-observe-exit` to
 each of two independent peers in separate private directories. Each writes

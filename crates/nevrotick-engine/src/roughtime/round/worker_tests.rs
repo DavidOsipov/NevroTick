@@ -319,6 +319,11 @@ fn stopped_connect_keeps_worker_and_retry_until_retired() -> TestResult<()> {
         released,
     ))?;
     drop(round);
+    let replacement: RetryRoute = checked(RetryRoute::new(next_routes[0], ExchangeTransport::Udp))?;
+    assert!(matches!(
+        original_bindings[0].replace_routes(replacement, None),
+        Err(ExchangeError::RetryInFlight)
+    ));
     let (_, retry): (&RootKey, &mut RetryState) =
         checked(original_bindings[0].selection(original_routes[0], ExchangeTransport::Udp))?;
     assert!(matches!(
@@ -345,9 +350,23 @@ fn stopped_connect_keeps_worker_and_retry_until_retired() -> TestResult<()> {
     release.send(())?;
 
     runtime.block_on(run_successor(&mut next_bindings, next_routes, &successor))?;
+    let Err(ExchangeError::RetryDeferred { until }): Result<(), ExchangeError> =
+        retry.check(release_at)
+    else {
+        return Err("missing retry floor from the original worker".into());
+    };
+    assert!(
+        until
+            >= release_at
+                .checked_add(FIRST_RETRY_WAIT)
+                .ok_or("fixture wait")?
+    );
+    checked(original_bindings[0].replace_routes(replacement, None))?;
+    let (_, replaced): (&RootKey, &mut RetryState) =
+        checked(original_bindings[0].selection(next_routes[0], ExchangeTransport::Udp))?;
     assert!(matches!(
-        retry.check(release_at),
-        Err(ExchangeError::RetryDeferred { until }) if until >= release_at + FIRST_RETRY_WAIT
+        replaced.check(release_at),
+        Err(ExchangeError::RetryDeferred { until: actual }) if actual == until
     ));
     abandoned.set_nonblocking(false)?;
     abandoned.set_read_timeout(Some(WATCHDOG))?;

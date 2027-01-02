@@ -268,6 +268,35 @@ struct AfterMovement {
     prediction: Result<FixtureSettledPrediction, FixtureFrequencyError>,
 }
 
+/// The sole post-event chart allowed by the whole catalogue. Retaining a
+/// historical position never keeps the supplier alive through this requirement.
+pub(crate) struct CalendarBarrier {
+    /// Last protected instant on the same monotonic axis as every opening send.
+    through: Instant,
+    /// Original allocation only. A lost chart does not remove the barrier.
+    clock: std::sync::Weak<HistoryClock>,
+    /// Exact predecessor retired by this policy, without retaining custody.
+    pub(super) retired: std::sync::Weak<HistoryClock>,
+    /// Required issuer revision on this chart, distinct from the clock frame.
+    revision: NonZeroU64,
+    /// Only the controlled supplier can advance an event in this experiment.
+    #[cfg(test)]
+    boundary: UtcCoordinateQ32,
+}
+
+impl CalendarBarrier {
+    /// A strong original must still exist. A replacement with the same labels
+    /// cannot reuse the allocation while this weak reference survives.
+    pub(super) fn admits(&self, clock: &Arc<HistoryClock>, revision: NonZeroU64) -> bool {
+        self.revision == revision && self.clock.ptr_eq(&Arc::downgrade(clock))
+    }
+
+    /// The leading edge of the first send must be beyond the entire guard.
+    pub(super) fn protects(&self, opening: Instant) -> bool {
+        opening <= self.through
+    }
+}
+
 /// One original local clock chart, shared before acquisition. Its allocation
 /// distinguishes equal labels from different issuers. Retaining the chart
 /// never retains the live mapping lease or permission to act.
@@ -522,6 +551,59 @@ impl HistoryClockClosing<'_> {
 }
 
 impl HistoryClock {
+    /// Retire one controlled generation under policy custody. The independent
+    /// supplier declares the protected instant and first usable chart, never
+    /// a peer. Reallocate the successor here so no earlier work can carry it.
+    /// This issues no Windows mapping or authority over a transient operation.
+    /// # Errors
+    /// Refuse a repeated or regressed boundary, wrong original, ambiguous span,
+    /// substituted generation or shared successor without changing policy.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) fn retire_at_event(
+        self: &Arc<Self>,
+        authority: &crate::SourcePolicyAuthority,
+        calendar: &LeapContext<'static>,
+        boundary: UtcCoordinateQ32,
+        through: Instant,
+        successor: Arc<Self>,
+    ) -> Result<Arc<Self>, ProtectedReceiptAdmission> {
+        use ProtectedReceiptAdmission::{HistoryCalendar, MappingWithdrawn, SourcePolicy};
+        calendar
+            .check_reacquisition(boundary, &successor.calendar)
+            .map_err(|_: LeapError| HistoryCalendar)?;
+        let current: NonZeroU64 = self.reference.frames().source_generation();
+        let revision: NonZeroU64 = current.checked_add(1).ok_or(MappingWithdrawn)?;
+        if successor.reference.frames().source_generation() != revision
+            || self.generation != self.reference.frames().source_frame()
+            || successor.generation != self.generation
+            || successor.reference.frames().source_frame() != self.generation
+            || successor.after.is_some()
+        {
+            return Err(HistoryCalendar);
+        }
+        let mut policy: crate::source_policy::PolicyGuard<'_> =
+            authority.catalogue_policy().map_err(|_| MappingWithdrawn)?;
+        if let Some(prior) = policy.calendar().map_err(SourcePolicy)?
+            && (boundary <= prior.boundary
+                || through <= prior.through
+                || current != prior.revision
+                || !prior.clock.ptr_eq(&Arc::downgrade(self)))
+        {
+            return Err(HistoryCalendar);
+        }
+        let clock: Arc<Self> = Arc::new(Arc::try_unwrap(successor).map_err(|_| MappingWithdrawn)?);
+        policy
+            .retire_calendar(CalendarBarrier {
+                through,
+                clock: Arc::downgrade(&clock),
+                retired: Arc::downgrade(self),
+                revision,
+                boundary,
+            })
+            .map_err(SourcePolicy)?;
+        Ok(clock)
+    }
+
     /// Bind checked fixture inputs to a new allocation. No reset is available.
     /// # Errors
     /// Refuse a chart without an interpretation over its full date support.
@@ -1211,8 +1293,11 @@ impl HistoryMappingLease {
     /// Recheck the original job's evidence without refreshing it.
     /// # Errors
     /// Preserve the exact custody refusal of the retained revision.
-    pub(super) fn lock(&self) -> Result<HistoryMappingGuard<'_>, ProtectedReceiptAdmission> {
-        self.binding.lock()
+    pub(super) fn lock(
+        &self,
+        policy: &crate::source_policy::PolicyGuard<'_>,
+    ) -> Result<HistoryMappingGuard<'_>, ProtectedReceiptAdmission> {
+        self.binding.lock(policy)
     }
 
     /// Deliver only the selected controlled interruption after actual preparation.
@@ -1240,6 +1325,7 @@ impl HistoryMappingRevision {
     /// Reject unavailable or withdrawn evidence before invoking any operation.
     pub(in crate::nts_ke_experiment) fn lock(
         &self,
+        policy: &crate::source_policy::PolicyGuard<'_>,
     ) -> Result<HistoryMappingGuard<'_>, ProtectedReceiptAdmission> {
         let state: MutexGuard<'_, MappingState> = self
             .owner
@@ -1259,7 +1345,13 @@ impl HistoryMappingRevision {
         }
         // Bind all data and guard limits before checking any contribution
         // or absence, including at publication under the original locks.
-        if mapping.calendar.claim.context() != &clock.calendar
+        if policy
+            .calendar()
+            .map_err(ProtectedReceiptAdmission::SourcePolicy)?
+            .is_some_and(|required: &CalendarBarrier| -> bool {
+                !required.admits(clock, self.revision)
+            })
+            || mapping.calendar.claim.context() != &clock.calendar
             || clock.calendar.check_segment().is_err()
         {
             return Err(ProtectedReceiptAdmission::HistoryCalendar);

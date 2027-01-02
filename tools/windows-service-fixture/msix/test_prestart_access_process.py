@@ -101,6 +101,7 @@ class NativeAccessProcessTests(unittest.TestCase):
                 command: str = "", response: bytes = b"", diagnostics: bytes = b"",
                 native_exit: int = 0, parent_exit: int = 0, fault: str = "",
                 diagnostic_access: int = os.O_RDONLY,
+                interpreter_pin: Member = Member(2, "2" * 64),
                 expected_actor_sid: str | None = None) -> tuple[PrestartAccessAttempt, Path, BinaryIO]:
         shelf: Path = self.root / name
         shelf.mkdir()
@@ -138,7 +139,7 @@ class NativeAccessProcessTests(unittest.TestCase):
         inputs: AccessWatchdogInputs = AccessWatchdogInputs(
             parent, Member(len(_PARENT), sha256(_PARENT).hexdigest()),
             watchdog, Member(watchdog.stat().st_size, sha256(watchdog.read_bytes()).hexdigest()),
-            guardian, Member(len(guardian_bytes), sha256(guardian_bytes).hexdigest()), Member(2, "2" * 64), owner,
+            guardian, Member(len(guardian_bytes), sha256(guardian_bytes).hexdigest()), interpreter_pin, owner,
         )
         result: PrestartAccessAttempt = PrestartAccessAttempt(
             inputs, diag, stream, (1800, 2300), (2600, 3400))
@@ -280,6 +281,15 @@ class NativeAccessProcessTests(unittest.TestCase):
         self.assertNotEqual(entry.read_bytes(), crossed)
         entry.write_bytes(crossed)
         self.assert_refuses_before_any_launch(self.run, access, standard, "^pre-start access owner entry differs$")
+
+    def test_malformed_standard_interpreter_pin_prevents_both_launches(self) -> None:
+        access: PrestartAccessAttempt
+        standard: PrestartAccessAttempt
+        access, _, _ = self.prepare("access")
+        standard, _, _ = self.prepare("standard", probe=PrestartProbe.STANDARD, interpreter_pin=Member(2, "g" * 64))
+        self.assert_refuses_before_any_launch(self.run, access, standard, "^invalid pre-start access interpreter pin$")
+        self.assertFalse(access._spent)
+        self.assertFalse(standard._spent)
 
     def test_standard_staging_must_be_ready_before_the_provisioning_launch(self) -> None:
         for component, refusal in (

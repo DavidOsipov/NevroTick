@@ -86,6 +86,8 @@ struct Preparation<const N: usize> {
     declaration: HistoryDeclaration,
     /// Revision of the very lease which supplied all originals.
     mapping: HistoryMappingRevision,
+    /// Predecessor of the chart just admitted under the original policy lock.
+    retired: Option<std::sync::Weak<HistoryClock>>,
 }
 
 impl<const N: usize> Preparation<N> {
@@ -100,8 +102,8 @@ impl<const N: usize> Preparation<N> {
     }
 }
 
-/// Observe the four actual original mutexes at the controlled Core and source
-/// effects without advancing time, withdrawing evidence or taking custody.
+/// Observe the original guards and any provider witness at the controlled
+/// Core and source effects without advancing time or taking custody.
 /// # Panics
 /// Fail if either effect can run outside any of its original guards.
 #[cfg(all(test, any(windows, target_os = "linux")))]
@@ -113,6 +115,17 @@ fn assert_publication_custody(
 ) {
     use std::sync::TryLockError;
 
+    if let Some(provider) = &context.provider_witness {
+        assert!(
+            context.origin_ke.profile.get().is_some(),
+            "KE retired before publication"
+        );
+        assert_eq!(
+            provider.strong_count(),
+            1,
+            "provider retired before publication"
+        );
+    }
     assert!(
         power.receiving_gate_is_held(),
         "power gate released before publication"
@@ -162,13 +175,31 @@ fn lock_acquisition<'a>(
     opener: Option<&ManagedProtectedHistory>,
     originals: &[Arc<ManagedProtectedHistory>],
 ) -> Result<ReceivingGuards<'a>, ProtectedReceiptAdmission> {
-    if let Some(first) = opener {
-        return context.lock_for_originals(first, originals);
+    let (first, later): (&ManagedProtectedHistory, &[Arc<ManagedProtectedHistory>]) =
+        if let Some(first) = opener {
+            (first, originals)
+        } else {
+            let (head, tail): (
+                &Arc<ManagedProtectedHistory>,
+                &[Arc<ManagedProtectedHistory>],
+            ) = originals
+                .split_first()
+                .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
+            (head, tail)
+        };
+    let guards: ReceivingGuards<'a> = context.lock_for_originals(first, later)?;
+    if guards
+        .policy
+        .retained()
+        .calendar()
+        .map_err(ProtectedReceiptAdmission::SourcePolicy)?
+        .is_some_and(|required: &mapping::CalendarBarrier| -> bool {
+            required.protects(first.history().captures()[0].monotonic())
+        })
+    {
+        return Err(ProtectedReceiptAdmission::HistoryCalendar);
     }
-    let (first, later) = originals
-        .split_first()
-        .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
-    context.lock_for_originals(first, later)
+    Ok(guards)
 }
 
 /// Check the original mapping, custody and full span before doing Core arithmetic.
@@ -213,7 +244,7 @@ fn prepare_inputs<const N: usize>(
     let opening: Option<Arc<ManagedProtectedHistory>> =
         opener.map(|first: &ReceivedOrdinaryReceipt| Arc::clone(&first.history));
     let guards: ReceivingGuards<'_> = lock_acquisition(context, opening.as_deref(), &originals)?;
-    let mapping_guard: HistoryMappingGuard<'_> = lease.lock()?;
+    let mapping_guard: HistoryMappingGuard<'_> = lease.lock(guards.policy.retained())?;
     let mapping: &HistoryMapping = mapping_guard.evidence()?;
     let previous: Option<Arc<HistoryClock>> = attempt.previous_clock();
     let prior: Option<std::sync::RwLockReadGuard<'_, ClockDisposition>> =
@@ -246,6 +277,12 @@ fn prepare_inputs<const N: usize>(
         validity,
         declaration: mapping.declaration().clone(),
         mapping: mapping_guard.retain_revision(),
+        retired: guards
+            .policy
+            .retained()
+            .calendar()
+            .map_err(ProtectedReceiptAdmission::SourcePolicy)?
+            .map(|barrier: &mapping::CalendarBarrier| barrier.retired.clone()),
     };
     attempt.check_continuity(&inputs, &guards, at)?;
     drop(chart);
@@ -449,7 +486,7 @@ fn commit_originals<const N: usize>(
     if lease.revision() != closing_lease.revision() {
         return Err(ProtectedReceiptAdmission::MappingWithdrawn);
     }
-    let mapping_guard: HistoryMappingGuard<'_> = closing_lease.lock()?;
+    let mapping_guard: HistoryMappingGuard<'_> = closing_lease.lock(guards.policy.retained())?;
     let mapping: &HistoryMapping = mapping_guard.evidence()?;
     if !mapping_guard.on_clock(&inputs.declaration.clock) {
         return Err(ProtectedReceiptAdmission::ForeignMapping);

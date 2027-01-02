@@ -1359,8 +1359,9 @@ pub(crate) enum ConditionedEvent<'state> {
     /// Ordered roster already checked against all views and declared gaps.
     /// Only live entries can supply an observation, stratum or pending credit.
     Catalogue(FixturePrincipalParameters, &'state [NonZeroU64]),
-    /// The serial owner has already checked every three-row history.
-    Renewal(&'state FixturePrincipalState, usize),
+    /// The serial owner checked every series. A measured renewal names
+    /// its live view. Withholding one position changes no observation.
+    Renewal(&'state FixturePrincipalState, Option<usize>),
 }
 
 /// Private staged outcome of a genuine conditioned comparison.
@@ -1448,14 +1449,19 @@ impl<'views, 'source> FixtureConditionedAgreement<'views, 'source> {
                 None,
             ),
             ConditionedEvent::Renewal(previous, index) => {
-                let label: NonZeroU64 = views
-                    .get(index)
-                    .ok_or(FixturePrincipalError::Invariant)?
-                    .interval()
-                    .label();
+                let label: Option<NonZeroU64> = match index {
+                    Some(position) => Some(
+                        views
+                            .get(position)
+                            .ok_or(FixturePrincipalError::Invariant)?
+                            .interval()
+                            .label(),
+                    ),
+                    None => None,
+                };
                 let (next, changed): (FixturePrincipalState, Option<NonZeroU64>) =
                     prepare_transition(input, previous)?;
-                if next.minimum.get() != minimum.get() || changed != Some(label) {
+                if next.minimum.get() != minimum.get() || changed != label {
                     return Err(FixturePrincipalError::Invariant);
                 }
                 (next, changed)

@@ -979,6 +979,13 @@ fn require_busy_without_effect(
     let [_, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
     let before: CadenceStatus = driver.status(clock)?;
     assert!(!before.claimed);
+    #[cfg(feature = "ke-association-prototype")]
+    assert_eq!(
+        driver.trigger_series_for_test(clock, &fixture.authority, |_, _, _| {
+            std::panic::resume_unwind(Box::new("busy frame reached protected acquisition"))
+        }),
+        CadenceTrigger::RoundInFlight
+    );
     assert!(matches!(
         driver.start_round(clock, checked_config(&[next])?),
         CadenceRoundStart::Disposition(CadenceTrigger::RoundInFlight)

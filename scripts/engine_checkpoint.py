@@ -33,7 +33,7 @@ COMPILER_OWNER = "resume-20261220-post-publication.gLCUXH1J"
 SNAPSHOT = "33fddf77f0b6d01a52ef6fac698ef25279f8e540678e96294c402f735cd15321"
 VENDOR = "4da33026dea6ec558d05fce5e32fccf24f695552c2ffecce0ca30ae79bfd8b55"
 ZSTD = "5e7c73ad12dd7bac38a3aed9d803bf2c8be332e5b660bd394c855b830b30a902"
-GNU = "f1a597e27abe4d531a4448ebeea3c6d4e72581b0b928894bfe0595347b6176ab"
+GNU = "b4788da1df6d4063cc973b8f819c62354d99de316992e547d363c523b96d5101"
 READERS = "fe9163f13144ababeed9a410a3909670df20be8f52654b743fc5cd4b5bad02cc"
 GROUPS = {
     "unit-test_engine_native": "test_engine_native",
@@ -169,6 +169,10 @@ def locks(snapshot: Path) -> Iterator[Callable[[], None]]:
         confirm()
 
 
+class UnconfirmedRetirement(Q.Incomplete):
+    """The command owner could not establish completion. Preserve its original workspace."""
+
+
 @contextlib.contextmanager
 def workspace(slot: Path) -> Iterator[Path]:
     """One allocation supplies the launch and retirement paths. Leave ambiguous resources charged."""
@@ -177,15 +181,21 @@ def workspace(slot: Path) -> Iterator[Path]:
         root = Path(tempfile.mkdtemp(prefix="nevrotick-ke.", dir=SCRATCH))
         original = root.lstat()
         print(root, original.st_dev, original.st_ino, file=stream)
+    release = True
     try:
         yield root
+    except UnconfirmedRetirement:
+        # A lost running marker cannot override the runner's actual disposition.
+        release = False
+        raise
     finally:
-        require(not os.path.lexists(slot / "running"), "worker retirement unconfirmed")
-        require(shutil.rmtree.avoids_symlink_attacks and os.path.samestat(original, root.lstat()),
-                "lost scratch ownership")
-        shutil.rmtree(root)
-        require(not os.path.lexists(root), "scratch retirement")
-        marker.unlink()
+        if release:
+            require(not os.path.lexists(slot / "running"), "worker retirement unconfirmed")
+            require(shutil.rmtree.avoids_symlink_attacks and os.path.samestat(original, root.lstat()),
+                    "lost scratch ownership")
+            shutil.rmtree(root)
+            require(not os.path.lexists(root), "scratch retirement")
+            marker.unlink()
 
 
 def _store(directory: Path, relative: str, data: bytes) -> None:
@@ -316,7 +326,7 @@ def gnu_cases(text: str, listing: bool) -> dict[str, list[str]]:
 
 def require_roster(cases: dict[str, list[str]]) -> None:
     """Match all original identities, including the single exchange and managed probe."""
-    require(len(cases) == 10 and sum(map(len, cases.values())) == 912
+    require(len(cases) == 10 and sum(map(len, cases.values())) == 937
             and cases.get("tests/roughtime_verification.rs") == []
             and "adjustment_observation_tests::unconfirmed_send_has_its_own_diagnostic"
             in cases.get("src/bin/nevrotick-observe.rs", []) and Q.canonical(cases) == GNU,
@@ -419,21 +429,36 @@ def _supervised() -> None:
     Q.check_core_dumps()
 
 
-def _execute(slot: Path, label: str, argv: list[str], source: Path, limit: int, deadline: float) -> str:
+def _execute(slot: Path, label: str, argv: list[str], source: Path, limit: int, deadline: float,
+             capture: Callable[[Path], Callable[[dict], None]] | None = None) -> str:
     """Release scratch only on confirmed command retirement. Keep nonzero exits and supervisor faults distinct."""
+    output = slot / (label + ".json")
+    # Register the obligation before dispatch. Even a lost marker or an
+    # interruption after reap must leave the CLI charge unresolved.
+    publish = capture(output) if capture is not None else None
     running = slot / "running"
     with running.open("x", encoding="ascii") as stream:
         print(label, file=stream)
-    result = P.ENV.run(argv, cwd=source, timeout=limit, wall_deadline=deadline,
-                       environment={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8",
-                                    "NEVROTICK_SYNTHETIC_CREDENTIAL": "not-a-real-credential"},
-                       stdin=subprocess.DEVNULL, resource_guard=_headroom, max_output=8 * 1024**2)
-    # The shared owner checks EOF, leader reap and the process group on its clean completion path.
-    retired = result["failure"] is None and type(result["exit_code"]) is int and result["command"] == argv
-    if retired:
-        running.unlink()
-    Q.write_new(slot / (label + ".json"), result)
-    require(retired and result["exit_code"] == 0 and type(result["output"]) is str, "worker failure")
+    retired = False
+    try:
+        result = P.ENV.run(argv, cwd=source, timeout=limit, wall_deadline=deadline,
+                           environment={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8",
+                                        "NEVROTICK_SYNTHETIC_CREDENTIAL": "not-a-real-credential"},
+                           stdin=subprocess.DEVNULL, resource_guard=_headroom, max_output=8 * 1024**2)
+        # The shared owner checks EOF, leader reap and group retirement before clearing failure.
+        retired = result["failure"] is None and type(result["exit_code"]) is int and result["command"] == argv
+        if retired:
+            running.unlink()
+        if publish is None:
+            Q.write_new(output, result)
+        else:
+            publish(result)
+        require(retired, "worker retirement unconfirmed")
+    except Exception as error:
+        if not retired:
+            raise UnconfirmedRetirement("worker retirement unconfirmed") from error
+        raise
+    require(result["exit_code"] == 0 and type(result["output"]) is str, "worker failure")
     return result["output"]
 
 
@@ -458,7 +483,8 @@ def _wrap(toolchain: Path, work: Path, source: Path, vendor: Path, command: list
     return args[:cut] + extra + args[cut:]
 
 
-def verify(slot: Path, action: str, expected: str, deadline: float, current: Callable[[], bool]) -> str:
+def verify(slot: Path, action: str, expected: str, deadline: float, current: Callable[[], bool],
+           capture: Callable[[Path], Callable[[dict], None]]) -> str:
     """Prepare once per funded invocation. A preflight has no Cargo dispatch path."""
     require(current() and action in {"preflight", "run"} and sys.flags.isolated and __debug__, "invocation mode")
     os.environ["PATH"] = "/usr/bin:/bin"
@@ -480,7 +506,7 @@ def verify(slot: Path, action: str, expected: str, deadline: float, current: Cal
         binding = {"source": Q.canonical(identity), "tools": tools, "commands": commands, "core": core,
                    "vendor": VENDOR, "gnu": GNU, "readers": READERS}
         candidate = Q.canonical(binding)
-        Q.write_new(slot / "candidate.json", binding)
+        capture(slot / "candidate.json")(binding)
         require(expected == "-" or candidate == expected, "different candidate")
         for name in identity:
             destination = source / name
@@ -504,7 +530,7 @@ def verify(slot: Path, action: str, expected: str, deadline: float, current: Cal
             confirm()
             Q.check_core_dumps()
             require(current() and _headroom() is None and time.monotonic() < deadline, "dispatch reserve")
-            return _execute(slot, label, argv, source, limit, deadline)
+            return _execute(slot, label, argv, source, limit, deadline, capture)
 
         def readback() -> None:
             """Invalidate changed owners, checkout, private snapshot, configuration, tools or vendor."""
@@ -514,7 +540,7 @@ def verify(slot: Path, action: str, expected: str, deadline: float, current: Cal
 
         print("checking sandbox and selectors", flush=True)
         prepared = {label: wrap(command) for label, command in commands.items()}
-        Q.write_new(slot / "launch.json", prepared)
+        capture(slot / "launch.json")(prepared)
         P.boundary_control(lambda label, cmd: checked(label, wrap(cmd), 12))
         probe = ("import os,resource,shutil; "
                  f"assert resource.getrlimit(resource.RLIMIT_CORE)==({core['limit_bytes']},)*2; "

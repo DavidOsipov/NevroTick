@@ -64,15 +64,15 @@ class BudgetTests(PrivateCase):
         self.enterContext(contextlib.redirect_stdout(io.StringIO()))
         self.enterContext(contextlib.redirect_stderr(io.StringIO()))
 
-    def verify(self, slot, action, expected, deadline, current):
+    def verify(self, slot, action, expected, deadline, current, capture):
         self.assertTrue(current())
         reservation = self.root / slot.name.replace("attempt-", "reserved-")
         self.assertEqual(reservation.read_text(), f"{action} {self.budget.read_text()}")
         for label in ("candidate", "launch", "boundary-control", "limits", "reader-list"):
-            self.record(slot / f"{label}.json", "{}\n")
+            capture(slot / f"{label}.json")({})
         if action == "run":
             for label in ("format", "clippy", "list", "test", *(f"reader-{n}" for n in range(1, 8))):
-                self.record(slot / f"{label}.json", "{}\n")
+                capture(slot / f"{label}.json")({})
         self.calls.append(action)
         return PIN
 
@@ -157,6 +157,168 @@ class BudgetTests(PrivateCase):
             self.assertEqual(gate.checkpoint(self.root, step), 0)
         self.assertEqual(self.calls, ["preflight", "preflight", "run"])
 
+    def test_failure_logs_required_on_status_and_before_a_funded_retry(self):
+        self.record(self.budget, f"NV1 2 1 240 {PIN}\n")
+
+        def interrupted(*args):
+            self.verify(*args)
+            raise OSError("private raw value")
+
+        self.load.return_value = {"verify": interrupted}
+        self.assertEqual(gate.checkpoint(self.root, "preflight"), 1)
+        self.assertEqual(gate.checkpoint(self.root, "status"), 0)
+        slot = self.root / "attempt-01"
+        self.load.return_value = {"verify": self.verify}
+        for name in ("limits.json", "failure"):
+            file = slot / name
+            original = file.read_text()
+            self.assertNotIn("private raw value", original)
+            for replacement in (None, "changed\n"):
+                if replacement is None:
+                    file.unlink()
+                else:
+                    self.record(file, replacement)
+                for action in ("status", "preflight"):
+                    with self.assertRaises((OSError, gate.Refused)):
+                        gate.checkpoint(self.root, action)
+                self.assertFalse((self.root / "reserved-02").exists())
+                self.record(file, original)
+        for extra in ("extra.json", "test.json"):
+            self.record(slot / extra, "{}\n")
+            with self.assertRaises(gate.Refused):
+                gate.checkpoint(self.root, "preflight")
+            (slot / extra).unlink()
+        result = (slot / "result").read_text()
+        self.record(slot / "result", "failed\n")
+        with self.assertRaises(gate.Refused):
+            gate.checkpoint(self.root, "preflight")
+        self.record(slot / "result", result)
+        self.assertEqual(gate.checkpoint(self.root, "preflight"), 0)
+        self.assertEqual(self.calls, ["preflight", "preflight"])
+
+    def test_lost_output_before_sealing_cannot_become_a_funded_failure(self):
+        self.record(self.budget, f"NV1 2 1 240 {PIN}\n")
+
+        def lose(*args):
+            value = self.verify(*args)
+            (args[0] / "reader-list.json").unlink()
+            return value
+
+        self.load.return_value = {"verify": lose}
+        self.assertEqual(gate.checkpoint(self.root, "preflight"), 1)
+        self.assertFalse((self.root / "attempt-01/result").exists())
+        with self.assertRaisesRegex(gate.Refused, "reconciliation"):
+            gate.checkpoint(self.root, "preflight")
+        self.load.assert_called_once()
+
+    def test_reaped_command_without_its_original_write_stays_unresolved(self):
+        self.record(self.budget, f"NV1 2 1 240 {PIN}\n")
+        row = {"command": ["inert"], "exit_code": 17, "output": "", "failure": None}
+        write = gate._write
+
+        def lost(path, value, descriptor):
+            if path.name == "limits.json":
+                raise OSError("lost command record")
+            write(path, value, descriptor)
+
+        def command(slot, action, expected, deadline, current, capture):
+            with worker.workspace(slot) as scratch:
+                worker._execute(slot, "limits", ["inert"], scratch, 1, deadline, capture)
+
+        self.load.return_value = {"verify": command}
+        with patch.object(worker, "SCRATCH", self.root), patch.object(gate, "_write", lost), patch.object(
+                worker.P.ENV, "run", return_value=row) as child:
+            self.assertEqual(gate.checkpoint(self.root, "preflight"), 1)
+        child.assert_called_once()
+        slot = self.root / "attempt-01"
+        self.assertEqual([p.name for p in slot.iterdir()], ["failure"])
+        self.assertIn("OSError", (slot / "failure").read_text())
+        with self.assertRaisesRegex(gate.Refused, "reconciliation"):
+            gate.checkpoint(self.root, "preflight")
+        self.assertFalse((self.root / "reserved-02").exists())
+
+    def test_removed_running_marker_does_not_erase_a_command_obligation(self):
+        self.record(self.budget, f"NV1 2 1 240 {PIN}\n")
+        slot = self.root / "attempt-01"
+
+        def disappear(*args, **kwargs):
+            (slot / "running").unlink()
+            return {"command": ["inert"], "exit_code": 17, "output": "", "failure": None}
+
+        def command(directory, action, expected, deadline, current, capture):
+            with worker.workspace(directory) as scratch:
+                worker._execute(directory, "limits", ["inert"], scratch, 1, deadline, capture)
+
+        self.load.return_value = {"verify": command}
+        with patch.object(worker, "SCRATCH", self.root), patch.object(worker.P.ENV, "run", disappear):
+            self.assertEqual(gate.checkpoint(self.root, "preflight"), 1)
+        self.assertIn("FileNotFoundError", (slot / "failure").read_text())
+        self.assertFalse((slot / "result").exists())
+        with self.assertRaisesRegex(gate.Refused, "reconciliation"):
+            gate.checkpoint(self.root, "preflight")
+        self.load.assert_called_once()
+
+    def test_lost_marker_cannot_retire_a_command_with_a_structured_failure(self):
+        self.record(self.budget, f"NV1 2 1 240 {PIN}\n")
+        slot = self.root / "attempt-01"
+        row = {"command": ["inert"], "exit_code": 0, "output": "",
+               "failure": "descendant processes outlived command"}
+
+        def disappear(*args, **kwargs):
+            (slot / "running").unlink()
+            return row
+
+        def command(directory, action, expected, deadline, current, capture):
+            with worker.workspace(directory) as scratch:
+                worker._execute(directory, "limits", ["inert"], scratch, 1, deadline, capture)
+
+        self.load.return_value = {"verify": command, "UnconfirmedRetirement": worker.UnconfirmedRetirement}
+        storage = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch.object(worker, "SCRATCH", storage), patch.object(worker.P.ENV, "run", disappear):
+            self.assertEqual(gate.checkpoint(self.root, "preflight"), 1)
+        self.assertFalse((slot / "running").exists())
+        self.assertEqual(json.loads((slot / "limits.json").read_bytes()), row)
+        self.assertEqual(len(list(storage.glob("nevrotick-ke.*"))), 1)
+        self.assertTrue((slot / "active").is_file())
+        self.assertFalse((slot / "result").exists())
+        with self.assertRaisesRegex(gate.Refused, "resources"):
+            gate.checkpoint(self.root, "preflight")
+        self.assertFalse((self.root / "reserved-02").exists())
+        self.load.assert_called_once()
+
+    def test_diagnostic_must_match_before_first_seal(self):
+        self.record(self.budget, f"NV1 2 1 240 {PIN}\n")
+        self.load.side_effect = ImportError
+        write = gate._write
+
+        def replace(path, value, descriptor):
+            write(path, value, descriptor)
+            if path.name == "failure":
+                self.record(path, "\n")
+
+        with patch.object(gate, "_write", replace), self.assertRaisesRegex(gate.Refused, "changed output"):
+            gate.checkpoint(self.root, "preflight")
+        self.assertFalse((self.root / "attempt-01/result").exists())
+        with self.assertRaisesRegex(gate.Refused, "reconciliation"):
+            gate.checkpoint(self.root, "preflight")
+        self.load.assert_called_once()
+
+    def test_partial_failure_binds_names_even_for_identical_bytes(self):
+        self.record(self.budget, f"NV1 2 1 240 {PIN}\n")
+
+        def early(slot, action, expected, deadline, current, capture):
+            capture(slot / "candidate.json")({})
+            raise RuntimeError
+
+        self.load.return_value = {"verify": early}
+        self.assertEqual(gate.checkpoint(self.root, "preflight"), 1)
+        slot = self.root / "attempt-01"
+        (slot / "candidate.json").rename(slot / "launch.json")
+        with self.assertRaisesRegex(gate.Refused, "changed evidence"):
+            gate.checkpoint(self.root, "preflight")
+        self.load.assert_called_once()
+        self.assertFalse((self.root / "reserved-02").exists())
+
     def test_limits_fail_independently_at_one_below(self):
         for units, repairs, seconds in ((0, 1, 120), (1, 0, 120), (1, 1, 119)):
             with self.subTest(units=units, repairs=repairs, seconds=seconds), self.assertRaises(gate.Refused):
@@ -224,7 +386,8 @@ class BudgetTests(PrivateCase):
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=12)
             self.assertEqual(result.returncode, code, result)
             self.assertIn(message, result.stderr + result.stdout)
-        self.assertEqual((self.root / "attempt-01/result").read_text(), "failed\n")
+        self.assertRegex((self.root / "attempt-01/result").read_text(), r"^failed [0-9a-f]{64}\n\Z")
+        self.assertTrue((self.root / "attempt-01/failure").read_text().startswith("incomplete: "))
 
 
 class RestorationTests(PrivateCase):
@@ -505,7 +668,7 @@ class SelectionTests(unittest.TestCase):
     def test_equal_counts_alone_or_lost_empty_target_do_not_match(self):
         cases = {f"tests/{i}.rs": [] for i in range(7)}
         cases["tests/roughtime_verification.rs"] = []
-        cases["src/lib.rs"] = [f"case{i}" for i in range(911)]
+        cases["src/lib.rs"] = [f"case{i}" for i in range(936)]
         cases["src/bin/nevrotick-observe.rs"] = ["adjustment_observation_tests::unconfirmed_send_has_its_own_diagnostic"]
         with patch.object(worker, "GNU", worker.Q.canonical(cases)):
             worker.require_roster(cases)

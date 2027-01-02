@@ -41,6 +41,7 @@ use crate::{
     ExperimentalMeasurement, ExperimentalProfile, ExperimentalReferenceNs, MeasurementRefusal,
     RelativeMeasurementRefusal, RunClockContext, SoftwareClock, SourceConfigurationSnapshot,
     SourcePolicyAuthority, SourcePolicyError, relative::reference_from_instants,
+    source_policy::AcquisitionTarget,
 };
 
 mod catalogue;
@@ -881,6 +882,14 @@ impl ManagedProtectedReceipt {
     #[must_use]
     pub fn certificate_time_provenance(&self) -> CertificateTimeProvenance {
         self.history.history().certificate_time_provenance()
+    }
+
+    /// Whether the original full TLS handshake retained complete Windows
+    /// verification history. This grants no current trust or sample authority.
+    #[cfg(windows)]
+    #[must_use]
+    pub fn original_native_observed(&self) -> bool {
+        self.history.history().authentication().native_observed()
     }
 
     /// Return inclusive local monotonic bounds for the original full TLS handshake.
@@ -1897,6 +1906,28 @@ impl ManagedProtectedSeriesReport {
             .then_some((receipts[2], evidence))
     }
 
+    /// Recognize only this joined, powered triplet for the laboratory diagnostic.
+    /// Three individual mapping refusals alone do not establish exchange order.
+    /// Observer close and delivery of the record are separate exit conditions.
+    #[cfg(any(windows, test))]
+    pub(crate) fn probe_complete(&self) -> bool {
+        self.unmeasured.is_none()
+            && if self.unmapped.is_some() {
+                self.evidence.is_none() && self.completed_series().is_some()
+            } else {
+                self.committed_terminal().is_some()
+            }
+    }
+
+    /// Preserve observer retirement on both the outer job and any packet refusal.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    pub(crate) fn record_close(&mut self, error: NonZeroU32) {
+        self.cleanup.unregistration_error = Some(error);
+        if let ManagedProtectedTerminal::Refused(failure) = &mut self.terminal {
+            failure.record_close(error);
+        }
+    }
+
     /// Bind a successful whole-series admission to the exact slot guarded by
     /// the comparison. An older fit cannot stand in for a refused publication.
     pub(crate) fn supplied_history(&self, slot: &SourceHistory) -> bool {
@@ -2627,9 +2658,50 @@ pub(super) fn run_managed_pair_for_test<Close: FnOnce() -> Result<(), NonZeroU32
 pub struct SourceProtectedProbeFailure {
     /// Shared typed worker and operation failure projection.
     worker: SourceKePreviewFailure,
+    /// Independent interruption in the idle epoch before this acquisition.
+    idle: Option<ManagedPowerObservation>,
 }
 
 impl SourceProtectedProbeFailure {
+    /// Preserve the original idle refusal separately from any active delivery.
+    fn from_idle(observation: ManagedPowerObservation) -> Self {
+        let mut refusal: Self =
+            Self::from_run_failure(RunFailed::Preparation(Failed::from(Failure::Control)));
+        refusal.idle = Some(observation);
+        refusal
+    }
+
+    /// Whether the shared power observer interrupted the gap before submission.
+    #[must_use]
+    pub const fn idle_interruption(&self) -> Option<ManagedPowerObservation> {
+        self.idle
+    }
+
+    /// Preserve a shared observer failure alongside the original job refusal.
+    #[cfg(any(windows, all(test, target_os = "linux")))]
+    pub(crate) fn record_close(&mut self, error: NonZeroU32) {
+        self.worker.cleanup.unregistration_error = Some(error);
+    }
+
+    /// Only a pre-start refusal or a normally retired failure can release
+    /// a shared cadence frame. Requesting Stop never proves collection.
+    /// Registration failure includes a missing handle after native success,
+    /// so the caller cannot establish that the subscription retired.
+    pub(crate) const fn permits_cadence_release(&self) -> bool {
+        if self.power_stop_failed() || self.power_unregistration_error().is_some() {
+            return false;
+        }
+        match &self.worker.failure {
+            RunFailed::PowerRegistration | RunFailed::Collection(_) | RunFailed::Abnormal(_) => {
+                false
+            }
+            RunFailed::CallerContext
+            | RunFailed::Preparation(_)
+            | RunFailed::Submission(_)
+            | RunFailed::Operation(_) => true,
+        }
+    }
+
     /// Borrow the original worker result for the existing bounded CLI writer.
     pub(super) const fn run_failure(&self) -> &RunFailed {
         &self.worker.failure
@@ -2641,7 +2713,7 @@ impl SourceProtectedProbeFailure {
     }
 
     /// Project the original refusal before acquiring a source-owned job.
-    fn from_source_policy(error: SourcePolicyError) -> Self {
+    pub(crate) fn from_source_policy(error: SourcePolicyError) -> Self {
         Self::from_run_failure(RunFailed::Preparation(Failed::from(Failure::SourcePolicy(
             error,
         ))))
@@ -2664,6 +2736,7 @@ impl SourceProtectedProbeFailure {
     fn with_cleanup(failure: RunFailed, cleanup: PowerObserverCleanup) -> Self {
         Self {
             worker: SourceKePreviewFailure { failure, cleanup },
+            idle: None,
         }
     }
 
@@ -2812,7 +2885,7 @@ impl SourcePolicyAuthority {
         &self,
         expected: &SourceConfigurationSnapshot,
     ) -> Result<SourceProtectedProbeReport, SourceProtectedProbeFailure> {
-        let config: super::Config = self.protected_config(expected)?;
+        let config: super::Config = self.protected_config(AcquisitionTarget::Direct(expected))?;
         SourceProtectedProbeReport::from_observed(super::run_with_power_observer(config))
     }
 
@@ -2874,6 +2947,17 @@ impl SourcePolicyAuthority {
         expected: &SourceConfigurationSnapshot,
         cutoff: Instant,
     ) -> Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> {
+        self.invoke_selected_series_before(AcquisitionTarget::Direct(expected), cutoff)
+    }
+
+    /// Keep the selected route policy on the original managed job.
+    /// # Errors
+    /// Preserve series admission, worker, collection and cleanup failures.
+    pub(crate) fn invoke_selected_series_before(
+        &self,
+        expected: AcquisitionTarget<'_>,
+        cutoff: Instant,
+    ) -> Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> {
         self.invoke_series_with(
             (expected, None, cutoff),
             &super::PROCESS_WORKER,
@@ -2904,8 +2988,11 @@ impl SourcePolicyAuthority {
         cutoff: Instant,
     ) -> Result<ManagedProtectedPairReport, SourceProtectedProbeFailure> {
         run_managed_pair_with(
-            PairMember::unmapped(self.protected_config(first)?),
-            |_: &ManagedProtectedReceipt| self.protected_config(second).map(PairMember::unmapped),
+            PairMember::unmapped(self.protected_config(AcquisitionTarget::Direct(first))?),
+            |_: &ManagedProtectedReceipt| {
+                self.protected_config(AcquisitionTarget::Direct(second))
+                    .map(PairMember::unmapped)
+            },
             cutoff,
             (&super::PROCESS_WORKER, PairHistory::Source(self)),
             super::subscribe_managed_power,
@@ -2961,7 +3048,7 @@ impl SourcePolicyAuthority {
         #[cfg(windows)] read_clock: Option<&mut super::ManagedClockReader<'_>>,
     ) -> Result<ManagedProtectedReport, SourceProtectedProbeFailure> {
         self.with_protected_attempt(
-            expected,
+            AcquisitionTarget::Direct(expected),
             |config: super::Config, attempt: &mut SourceAttempt<'_>| {
                 let requests: job::ProtectedRequests = plan.requests();
                 let observed: Result<ObservedInvocation, ObserverStartError> =
@@ -2989,7 +3076,7 @@ impl SourcePolicyAuthority {
     pub(super) fn invoke_series_for_test<Close: FnOnce() -> Result<(), NonZeroU32>>(
         &self,
         (expected, mapping): (
-            &SourceConfigurationSnapshot,
+            AcquisitionTarget<'_>,
             Option<super::receiving::HistoryMappingLease>,
         ),
         cutoff: Instant,
@@ -3025,7 +3112,7 @@ impl SourcePolicyAuthority {
     fn invoke_series_with<Close: FnOnce() -> Result<(), NonZeroU32>>(
         &self,
         (expected, mapping, cutoff): (
-            &SourceConfigurationSnapshot,
+            AcquisitionTarget<'_>,
             Option<super::receiving::HistoryMappingLease>,
             Instant,
         ),
@@ -3069,13 +3156,14 @@ impl SourcePolicyAuthority {
     /// Preserve authorization, contention, attempt and acquisition failures.
     fn with_protected_attempt<T>(
         &self,
-        expected: &SourceConfigurationSnapshot,
+        target: AcquisitionTarget<'_>,
         run: impl FnOnce(
             super::Config,
             &mut SourceAttempt<'_>,
         ) -> Result<T, SourceProtectedProbeFailure>,
     ) -> Result<T, SourceProtectedProbeFailure> {
-        let config: super::Config = self.protected_config(expected)?;
+        let config: super::Config = self.protected_config(target)?;
+        let expected: &SourceConfigurationSnapshot = target.original();
         let mut history: MutexGuard<'_, SourceHistory> = self
             .history_slot(expected)
             .map_err(SourceProtectedProbeFailure::from_source_policy)?;
@@ -3091,9 +3179,10 @@ impl SourcePolicyAuthority {
     /// Preserve the original typed refusal from the source policy owner.
     fn protected_config(
         &self,
-        expected: &SourceConfigurationSnapshot,
+        target: AcquisitionTarget<'_>,
     ) -> Result<super::Config, SourceProtectedProbeFailure> {
-        self.authorize_protected_ke(expected)
+        target
+            .authorize(self)
             .map(super::Config::from_managed_protected)
             .map_err(SourceProtectedProbeFailure::from_source_policy)
     }
@@ -3147,6 +3236,30 @@ fn probe_source(
         .replace_source_scale(&original, crate::SourceScale::UnsmearedUtc)
         .map_err(SourceProtectedProbeFailure::from_source_policy)?;
     Ok((authority, expected))
+}
+
+/// Select the explicit three-request probe without consuming other modes.
+/// Start one exchange budget before installing policy. An unrepresentable
+/// cutoff or any source refusal prevents submission and ends this selection.
+pub(super) fn selected_series_probe(
+    arguments: &mut std::iter::Peekable<impl Iterator<Item = OsString>>,
+    install: impl FnOnce(crate::SourcePolicyLimits) -> Result<SourcePolicyAuthority, SourcePolicyError>,
+    invoke: impl FnOnce(
+        &SourcePolicyAuthority,
+        &SourceConfigurationSnapshot,
+        Instant,
+    ) -> Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure>,
+) -> Option<Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure>> {
+    arguments.next_if(|flag: &OsString| flag == "--managed-protected-utc-series")?;
+    let Some(cutoff): Option<Instant> = Instant::now().checked_add(super::EXCHANGE_TIME) else {
+        return Some(Err(SourceProtectedProbeFailure::from_run_failure(
+            RunFailed::Preparation(Failed::from(Failure::Deadline)),
+        )));
+    };
+    Some(
+        probe_source(arguments, install)
+            .and_then(|(authority, expected)| invoke(&authority, &expected, cutoff)),
+    )
 }
 
 /// Select only the exact leading flag, leaving earlier probe forms unconsumed.

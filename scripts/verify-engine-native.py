@@ -1153,6 +1153,10 @@ def build(args, report):
             ROOT / LAUNCHER, maximum=MAX_LAUNCHER_SOURCE_BYTES).decode("utf-8"))
     test_features = () if default or placement else ("ke-association-prototype",)
     fault_id = getattr(args, "facade_fault", None)
+    if facade:
+        report["scope"] = ("Windows Engine facade fault build only. No native execution or mutation score."
+                           if fault_id is not None else
+                           "Windows Engine library and facade cross-build only. No native execution.")
     fault_flags = (fault_id, getattr(args, "prepared_faults", None), getattr(args, "healthy_build_receipt", None))
     require(not any(value is not None for value in fault_flags)
             or (facade and all(value is not None for value in fault_flags)

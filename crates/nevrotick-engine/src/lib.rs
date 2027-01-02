@@ -68,11 +68,11 @@ pub use {
 /// Successful historical counts follow actual joined secret/provider retirement;
 /// a post-submission collection refusal reports unconfirmed completion and retains
 /// permanent job custody. This supplies no bounded service-stop or native-cleanup claim.
-/// The default seals a never-send
-/// preview; `--protected-datagram` explicitly selects one bounded UDP operation.
-/// A leading `--managed-protected-utc` requires a KE socket, verification name
-/// and a same-IP UDP socket. It selects one source-owned request with a declared
-/// laboratory UTC scale, spending the process's single policy installation.
+/// The default seals a never-send preview. `--protected-datagram` selects one UDP operation.
+/// A leading `--managed-protected-utc` selects one source-owned request and
+/// `--managed-protected-utc-series` selects up to three under one cutoff.
+/// Both require a KE socket, verification name and same-IP UDP socket, declaring
+/// laboratory UTC and spending the process's single policy installation.
 /// No mode changes a clock or grants production sample/freshness authority.
 /// Unsupported hosts refuse without invoking a substitute TLS provider.
 #[cfg(feature = "ke-association-prototype")]

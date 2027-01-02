@@ -6,8 +6,9 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use super::{
-    Budget, ClientExit, Config, Failed, Failure, Flow, IO_LIMIT, Mode, RESPONSE, SuccessorReply,
-    admit_offer, client_exit_path, completion_line, ready_line, resolve,
+    Budget, ClientExit, Config, Failed, Failure, Flow, IO_LIMIT, InitialReply, Mode, RESPONSE,
+    SuccessorReply, admit_offer, client_exit_path, completion_line, publish_endpoints, ready_line,
+    resolve,
 };
 
 /// Later alert-write refusal stays separate from the original TLS protocol error.
@@ -50,7 +51,7 @@ fn sticky_fault_and_healthy_result_neighbors() {
 }
 
 /// Construct known absolute test paths without opening or modifying any file.
-fn arguments() -> Vec<OsString> {
+pub(super) fn arguments() -> Vec<OsString> {
     let base = std::env::temp_dir();
     [
         OsString::from("peer.exe"),
@@ -202,6 +203,21 @@ fn readiness_port_is_bounded_and_has_no_optional_fields() -> Result<(), Failure>
     assert_eq!(ready_line(0, None), Err(Failure::Arguments));
     assert_eq!(ready_line(1, None)?, "port=1\n");
     assert_eq!(ready_line(u16::MAX, None)?, "port=65535\n");
+    let budget: Budget = Budget::new(Instant::now())?;
+    for mode in [Mode::Ke, Mode::Protected] {
+        let mut record: String = String::new();
+        let (listener, socket): (std::net::TcpListener, Option<super::ProtectedUdp>) =
+            publish_endpoints(mode, &budget, |line: &str| -> Result<(), Failure> {
+                record.push_str(line);
+                Ok(())
+            })?;
+        let port: u16 = listener
+            .local_addr()
+            .map_err(|error| Failure::Io(error.kind()))?
+            .port();
+        assert_eq!(record, format!("port={port}\n"));
+        assert_eq!(socket.is_some(), mode == Mode::Protected);
+    }
     Ok(())
 }
 
@@ -355,7 +371,10 @@ fn observed_initial_deny_requires_exact_arguments_and_witness() -> Result<(), Fa
     let mut exact: Vec<OsString> = arguments();
     exact.push(OsString::from("--protected-initial-deny-observe-exit"));
     let selected: Config = Config::parse(exact.clone().into_iter())?;
-    assert_eq!(selected.mode, Mode::ProtectedInitialDenyObserveExit);
+    assert_eq!(
+        selected.mode,
+        Mode::ProtectedInitialObserveExit(InitialReply::Deny)
+    );
     assert_eq!(
         selected.exit_acknowledgement,
         Some(selected.ready.with_file_name("peer.client-exited"))
@@ -387,6 +406,11 @@ fn observed_initial_deny_requires_exact_arguments_and_witness() -> Result<(), Fa
 #[test]
 fn observed_ordinary_modes_require_exact_arguments_and_witnesses() -> Result<(), Failure> {
     for (flag, expected, witness) in [
+        (
+            "--protected-initial-ordinary-observe-exit",
+            Mode::ProtectedInitialObserveExit(InitialReply::Ordinary),
+            "scope=laboratory-ke-peer-protected-initial-ordinary-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=1 udp_sent=1 client_exited=1 extra_udp_received=0",
+        ),
         (
             "--protected-successor-ordinary-observe-exit",
             Mode::ProtectedSuccessorObserveExit(SuccessorReply::Ordinary),

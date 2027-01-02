@@ -18,7 +18,10 @@ use ntp_wire::{
 };
 use zeroize::Zeroizing;
 
-use super::super::{Failed, Flow, OFFER, protected_response};
+use super::super::{
+    Config, Failed, Flow, InitialReply, Mode, OFFER, protected_response, publish_endpoints,
+    tests::arguments,
+};
 use super::{Budget, ClientExit, Failure, PacketFailure, ProtectedUdp, SuccessorReply};
 
 /// Public request authentication key for the controlled socket tests.
@@ -192,17 +195,12 @@ fn open_in_session(
     body[4..].try_into().map_err(|_| "replacement-size")
 }
 
-/// The peer responds once from its advertised port and releases its socket.
-///
+/// Decode the real KE response with the independent wire negotiation reader.
 /// # Errors
-/// Preserve setup, send, exchange, receive, framing or release failures.
-///
+/// Preserve offer, framing and negotiation failures.
 /// # Panics
-/// Panic if the selected source, correlation or reply count differs.
-#[test]
-fn protected_udp_replies_once_from_advertised_port() -> TestResult {
-    let budget: Budget = Budget::new(Instant::now()).map_err(|_| "fixture-budget")?;
-    let server: ProtectedUdp = ProtectedUdp::bind(&budget).map_err(|_| "server-bind")?;
+/// The advertised UDP port must belong to the still-bound socket.
+fn negotiated_peer(server: &ProtectedUdp) -> TestResult<SocketAddrV4> {
     let limits: NtsKeFrameLimits = NtsKeFrameLimits::new(38, 5).map_err(|_| "ke-limits")?;
     let offer_frame: RawNtsKeMessage<'_> =
         frame_nts_ke_message(&OFFER, limits).map_err(|_| "ke-offer-frame")?;
@@ -218,6 +216,19 @@ fn protected_udp_replies_once_from_advertised_port() -> TestResult {
         negotiation.port_hint().ok_or("ke-port")?,
     );
     assert_eq!(endpoint.port(), server.port().get());
+    Ok(endpoint)
+}
+
+/// The peer responds once from its advertised port and releases its socket.
+/// # Errors
+/// Preserve setup, send, exchange, receive, framing or release failures.
+/// # Panics
+/// Panic if the selected source, correlation or reply count differs.
+#[test]
+fn protected_udp_replies_once_from_advertised_port() -> TestResult {
+    let budget: Budget = Budget::new(Instant::now()).map_err(|_| "fixture-budget")?;
+    let server: ProtectedUdp = ProtectedUdp::bind(&budget).map_err(|_| "server-bind")?;
+    let endpoint: SocketAddrV4 = negotiated_peer(&server)?;
     let client: UdpSocket = client()?;
     let packet: [u8; 252] = request()?;
     send(&client, &packet, endpoint)?;
@@ -473,7 +484,7 @@ fn protected_udp_initial_deny_replies_once_and_observes_client_exit() -> TestRes
     let mut marker_reads: u8 = 0;
     send(&client, &request()?, endpoint)?;
     server
-        .exchange_initial_deny_observe_exit(
+        .exchange_initial_observe_exit(
             &budget,
             &mut c2s,
             &mut s2c,
@@ -489,6 +500,7 @@ fn protected_udp_initial_deny_replies_once_and_observes_client_exit() -> TestRes
                     ClientExit::admit(b"client-exited=1\n").map(Some)
                 }
             },
+            InitialReply::Deny,
         )
         .map_err(|_| "initial-deny-exchange")?;
     assert_eq!(marker_reads, 2);
@@ -514,6 +526,130 @@ fn protected_udp_initial_deny_replies_once_and_observes_client_exit() -> TestRes
     assert_no_reply(&client);
     let recovered: UdpSocket = UdpSocket::bind(endpoint).map_err(|_| "socket-still-held")?;
     drop(recovered);
+    Ok(())
+}
+
+/// Start from the parsed mode. Reconcile both pre-KE ports and open the
+/// only reply before acknowledging exit on the originally published socket.
+/// # Errors
+/// Preserve admission, socket, marker and authentication failures.
+/// # Panics
+/// Require one ordinary reply and continued observation until the marker.
+#[test]
+fn protected_udp_initial_ordinary_waits_on_published_socket() -> TestResult {
+    let mut args: Vec<std::ffi::OsString> = arguments();
+    args.push("--protected-initial-ordinary-observe-exit".into());
+    let config: Config = Config::parse(args.into_iter()).map_err(|_| "single-arguments")?;
+    let Mode::ProtectedInitialObserveExit(reply) = config.mode else {
+        return Err("single-mode");
+    };
+    let budget: Budget = Budget::new(Instant::now()).map_err(|_| "fixture-budget")?;
+    let mut record: String = String::new();
+    let (listener, udp): (std::net::TcpListener, Option<ProtectedUdp>) =
+        publish_endpoints(config.mode, &budget, |line: &str| -> Result<(), Failure> {
+            record.push_str(line);
+            Ok(())
+        })
+        .map_err(|_| "single-endpoints")?;
+    let tcp: SocketAddr = listener.local_addr().map_err(|_| "single-listener")?;
+    assert_eq!(tcp.ip(), Ipv4Addr::LOCALHOST);
+    let server: ProtectedUdp = udp.ok_or("single-udp")?;
+    let endpoint: SocketAddrV4 = negotiated_peer(&server)?;
+    assert_eq!(
+        record,
+        format!("port={} udp_port={}\n", tcp.port(), endpoint.port())
+    );
+    let client: UdpSocket = client()?;
+    send(&client, &request()?, endpoint)?;
+    let mut c2s: Zeroizing<[u8; 32]> = Zeroizing::new(C2S);
+    let mut s2c: Zeroizing<[u8; 32]> = Zeroizing::new(S2C);
+    let mut reads: u8 = 0;
+    server
+        .exchange_initial_observe_exit(
+            &budget,
+            &mut c2s,
+            &mut s2c,
+            |nonce: &mut [u8; 16]| -> Result<(), Failure> {
+                *nonce = SERVER_NONCE;
+                Ok(())
+            },
+            || -> Result<Option<ClientExit>, Failure> {
+                reads += 1;
+                if reads == 1 {
+                    let response: [u8; 140] =
+                        receive_reply(&client, endpoint).map_err(|_| Failure::Offer)?;
+                    check_reply(&response).map_err(|_| Failure::Offer)?;
+                    return Ok(None);
+                }
+                ClientExit::admit(b"client-exited=1\n").map(Some)
+            },
+            reply,
+        )
+        .map_err(|_| "single-exchange")?;
+    assert_eq!(reads, 2);
+    assert_eq!((*c2s, *s2c), ([0; 32], [0; 32]));
+    assert_no_reply(&client);
+    drop(UdpSocket::bind(endpoint).map_err(|_| "socket-still-held")?);
+    Ok(())
+}
+
+/// Neither a failed exchange nor extra traffic on either side of the
+/// exit read may produce a success witness or a second reply.
+/// # Errors
+/// Preserve setup, request and reply checks for each independent socket.
+/// # Panics
+/// Check the original refusal, marker read count and key retirement.
+#[test]
+fn protected_udp_initial_ordinary_requires_clean_retirement() -> TestResult {
+    for (queued, during, expected) in [
+        (false, false, Failure::Entropy),
+        (true, false, Failure::UnexpectedDatagram),
+        (false, true, Failure::UnexpectedDatagram),
+        (false, false, Failure::ExitAcknowledgement),
+    ] {
+        let budget: Budget = Budget::new(Instant::now()).map_err(|_| "fixture-budget")?;
+        let server: ProtectedUdp = ProtectedUdp::bind(&budget).map_err(|_| "server-bind")?;
+        let endpoint: SocketAddrV4 = negotiated_peer(&server)?;
+        let client: UdpSocket = client()?;
+        let mut c2s: Zeroizing<[u8; 32]> = Zeroizing::new(C2S);
+        let mut s2c: Zeroizing<[u8; 32]> = Zeroizing::new(S2C);
+        send(&client, &request()?, endpoint)?;
+        if queued {
+            send(&client, &[1], endpoint)?;
+        }
+        let mut reads: u8 = 0;
+        let result: Result<(), Failure> = server.exchange_initial_observe_exit(
+            &budget,
+            &mut c2s,
+            &mut s2c,
+            |nonce: &mut [u8; 16]| -> Result<(), Failure> {
+                if expected == Failure::Entropy {
+                    return Err(Failure::Entropy);
+                }
+                *nonce = SERVER_NONCE;
+                Ok(())
+            },
+            || -> Result<Option<ClientExit>, Failure> {
+                reads += 1;
+                if during {
+                    send(&client, &[1], endpoint).map_err(|_| Failure::Io(ErrorKind::WriteZero))?;
+                    return ClientExit::admit(b"client-exited=1\n").map(Some);
+                }
+                ClientExit::admit(b"client-exited=0\n").map(Some)
+            },
+            InitialReply::Ordinary,
+        );
+        assert_eq!(result, Err(expected));
+        assert_eq!(
+            reads,
+            u8::from(during || expected == Failure::ExitAcknowledgement)
+        );
+        assert_eq!((*c2s, *s2c), ([0; 32], [0; 32]));
+        if expected != Failure::Entropy {
+            check_reply(&receive_reply(&client, endpoint)?)?;
+        }
+        assert_no_reply(&client);
+    }
     Ok(())
 }
 

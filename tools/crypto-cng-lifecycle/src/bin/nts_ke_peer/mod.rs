@@ -4,6 +4,7 @@
 //! paths, plaintext, certificates and exporter bytes never enter diagnostics.
 
 use std::ffi::{OsStr, OsString};
+use std::net::{Ipv4Addr, TcpListener};
 use std::num::NonZeroU16;
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -14,7 +15,7 @@ mod transport;
 mod protected_packet;
 mod protected_udp;
 
-use protected_udp::SuccessorReply;
+use protected_udp::{ProtectedUdp, SuccessorReply};
 
 /// Entire peer lifetime, measured from the original invocation before setup.
 const LIFETIME: Duration = Duration::from_secs(60);
@@ -130,6 +131,15 @@ fn resolve<T>(fault: Option<Failure>, result: Result<T, Failure>) -> Result<T, F
     }
 }
 
+/// One authenticated initial reply followed only by receipt of the exit marker.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum InitialReply {
+    /// A normal time response with a cookie the client must not spend.
+    Ordinary,
+    /// A refusal with no replacement cookie.
+    Deny,
+}
+
 /// Select one closed laboratory sequence before any file or socket effect.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Mode {
@@ -137,8 +147,8 @@ enum Mode {
     Ke,
     /// Use the same TLS session for a single protected loopback exchange.
     Protected,
-    /// Return an authenticated DENY on the initial request and observe client exit.
-    ProtectedInitialDenyObserveExit,
+    /// Send exactly one initial response, then observe client exit.
+    ProtectedInitialObserveExit(InitialReply),
     /// Return a cookie on the first exchange and an authenticated DENY on its successor.
     ProtectedSuccessorDeny,
     /// Complete the selected successor reply sequence and observe client exit.
@@ -212,7 +222,13 @@ impl Config {
                 if flag == "--protected-initial-deny-observe-exit"
                     && arguments.next().is_none() =>
             {
-                Mode::ProtectedInitialDenyObserveExit
+                Mode::ProtectedInitialObserveExit(InitialReply::Deny)
+            }
+            Some(flag)
+                if flag == "--protected-initial-ordinary-observe-exit"
+                    && arguments.next().is_none() =>
+            {
+                Mode::ProtectedInitialObserveExit(InitialReply::Ordinary)
             }
             Some(flag) if flag == "--protected-successor-deny" && arguments.next().is_none() => {
                 Mode::ProtectedSuccessorDeny
@@ -261,7 +277,7 @@ impl Config {
             return Err(Failure::Arguments);
         }
         let exit_acknowledgement: Option<PathBuf> = match mode {
-            Mode::ProtectedInitialDenyObserveExit
+            Mode::ProtectedInitialObserveExit(_)
             | Mode::ProtectedSeriesPairObserveExit
             | Mode::ProtectedSuccessorObserveExit(_) => Some(client_exit_path(&ready)?),
             Mode::Ke | Mode::Protected | Mode::ProtectedSuccessorDeny => None,
@@ -313,15 +329,51 @@ fn admit_offer(bytes: &[u8]) -> Result<(), Failure> {
     }
 }
 
+/// Bind once under the original invocation deadline. Publish the selected
+/// fields before accepting TLS, then hand the same sockets to the session.
+/// # Errors
+/// Drop both listeners on a deadline, bind or publication failure.
+fn publish_endpoints(
+    mode: Mode,
+    budget: &Budget,
+    publish: impl FnOnce(&str) -> Result<(), Failure>,
+) -> Result<(TcpListener, Option<ProtectedUdp>), Failure> {
+    budget.poll(Instant::now())?;
+    let listener: TcpListener =
+        TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(|error| Failure::Io(error.kind()))?;
+    listener
+        .set_nonblocking(true)
+        .map_err(|error| Failure::Io(error.kind()))?;
+    let port: u16 = listener
+        .local_addr()
+        .map_err(|error| Failure::Io(error.kind()))?
+        .port();
+    let (udp, advertised): (Option<ProtectedUdp>, Option<NonZeroU16>) = match mode {
+        Mode::Ke => (None, None),
+        Mode::Protected => (Some(ProtectedUdp::bind(budget)?), None),
+        Mode::ProtectedInitialObserveExit(_)
+        | Mode::ProtectedSuccessorDeny
+        | Mode::ProtectedSeriesPairObserveExit
+        | Mode::ProtectedSuccessorObserveExit(_) => {
+            let socket: ProtectedUdp = ProtectedUdp::bind(budget)?;
+            let bound: NonZeroU16 = socket.port();
+            (Some(socket), Some(bound))
+        }
+    };
+    budget.poll(Instant::now())?;
+    publish(&ready_line(port, advertised)?)?;
+    Ok((listener, udp))
+}
+
 /// Serialize bounded nonzero readiness ports using closed ASCII field names.
 ///
 /// # Errors
 /// Refuse port zero.
-fn ready_line(port: u16, successor_port: Option<NonZeroU16>) -> Result<String, Failure> {
+fn ready_line(port: u16, udp_port: Option<NonZeroU16>) -> Result<String, Failure> {
     if port == 0 {
         return Err(Failure::Arguments);
     }
-    Ok(match successor_port {
+    Ok(match udp_port {
         Some(udp) => format!("port={port} udp_port={udp}\n"),
         None => format!("port={port}\n"),
     })
@@ -461,7 +513,10 @@ fn completion_line(mode: Mode) -> &'static str {
         Mode::Protected => {
             "scope=laboratory-ke-peer-protected completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=1 udp_sent=1"
         }
-        Mode::ProtectedInitialDenyObserveExit => {
+        Mode::ProtectedInitialObserveExit(InitialReply::Ordinary) => {
+            "scope=laboratory-ke-peer-protected-initial-ordinary-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=1 udp_sent=1 client_exited=1 extra_udp_received=0"
+        }
+        Mode::ProtectedInitialObserveExit(InitialReply::Deny) => {
             "scope=laboratory-ke-peer-protected-initial-deny-observe-exit completed=1 offer_bytes=16 response_bytes=38 exporters=2 peer_close=1 udp_received=1 udp_sent=1 client_exited=1 extra_udp_received=0"
         }
         Mode::ProtectedSuccessorDeny => {

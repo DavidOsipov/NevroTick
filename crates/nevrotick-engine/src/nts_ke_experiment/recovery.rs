@@ -1816,7 +1816,7 @@ impl Producer for NativeManagedSuccessor {
         let association: AssociationOwner<'tx> = Native.establish(config, control, provider)?;
         assert_eq!(association.cookie_population()?, (1, 12));
         assert_eq!(
-            association.certificate_time_provenance(),
+            association.authentication_history().provenance(),
             super::profile::CertificateTimeProvenance::WindowsLaboratoryLocalWall
         );
         Ok(association)

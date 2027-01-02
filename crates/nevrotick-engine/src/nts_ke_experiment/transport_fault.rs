@@ -262,6 +262,14 @@ impl<'a> TransportIo<'a> {
         let control: ControlGuard<'_, '_> = self.control.guard()?;
         control.remaining(self.phase, Instant::now())?;
         let current: ConfigurationGuard<'_> = self.config.bind_guard(control, None)?;
+        if let super::ExchangeMode::ManagedProtected(source) = &self.config.mode {
+            source
+                .check_transport(
+                    current.policy.as_ref().ok_or(Failure::Control)?,
+                    self.control.expiry,
+                )
+                .map_err(Failure::SourcePolicy)?;
+        }
         current.remaining(self.phase, Instant::now())
     }
 

@@ -1846,14 +1846,14 @@ fn loopback_control_operation<'scope>(
     provider: &'scope ProviderScope<'scope>,
     control: Control,
     first_receipt: crate::nts_ke_experiment::job::FirstReceiptWriter<'scope>,
-    remote: std::net::SocketAddr,
+    loopback: (std::net::SocketAddr, Option<std::time::SystemTime>),
     before_commit: super::LoopbackBeforeCommit,
     component_authentication_bracket: bool,
 ) -> Operation {
     let original_expiry: Instant = control.expiry;
     let mut producer: ScriptProducer<'_> =
         ScriptProducer::new(config, provider, vec![Ok(())], ExchangeCase::Healthy);
-    producer.managed_loopback = Some(remote);
+    producer.managed_loopback = Some(loopback);
     producer.synthetic_authentication_bracket = component_authentication_bracket;
     producer.before_loopback_commit = Some(before_commit);
     let result: Operation =
@@ -3013,7 +3013,7 @@ fn submit_managed_loopback_worker(
                         provider,
                         control,
                         first_receipt,
-                        remote,
+                        (remote, None),
                         before_commit,
                         component_authentication_bracket,
                     )
@@ -3247,7 +3247,7 @@ fn submit_pair_loopback(
         admission,
         provider_witness,
         cutoff,
-        remote,
+        (remote, None),
         hooks,
     )
 }
@@ -3266,7 +3266,7 @@ fn submit_selected_loopback(
     admission: &'static ProcessAdmission,
     provider_witness: Arc<OnceLock<Weak<()>>>,
     cutoff: Instant,
-    remote: std::net::SocketAddr,
+    loopback: (std::net::SocketAddr, Option<std::time::SystemTime>),
     hooks: Hooks,
 ) -> Result<crate::nts_ke_experiment::job::SubmittedJob, SubmitError> {
     reservation.submit_selected_fixture(
@@ -3285,7 +3285,7 @@ fn submit_selected_loopback(
                 provider,
                 control,
                 writer,
-                remote,
+                loopback,
                 Box::new(|| Ok(())),
                 true,
             )
@@ -7895,7 +7895,7 @@ fn assert_joined_nak_receive_stop(
                             provider,
                             control,
                             first_receipt,
-                            remote,
+                            (remote, None),
                             Box::new(|| Err(Failure::Control)),
                             true,
                         )
@@ -10026,6 +10026,7 @@ mod history_worker {
     use std::io;
     use std::net::SocketAddr;
     use std::num::{NonZeroU32, NonZeroU64};
+    use std::process::ExitCode;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex, OnceLock, Weak};
     use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -10042,8 +10043,9 @@ mod history_worker {
     use crate::nts_ke_experiment::association::{AssociationCandidate, AssociationOwner};
     use crate::nts_ke_experiment::datagram::tests::{
         CORRELATED_NTSN, PROTECTED_DENY, ReceiveSchedule, ReceiveStep, Script, ScriptRead,
-        ScriptSend, backend, entropy, exchange_successor_observing, history_initial_with_wall,
-        managed_attempt_config, managed_component_keys, successor_entropy,
+        ScriptSend, alternate_entropy, backend, exchange_successor_observing,
+        history_initial_with_wall, managed_attempt_config, managed_component_keys,
+        successor_entropy,
     };
     use crate::nts_ke_experiment::datagram::{
         DatagramError, JoinedDatagramWork, ManagedProtectedHistory, ObservedRetiredSuccessor,
@@ -10076,6 +10078,7 @@ mod history_worker {
         StopDisposition, StopHandle, Summary, drive_successor_fixture, finish_observing,
         prepare_managed_observed,
     };
+    use crate::source_policy::AcquisitionTarget;
     use crate::source_policy::observations::{InstantRead, ReadCount};
     use crate::{
         ConditionalQuality, DeclaredQualityAssumptions, ExperimentalProfile,
@@ -10858,6 +10861,8 @@ mod history_worker {
         initial_send: Option<Instant>,
         /// Reach a fixed third send bracket after actual readiness.
         final_send: Option<Instant>,
+        /// Choose the terminal send and its clock inputs before invoking the adapter.
+        terminal_send: ScriptSend,
         /// Select the later peer timestamps on all three sealed responses.
         later_peer: bool,
         /// Optional public wire records for the three original exchanges.
@@ -10896,6 +10901,7 @@ mod history_worker {
                 fixed_utc: [fixed_utc; 3],
                 initial_send: None,
                 final_send: None,
+                terminal_send: ScriptSend::Full,
                 later_peer: false,
                 replies: [None; 3],
                 cutoff_read: None,
@@ -10923,17 +10929,6 @@ mod history_worker {
         }
     }
 
-    /// Match the public origin and UID in `WRONG_UID`. This fixture is the exact
-    /// ordinary reply to the independently selected alternate request.
-    /// # Errors
-    /// Propagate an entropy failure before request construction.
-    fn alternate_entropy(output: &mut [u8; 56]) -> Result<(), Failure> {
-        entropy(output)?;
-        output[8] ^= 1;
-        output[40..].fill(0x77);
-        Ok(())
-    }
-
     /// Public correlation-only NTSN for the alternate request. Keep the literal
     /// header and extension framing, changing only the origin and UID payload.
     const ALTERNATE_NAK: [u8; 84] = {
@@ -10957,7 +10952,7 @@ mod history_worker {
     /// Retain the successor reply's correlation, nonce, encrypted cookie and length.
     /// Its lower peer timestamps match both preceding observations; root delay = 8 s,
     /// root dispersion = 16 s, precision exponent = -19.
-    const NEWEST_QUALITY_REPLY: &[u8] = &[
+    pub(super) const NEWEST_QUALITY_REPLY: &[u8] = &[
         0x24, 0x07, 0x00, 0xed, 0x00, 0x08, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd,
         0xee, 0xff, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0x33, 0x44, 0x55, 0x66, 0x77,
@@ -11130,7 +11125,7 @@ mod history_worker {
 
     /// Public `NEWEST_QUALITY_REPLY` with both server timestamps shifted by 4194304 Q32
     /// ticks. Independently sealed with cryptography 41.0.7 AESSIV.
-    const FORWARD_PULSE: &[u8] = &[
+    pub(super) const FORWARD_PULSE: &[u8] = &[
         0x24, 0x07, 0x00, 0xed, 0x00, 0x08, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x88, 0x99, 0xaa, 0xbb, 0xcc, 0xdd,
         0xee, 0xff, 0x22, 0x33, 0x44, 0x55, 0x66, 0xb7, 0x88, 0x99, 0x33, 0x44, 0x55, 0x66, 0x77,
@@ -11324,7 +11319,7 @@ mod history_worker {
                 |peer: SocketAddr| {
                     if self.case == Case::NewestAdvertised {
                         let mut script: Script = Script::new(
-                            ScriptSend::Full,
+                            self.terminal_send,
                             vec![ScriptRead::Packet(
                                 if self.later_peer {
                                     fixtures::SUCCESSOR_OLD_S2C
@@ -11658,17 +11653,31 @@ mod history_worker {
         Ok(receipts)
     }
 
+    /// The three scripted requests carry cookie-shaped fields of 20, 24 and 16 bytes.
+    /// # Panics
+    /// Reject different packet sizes or a loss of original ownership.
+    fn assert_packets(receipts: &Originals, original: &SourceConfigurationSnapshot) {
+        assert_packet_sequence(
+            receipts,
+            original,
+            [(2, 36, 264), (2, 32, 292), (2, 24, 236)],
+        );
+    }
+
     /// Compare FIFO cookie costs and original ordinal, allocation, authority and socket.
-    /// The three requests carry seven cookie-shaped fields of 20, 24 and 16 bytes.
     /// # Panics
     /// Reject a post-exchange population, wrong packet extent, shifted history or renewed chart.
-    fn assert_packets(receipts: &Originals, original: &SourceConfigurationSnapshot) {
+    fn assert_packet_sequence(
+        receipts: &Originals,
+        original: &SourceConfigurationSnapshot,
+        sizes: [(usize, usize, usize); 3],
+    ) {
         for (index, history) in receipts.iter().enumerate() {
             let Some(history) = history else { continue };
             let summary: &Summary = history.summary();
             assert_eq!(
                 (summary.cookies, summary.cookie_bytes, summary.packet_bytes),
-                [(2, 36, 264), (2, 32, 292), (2, 24, 236)][index]
+                sizes[index]
             );
             assert!(summary.transmitted);
             assert_eq!(history.history().receipt().serial(), index + 1);
@@ -12174,6 +12183,10 @@ mod history_worker {
                     retained.ok_or(Failure::Control)?
                 ));
             }
+            assert!(
+                !SourceProtectedProbeFailure::from_run_failure(RunFailed::Abnormal(abnormal))
+                    .permits_cadence_release()
+            );
             return Ok(());
         }
         let Ok(ReceivedInvocation::ManagedSuccessor(received)) = observed.result else {
@@ -12962,10 +12975,11 @@ mod history_worker {
 
     /// Select one original acquisition and at most one fault on a retained slot.
     #[derive(Clone, Copy, PartialEq, Eq, Debug)]
-    enum SeriesTrial {
+    pub(super) enum SeriesTrial {
         Aligned,
         Dissent,
         Healthy,
+        ResumeAfterCommit,
         Unmapped,
         Partial,
         BeforeCommit,
@@ -12985,7 +12999,7 @@ mod history_worker {
     /// Select the original response script and the controlled era-one wall reading.
     /// # Errors
     /// Refuse an unrepresentable date before submitting a worker.
-    fn series_vector(trial: SeriesTrial) -> Result<(Case, Option<SystemTime>), Failure> {
+    pub(super) fn series_vector(trial: SeriesTrial) -> Result<(Case, Option<SystemTime>), Failure> {
         let case: Case = match trial {
             SeriesTrial::Partial => Case::Read,
             SeriesTrial::Equal | SeriesTrial::Aligned | SeriesTrial::Dissent => {
@@ -13376,9 +13390,10 @@ mod history_worker {
         receipts: &Originals,
         visits: usize,
     ) -> Result<(), Failure> {
-        let report: ManagedProtectedSeriesReport =
-            ManagedProtectedSeriesReport::from_joined_for_test(observed, attempt)
-                .map_err(|_| Failure::Control)?;
+        let outcome: Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> =
+            ManagedProtectedSeriesReport::from_joined_for_test(observed, attempt);
+        check_series_projection(trial, &outcome)?;
+        let report: ManagedProtectedSeriesReport = outcome.map_err(|_| Failure::Control)?;
         assert_eq!(report.driver_work(), case.work().0);
         assert_eq!(report.remaining_association_work(), case.work().1);
         let a: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
@@ -13391,6 +13406,7 @@ mod history_worker {
         }
         let expected: ProtectedReceiptAdmission = match trial {
             SeriesTrial::Healthy
+            | SeriesTrial::ResumeAfterCommit
             | SeriesTrial::Equal
             | SeriesTrial::Aligned
             | SeriesTrial::Dissent => ProtectedReceiptAdmission::HistoryCommitted,
@@ -13448,6 +13464,7 @@ mod history_worker {
         let staged: bool = matches!(
             trial,
             SeriesTrial::Healthy
+                | SeriesTrial::ResumeAfterCommit
                 | SeriesTrial::Equal
                 | SeriesTrial::Aligned
                 | SeriesTrial::Dissent
@@ -13553,7 +13570,7 @@ mod history_worker {
             #[cfg(windows)]
             || None,
         );
-        if trial == SeriesTrial::Healthy {
+        if matches!(trial, SeriesTrial::Healthy | SeriesTrial::ResumeAfterCommit) {
             let [Some(first), Some(middle), Some(last)] = &receipts else {
                 return Err(Failure::Control);
             };
@@ -13562,6 +13579,9 @@ mod history_worker {
                 receiving.repeat_history_fixture(&rows, close, &active, attempt),
                 Ok(ProtectedReceiptAdmission::HistoryDuplicate)
             );
+            if trial == SeriesTrial::ResumeAfterCommit {
+                assert!(power.deliver(PowerEvent::AutomaticResume).is_ok());
+            }
         }
         let observed: ObservedInvocation = finish_observing(result, &stop, Some(active), || Ok(()));
         check_series_outcome(
@@ -13575,6 +13595,142 @@ mod history_worker {
         assert_eq!(attempt.floor(), Some(close));
         assert!(power.prepare().is_ok());
         Ok((receipts, close))
+    }
+
+    /// Read the same bounded stdout and stderr bytes as the Windows caller.
+    /// # Errors
+    /// Reject failed or non-text output.
+    /// # Panics
+    /// Reject a leaked peer, an oversized row or an authority claim.
+    pub(super) fn series_output(
+        outcome: &Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure>,
+    ) -> Result<(ExitCode, String, String), Failure> {
+        let mut out: Vec<u8> = Vec::new();
+        let mut err: Vec<u8> = Vec::new();
+        let code: ExitCode =
+            crate::nts_ke_experiment::output::write_series(outcome, &mut out, &mut err)
+                .map_err(|_| Failure::Control)?;
+        let record: String = String::from_utf8(out).map_err(|_| Failure::Control)?;
+        let diagnostic: String = String::from_utf8(err).map_err(|_| Failure::Control)?;
+        for line in record.lines().chain(diagnostic.lines()) {
+            assert!(line.len() < 384 && !line.contains("Time") && !line.contains("127."));
+        }
+        if outcome.is_ok() {
+            assert!(
+                record.starts_with("scope=engine-ke-managed-utc-series eligible=0 fresh_sync=0 ")
+            );
+            assert!(
+                record.ends_with(" native_cleanup_qualified=0\n") && record.lines().count() == 1
+            );
+        } else {
+            assert!(record.is_empty() && !diagnostic.is_empty());
+        }
+        Ok((code, record, diagnostic))
+    }
+
+    /// Check a complete ordered triplet against an internal reversal and a
+    /// missing terminal, independently of the individual admission labels.
+    /// # Errors
+    /// Refuse unreadable output.
+    /// # Panics
+    /// Reject a false success, historical row count or terminal projection.
+    fn check_series_projection(
+        trial: SeriesTrial,
+        outcome: &Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure>,
+    ) -> Result<(), Failure> {
+        if matches!(
+            trial,
+            SeriesTrial::Healthy
+                | SeriesTrial::ResumeAfterCommit
+                | SeriesTrial::Unmapped
+                | SeriesTrial::MiddleReversed
+                | SeriesTrial::Partial
+        ) {
+            let (code, record, diagnostic): (ExitCode, String, String) = series_output(outcome)?;
+            assert_eq!(diagnostic.is_empty(), trial != SeriesTrial::Partial);
+            match trial {
+                SeriesTrial::ResumeAfterCommit => {
+                    assert_eq!(code, ExitCode::FAILURE);
+                    assert!(
+                        record.contains("cause=history-committed authenticated=1 history_rows=3")
+                    );
+                    assert!(
+                        record.contains(
+                            "first=history-committed middle=history-committed complete=0"
+                        )
+                    );
+                    assert!(record.contains(" power=invalidated "));
+                }
+                SeriesTrial::Healthy => {
+                    assert_eq!(code, ExitCode::SUCCESS);
+                    assert!(
+                        record.contains("cause=history-committed authenticated=1 history_rows=3")
+                    );
+                    assert!(
+                        record.contains(
+                            "first=history-committed middle=history-committed complete=1"
+                        )
+                    );
+                }
+                SeriesTrial::Unmapped => {
+                    assert_eq!(code, ExitCode::SUCCESS);
+                    assert!(record.contains(
+                        "first=mapping-unavailable middle=mapping-unavailable complete=1"
+                    ));
+                }
+                SeriesTrial::MiddleReversed => {
+                    assert_eq!(code, ExitCode::FAILURE);
+                    assert!(
+                        record.contains("cause=mapping-unavailable authenticated=1 history_rows=0")
+                    );
+                    assert!(
+                        record.contains("first=mapping-unavailable middle=deadline complete=0")
+                    );
+                }
+                SeriesTrial::Partial => {
+                    assert_eq!(code, ExitCode::FAILURE);
+                    assert!(record.contains("outcome=refused cause=operation authenticated=unknown history_rows=0 attempted_sends=3 fully_submitted_sends=3"));
+                }
+                _ => return Err(Failure::Control),
+            }
+        }
+        Ok(())
+    }
+
+    /// Distinguish the outer failure from a joined terminal with earlier receipts.
+    /// # Errors
+    /// Refuse unreadable output.
+    /// # Panics
+    /// Reject an accepted operation, lost debits or a hidden cleanup error.
+    fn check_refused_projection(
+        case: Case,
+        close_error: Option<NonZeroU32>,
+        outcome: &Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure>,
+    ) -> Result<(), Failure> {
+        let (status, record, diagnostic): (ExitCode, String, String) = series_output(outcome)?;
+        assert_eq!(status, ExitCode::FAILURE, "{case:?} {record}");
+        assert_eq!(
+            diagnostic.contains("stage=power-cleanup"),
+            close_error.is_some()
+        );
+        if case == Case::Unwind {
+            assert!(diagnostic.contains("outcome=abnormal first=not-evaluated middle=not-evaluated attempted_sends=2 fully_submitted_sends=2"));
+        }
+        if outcome.is_err() {
+            return Ok(());
+        }
+        assert!(record.contains("history_rows=0") && record.contains("complete=0"));
+        if case == Case::Denied {
+            assert!(record.contains("outcome=restriction cause=DENY authenticated=1"));
+            assert!(record.contains("first=source-policy middle=source-policy"));
+        } else if case == Case::Establish {
+            assert!(record.contains("first=absent middle=absent"));
+        } else if case == Case::Read {
+            assert!(
+                record.contains("outcome=refused") && diagnostic.contains("protected-datagram")
+            );
+        }
+        Ok(())
     }
 
     /// Read the report at the public boundary without reconstructing a pair.
@@ -13697,7 +13853,7 @@ mod history_worker {
             (crossed || matches!(case, Case::Read | Case::Unwind)).then_some(NonZeroU32::MIN);
         let outcome: Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> = authority
             .invoke_series_for_test(
-                (original, None),
+                (AcquisitionTarget::Direct(original), None),
                 cutoff,
                 slot,
                 |_: Arc<PowerTarget>| {
@@ -13752,6 +13908,7 @@ mod history_worker {
             slot.take_for_receiving(),
             Err(CollectError::NotReady)
         ));
+        check_refused_projection(case, close_error, &outcome)?;
         if crossed {
             let error: SourceProtectedProbeFailure = outcome.err().ok_or(Failure::Control)?;
             assert_eq!(error.labels(), ("currentness", "control"));
@@ -13800,7 +13957,7 @@ mod history_worker {
         let refuse = |cutoff: Instant| -> Result<SourceProtectedProbeFailure, Failure> {
             authority
                 .invoke_series_for_test(
-                    (original, None),
+                    (AcquisitionTarget::Direct(original), None),
                     cutoff,
                     slot,
                     |_: Arc<PowerTarget>| {
@@ -13843,7 +14000,7 @@ mod history_worker {
         let closed: Cell<bool> = Cell::new(false);
         let refusal: SourceProtectedProbeFailure = authority
             .invoke_series_for_test(
-                (original, None),
+                (AcquisitionTarget::Direct(original), None),
                 cutoff,
                 slot,
                 |_: Arc<PowerTarget>| {
@@ -13879,19 +14036,20 @@ mod history_worker {
         Ok(())
     }
 
-    /// Bind one preselected revision before registration. Supply only packet
+    /// Bind the optional preselected revision before registration. Supply only packet
     /// and clock observations at the existing laboratory adapter boundaries.
     /// # Errors
     /// Preserve catalogue, collector and numerical setup failures.
     /// # Panics
     /// Require authorization before callbacks, job selection, join and teardown.
-    fn mapped_caller(
+    fn captured_caller(
         authority: &SourcePolicyAuthority,
         original: &SourceConfigurationSnapshot,
-        lease: HistoryMappingLease,
+        lease: Option<HistoryMappingLease>,
         cutoff: Instant,
         (slot, admission): (&'static WorkerSlot, &'static ProcessAdmission),
-        register: impl FnOnce(),
+        register: impl FnOnce(&PowerTarget) -> Result<(), ()>,
+        close_error: Option<NonZeroU32>,
     ) -> Result<(ManagedProtectedSeriesReport, Originals, Instant), Failure> {
         let source: SourceHandle = authority.source(0).map_err(Failure::SourcePolicy)?;
         let peer: SocketAddr = SocketAddr::from(([127, 0, 0, 1], 123));
@@ -13908,16 +14066,16 @@ mod history_worker {
         };
         let report: ManagedProtectedSeriesReport = authority
             .invoke_series_for_test(
-                (original, Some(lease)),
+                (AcquisitionTarget::Direct(original), lease),
                 cutoff,
                 slot,
-                |_: Arc<PowerTarget>| {
+                |target: Arc<PowerTarget>| {
                     check_custody();
-                    register();
+                    register(&target)?;
                     Ok(|| -> Result<(), NonZeroU32> {
                         check_custody();
                         assert!(!closed.replace(true));
-                        Ok(())
+                        close_error.map_or(Ok(()), Err)
                     })
                 },
                 |reservation: SubmissionReservation, selection: ProtectedRequests| {
@@ -13970,7 +14128,7 @@ mod history_worker {
             slot.observer().poll_until(cutoff),
             super::Observation::Taken
         );
-        assert_eq!(report.power_unregistration_error(), None);
+        assert_eq!(report.power_unregistration_error(), close_error);
         let (receipts, close): (Originals, Instant) = samples.ok_or(Failure::Control)?;
         Ok((report, receipts, close))
     }
@@ -14001,6 +14159,269 @@ mod history_worker {
             report.evidence().is_some(),
             expected == ProtectedReceiptAdmission::HistoryCommitted
         );
+        Ok(())
+    }
+
+    /// Recover the source's fixed chart origin from its actual first commit
+    /// and check every row, contributor and expiration against the peer vector.
+    /// # Errors
+    /// Refuse absent, unrepresentable or inconsistent historical evidence.
+    fn check_first_epoch(
+        epoch: &ExpectedEpoch,
+        core: &time_core::FixtureConditionedSource,
+    ) -> Result<Instant, Failure> {
+        let origin: Instant = epoch
+            .close
+            .checked_sub(Duration::from_nanos(
+                core.committed_timing()
+                    .ok_or(Failure::Control)?
+                    .0
+                    .nanoseconds(),
+            ))
+            .ok_or(Failure::Deadline)?;
+        check_epoch(epoch, origin, core)?;
+        Ok(origin)
+    }
+
+    /// Supply the same controlled clock and declaration to both probe transports.
+    /// # Errors
+    /// Refuse a missing clock, invalid declaration or unavailable lease.
+    pub(super) fn probe_lease(
+        expected: &SourceConfigurationSnapshot,
+        interval: std::ops::Range<Instant>,
+        clock: &Arc<HistoryClock>,
+    ) -> Result<HistoryMappingLease, Failure> {
+        let mapping: HistoryMapping = series_evidence(
+            SeriesTrial::Healthy,
+            expected,
+            clock,
+            interval,
+            FIRST_TRANSMIT,
+        )?;
+        series_lease(mapping, 23, |_| {})
+    }
+
+    /// Run the real three-datagram loopback adapter under the caller's policy.
+    /// The KE material and mapping are component fixtures. Take local captures
+    /// only after the three original socket operations and worker have retired.
+    /// # Errors
+    /// Preserve controlled admission, worker and Core readback failures.
+    /// # Panics
+    /// Reject another submission plan, lost provider or displaced publication.
+    pub(super) fn probe_udp(
+        authority: &SourcePolicyAuthority,
+        target: AcquisitionTarget<'_>,
+        (installation, start, cutoff): (std::ops::RangeInclusive<Instant>, Instant, Instant),
+        remote: SocketAddr,
+        (slot, claim): (&'static WorkerSlot, &'static ProcessAdmission),
+        trial: SeriesTrial,
+        close_error: Option<NonZeroU32>,
+    ) -> Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> {
+        use super::pair_preparation_refusal as refused;
+        let expected: &SourceConfigurationSnapshot = target.original();
+        let admission: ProtectedReceiptAdmission = match trial {
+            SeriesTrial::Unmapped => ProtectedReceiptAdmission::MappingUnavailable,
+            SeriesTrial::Healthy => ProtectedReceiptAdmission::HistoryCommitted,
+            SeriesTrial::Resume => ProtectedReceiptAdmission::PowerInvalidated,
+            _ => return Err(refused(Failure::Control)),
+        };
+        let lease: Option<HistoryMappingLease> = (trial != SeriesTrial::Unmapped)
+            .then(|| {
+                probe_lease(
+                    expected,
+                    start..cutoff,
+                    &super::persistent_source::history_clock()?,
+                )
+            })
+            .transpose()
+            .map_err(refused)?;
+        let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
+        let mut captured: Option<ExpectedEpoch> = None;
+        let report: ManagedProtectedSeriesReport = authority.invoke_series_for_test(
+            (target, lease),
+            cutoff,
+            slot,
+            |power: Arc<PowerTarget>| {
+                if trial == SeriesTrial::Resume {
+                    power.schedule_receiving_resume().map_err(|_| ())?;
+                }
+                Ok(|| {
+                    assert_eq!(provider.get().map(Weak::strong_count), Some(0));
+                    close_error.map_or(Ok(()), Err)
+                })
+            },
+            |reservation, requests| {
+                assert!(matches!(requests, ProtectedRequests::History));
+                super::submit_selected_loopback(
+                    (reservation, requests),
+                    claim,
+                    Arc::clone(&provider),
+                    cutoff,
+                    (remote, None),
+                    Hooks::none(),
+                )
+            },
+            |context, outcome| {
+                assert_eq!(provider.get().map(Weak::strong_count), Some(1));
+                let joined: &JoinedOutcome = outcome.original_joined();
+                assert!(joined.retired && joined.termination == Termination::Returned);
+                let Some(Ok(InvocationCompletion::ManagedSuccessor(terminal))) = &joined.operation
+                else {
+                    return context;
+                };
+                let (Some(first), Some(middle), Ok(ManagedSuccessorEffect::Ordinary(last))) = (
+                    joined.first_receipt(),
+                    joined.middle_receipt(),
+                    &terminal.result,
+                ) else {
+                    return context;
+                };
+                let rows: [&Arc<ManagedProtectedHistory>; 3] = [first, middle, last];
+                let close: Instant = Instant::now();
+                captured = Some(ExpectedEpoch {
+                    originals: rows.map(|row: &Arc<ManagedProtectedHistory>| Some(Arc::clone(row))),
+                    close,
+                    invocation: 1,
+                    revision: 23,
+                    case: Case::Advertised,
+                });
+                series_captures(context, rows, false)
+                    .with_history_reads([close; 3])
+                    .with_history_publication_reads([close; 2])
+            },
+        )?;
+        let epoch: ExpectedEpoch = captured.ok_or_else(|| refused(Failure::Control))?;
+        assert_eq!(
+            slot.observer().poll_until(cutoff),
+            super::Observation::Taken
+        );
+        assert!(report.configuration().same_configuration(expected));
+        assert_packet_sequence(&epoch.originals, expected, [(1, 12, 252); 3]);
+        verify_mapped_report(&report, &epoch.originals, admission).map_err(refused)?;
+        let first: &ManagedProtectedReceipt =
+            report.first().ok_or_else(|| refused(Failure::Control))?;
+        assert!(start <= first.application_clock_captures()[0].monotonic());
+        let owner: std::sync::MutexGuard<'_, crate::nts_ke_experiment::SourceHistory> = authority
+            .history_slot(expected)
+            .map_err(|error: SourcePolicyError| refused(Failure::SourcePolicy(error)))?;
+        assert!(owner.latest_attempt(expected, NonZeroU64::MIN));
+        if trial == SeriesTrial::Healthy {
+            assert!(report.supplied_history(&owner));
+            let origin: Instant = check_first_epoch(
+                &epoch,
+                owner.committed().ok_or_else(|| refused(Failure::Control))?,
+            )
+            .map_err(refused)?;
+            // A scheduled source can predate the first due reading.
+            assert!(installation.contains(&origin) && origin <= epoch.close);
+        } else {
+            assert!(owner.committed().is_none());
+        }
+        Ok(report)
+    }
+
+    /// Exercise selection through the real managed worker and the probe sinks.
+    /// Only the pre-publication resume fixture supplies a mapping. It must
+    /// prevent all three writes. Seed the scripted transport's prior debit.
+    /// # Errors
+    /// Preserve setup, submission, joining and sink failures.
+    /// # Panics
+    /// Reject a renewed cutoff, lost publication or a false clean exit.
+    pub(super) fn series_probe() -> Result<(), Failure> {
+        use crate::nts_ke_experiment::{
+            EXCHANGE_TIME, managed_preview::selected_series_probe, output,
+        };
+        use crate::source_policy::{fixture_send, isolated_authority};
+        use std::ffi::OsString;
+
+        static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+        static CLAIMS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+        let peer: SocketAddr = SocketAddr::from(([127, 0, 0, 1], 123));
+        for (index, (slot, claim)) in SLOTS.iter().zip(&CLAIMS).enumerate() {
+            let resume: bool = index == 2;
+            let close: Option<NonZeroU32> = (index == 1).then_some(NonZeroU32::MIN);
+            let mut arguments: [OsString; 4] =
+                super::persistent_source::probe_arguments("127.0.0.1:123");
+            arguments[0] = "--managed-protected-utc-series".into();
+            let start: Instant = Instant::now();
+            let outcome: Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure> =
+                selected_series_probe(
+                    &mut arguments.into_iter().peekable(),
+                    |limits| {
+                        let authority: SourcePolicyAuthority = isolated_authority(limits)?;
+                        fixture_send(&authority.source(0)?.bind(peer)?, &Arc::new(()), start)?;
+                        Ok(authority)
+                    },
+                    |authority, expected, cutoff| {
+                        super::persistent_source::assert_probe_target(authority, expected, peer);
+                        assert!(
+                            cutoff
+                                .checked_sub(EXCHANGE_TIME)
+                                .is_some_and(|at: Instant| start <= at && at <= Instant::now())
+                        );
+                        let lease: Option<HistoryMappingLease> = resume
+                            .then(|| {
+                                probe_lease(
+                                    expected,
+                                    start..cutoff,
+                                    &super::persistent_source::history_clock()?,
+                                )
+                            })
+                            .transpose()
+                            .map_err(super::pair_preparation_refusal)?;
+                        let (report, _, _): (ManagedProtectedSeriesReport, Originals, Instant) =
+                            captured_caller(
+                                authority,
+                                expected,
+                                lease,
+                                cutoff,
+                                (slot, claim),
+                                |power| {
+                                    if resume {
+                                        power.schedule_receiving_resume().map_err(|_| ())?;
+                                    }
+                                    Ok(())
+                                },
+                                close,
+                            )
+                            .map_err(super::pair_preparation_refusal)?;
+                        assert!(
+                            authority
+                                .history_slot(expected)
+                                .is_ok_and(|owner| owner.committed().is_none())
+                        );
+                        Ok(report)
+                    },
+                )
+                .ok_or(Failure::Control)?;
+            let (status, record, diagnostic): (ExitCode, String, String) = series_output(&outcome)?;
+            assert_eq!(
+                status,
+                if index == 0 {
+                    ExitCode::SUCCESS
+                } else {
+                    ExitCode::FAILURE
+                },
+                "{diagnostic} {record}"
+            );
+            assert_eq!(diagnostic.contains("stage=power-cleanup"), close.is_some());
+            if resume {
+                assert!(record.contains("cause=power-invalidated authenticated=1 history_rows=0"));
+                assert!(
+                    record.contains("first=power-invalidated middle=power-invalidated complete=0")
+                );
+                assert!(record.contains("power=invalidated"));
+            } else {
+                assert!(record.contains("history_rows=0 attempted_sends=3 fully_submitted_sends=3 first=mapping-unavailable middle=mapping-unavailable complete=1"));
+            }
+            assert!(record.contains(" warning=absent day_end=absent exchange=absent "));
+            let mut short: [u8; 8] = [0; 8];
+            let mut errors: Vec<u8> = Vec::new();
+            assert!(
+                output::write_series(&outcome, &mut short.as_mut_slice(), &mut errors).is_err()
+            );
+            assert_eq!(errors, b"");
+        }
         Ok(())
     }
 
@@ -14036,11 +14457,20 @@ mod history_worker {
             let lease: HistoryMappingLease = issuer.lease().ok_or(Failure::Control)?;
             let replacement: Option<HistoryMapping> = (index == 1).then(mapping).transpose()?;
             let (report, originals, close): (ManagedProtectedSeriesReport, Originals, Instant) =
-                mapped_caller(&authority, &original, lease, end, (slot, admission), || {
-                    if let Some(next) = replacement {
-                        assert_eq!(issuer.replace(Some(next)), Ok(()));
-                    }
-                })?;
+                captured_caller(
+                    &authority,
+                    &original,
+                    Some(lease),
+                    end,
+                    (slot, admission),
+                    |_| {
+                        if let Some(next) = replacement {
+                            assert_eq!(issuer.replace(Some(next)), Ok(()));
+                        }
+                        Ok(())
+                    },
+                    None,
+                )?;
             let invocation: u64 = u64::try_from(index + 1).map_err(|_| Failure::Control)?;
             let owner: std::sync::MutexGuard<'_, SourceHistory> = authority
                 .history_slot(&original)
@@ -14107,7 +14537,7 @@ mod history_worker {
         let mut attempt: SourceAttempt<'_> =
             owner.begin(&original).map_err(Failure::SourcePolicy)?;
         let (originals, close): (Originals, Instant) = consume_series(
-            SeriesTrial::Healthy,
+            SeriesTrial::ResumeAfterCommit,
             (&SEED, &CLAIM),
             &super::persistent_source::history_clock()?,
             super::pair_loopback_config(&authority, &original)?,
@@ -14125,15 +14555,7 @@ mod history_worker {
         };
         let core: &time_core::FixtureConditionedSource =
             owner.committed().ok_or(Failure::Control)?;
-        let origin: Instant = close
-            .checked_sub(Duration::from_nanos(
-                core.committed_timing()
-                    .ok_or(Failure::Control)?
-                    .0
-                    .nanoseconds(),
-            ))
-            .ok_or(Failure::Deadline)?;
-        check_epoch(&epoch, origin, core)?;
+        let origin: Instant = check_first_epoch(&epoch, core)?;
         drop(owner);
         super::persistent_source::await_processing_floor(close)?;
         caller_refusals(&authority, &original, &SLOTS[0])?;
@@ -14155,7 +14577,7 @@ mod history_worker {
     /// Create an isolated fixed population with a bounded per-address send interval.
     /// # Errors
     /// Preserve actual capacity and catalogue refusals.
-    fn catalogue(count: usize) -> Result<SourcePolicyAuthority, Failure> {
+    pub(super) fn catalogue(count: usize) -> Result<SourcePolicyAuthority, Failure> {
         let limits: crate::SourcePolicyLimits = crate::SourcePolicyLimits::new(
             count,
             count,
@@ -14468,7 +14890,9 @@ mod history_worker {
                     | GapCase::Transmit
                     | GapCase::Both,
                 ) => !matches!(self, Self::Opening { expired, .. } if expired.contains(&0)),
-                Some(GapCase::Retained { expected, .. }) => expected.is_ok(),
+                Some(GapCase::LeapLive { expected } | GapCase::Retained { expected, .. }) => {
+                    expected.is_ok()
+                }
                 Some(_) => false,
             }
         }
@@ -14744,7 +15168,7 @@ mod history_worker {
     /// originals. Never replace a receipt or synthesize an admission result.
     /// # Panics
     /// Dispatch counts start at one. The selected read must still follow its own commit.
-    fn pass_captures(
+    pub(super) fn pass_captures(
         receiving: ManagedReceivingContext,
         joined: &ReceivingOutcome,
         (start, submitted): (u32, usize),
@@ -14812,6 +15236,12 @@ mod history_worker {
             captures,
             Some(job),
         );
+        if edge == PassBoundary::PollTerminal && submitted == 6 {
+            let commit: Instant = last.history().committed_at();
+            return receiving
+                .with_history_reads([commit; 3])
+                .with_history_publication_reads([commit; 2]);
+        }
         if submitted == 2 && matches!(edge, PassBoundary::AtCommit | PassBoundary::BeforeCommit) {
             let commit: Instant = last.history().committed_at();
             let early: bool = edge == PassBoundary::BeforeCommit;
@@ -15059,6 +15489,8 @@ mod history_worker {
         MeasuredPulse,
         /// Select the stratum-two pulse on one measured supporter only.
         PrincipalPulse,
+        /// Use that same pulse with controlled timing for the final polling decision.
+        PollPrincipal,
         /// Omit the selected stamp at the requested position alone.
         Missing(GapCase),
     }
@@ -15070,7 +15502,12 @@ mod history_worker {
         fn script_reply(self, trial: PassTrial, index: usize, transport: &mut Transport) {
             match self {
                 Self::Screened(last) => delay::script_path(transport, last),
-                Self::PrincipalPulse => transport.replies[2] = Some(BACKWARD_PULSE),
+                Self::PrincipalPulse | Self::PollPrincipal => {
+                    transport.replies[2] = Some(BACKWARD_PULSE);
+                    if self == Self::PollPrincipal {
+                        transport.terminal_send = ScriptSend::PollTerminal;
+                    }
+                }
                 Self::MeasuredPulse => transport.replies[2] = Some(FORWARD_PULSE),
                 Self::Missing(gap) => gap.configure(transport),
                 Self::TerminalSend(_)
@@ -15103,6 +15540,7 @@ mod history_worker {
                 | Self::ThirdPulse
                 | Self::MeasuredPulse
                 | Self::PrincipalPulse
+                | Self::PollPrincipal
                 | Self::Missing(_) => {}
             }
         }
@@ -15326,9 +15764,11 @@ mod history_worker {
 
     /// Vary one observation or lease on the original acquisition chart.
     #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-    enum PassBoundary {
+    pub(super) enum PassBoundary {
         /// Successive members have equal touching endpoints.
         Ordered,
+        /// Anchor the sixth job's last packet and all subsequent processing reads.
+        PollTerminal,
         /// The second job's first processing read touches the terminal commit.
         AtCommit,
         /// Move only that processing read to one tick before the terminal commit.
@@ -15425,7 +15865,8 @@ mod history_worker {
             match self.trial.gap_case() {
                 Some(
                     GapCase::PreviousFit
-                    | GapCase::LeapLive
+                    | GapCase::LeapLive { .. }
+                    | GapCase::LeapRenewal(_)
                     | GapCase::At(_)
                     | GapCase::AcrossCatalogue(_)
                     | GapCase::Retained { .. },
@@ -15565,13 +16006,27 @@ mod history_worker {
         /// # Errors
         /// Preserve failure to read the same original histories at the original instant.
         /// # Panics
-        /// Fail on a retained issuer, changed source epoch or lost historical comparison.
+        /// Fail on a restored attempt, retained issuer, changed epoch or lost comparison.
         fn check_retained(
             &self,
             report: &crate::ManagedProtectedCatalogueReport,
             original: Option<&[PassEpoch]>,
         ) -> Result<(), Failure> {
             let decision: PassDecision = self.decision;
+            if decision == PassDecision::FinalAttempt {
+                let mut final_slot: std::sync::MutexGuard<
+                    '_,
+                    crate::nts_ke_experiment::SourceHistory,
+                > = self
+                    .authority
+                    .history_slot(&self.positions[3])
+                    .map_err(|_: SourcePolicyError| Failure::Control)?;
+                assert_eq!(
+                    final_slot.begin(&self.positions[3]).err(),
+                    Some(SourcePolicyError::Unavailable)
+                );
+                assert_eq!(final_slot.floor(), self.checked.get());
+            }
             assert!(
                 self.observer
                     .get()
@@ -16159,6 +16614,48 @@ mod history_worker {
             Some(PassReplies::Wall(walls[submitted]))
         }
 
+        /// Select a gap on its actual turn before choosing a pulse. Preserve
+        /// the original fourth dissenter and the healthy terminal principal.
+        fn opening_reply(
+            &self,
+            index: usize,
+            renewal: bool,
+            missing: Option<GapCase>,
+        ) -> PassReplies {
+            match missing {
+                Some(gap)
+                    if index == gap.renewal_position()
+                        && (gap == GapCase::Every
+                            || renewal
+                                == matches!(
+                                    gap,
+                                    GapCase::PreviousFit | GapCase::At(_) | GapCase::LeapRenewal(_)
+                                )) =>
+                {
+                    PassReplies::Missing(gap)
+                }
+                _ if self.principal_pulse == Some(index) => {
+                    if self.boundary == PassBoundary::PollTerminal && renewal {
+                        PassReplies::PollPrincipal
+                    } else {
+                        PassReplies::PrincipalPulse
+                    }
+                }
+                _ if index != 3
+                    && matches!(
+                        self.trial,
+                        PassTrial::Opening {
+                            request: OpeningRequest::Ranked(_),
+                            ..
+                        }
+                    ) =>
+                {
+                    PassReplies::MeasuredPulse
+                }
+                _ => PassReplies::Original,
+            }
+        }
+
         /// Map the lifetime count to the position of this actual submission.
         /// # Errors
         /// Reject an unavailable earlier epoch for a relative terminal send.
@@ -16194,31 +16691,7 @@ mod history_worker {
             if matches!(repeat, Some(ReturnTrial::Refresh(_)))
                 && let PassTrial::Opening { missing, .. } = self.trial
             {
-                // Keep the same dissenting fourth source. Select the gap on
-                // the original triplet, on a replacement, or on both.
-                let replies: PassReplies = match missing {
-                    Some(gap)
-                        if index == gap.renewal_position()
-                            && (gap == GapCase::Every
-                                || (total >= count)
-                                    == matches!(gap, GapCase::PreviousFit | GapCase::At(_))) =>
-                    {
-                        PassReplies::Missing(gap)
-                    }
-                    _ if self.principal_pulse == Some(index) => PassReplies::PrincipalPulse,
-                    _ if index != 3
-                        && matches!(
-                            self.trial,
-                            PassTrial::Opening {
-                                request: OpeningRequest::Ranked(_),
-                                ..
-                            }
-                        ) =>
-                    {
-                        PassReplies::MeasuredPulse
-                    }
-                    _ => PassReplies::Original,
-                };
+                let replies: PassReplies = self.opening_reply(index, total >= count, missing);
                 return Ok((index, PassTrial::Complete, replies));
             }
             let current: PassTrial = if matches!(repeat, Some(ReturnTrial::Refresh(_))) {
@@ -16522,6 +16995,23 @@ mod history_worker {
         owners: (&'static WorkerSlot, &'static ProcessAdmission),
         decision: PassDecision,
     ) -> Result<crate::ManagedProtectedCatalogueReport, Failure> {
+        collect_on_revision(authority, positions, common, 23, trial, owners, decision)
+    }
+
+    /// Choose the issuer revision independently of the measured chart.
+    /// # Errors
+    /// Propagate the original worker and observation failures.
+    /// # Panics
+    /// Detect changes to packet accounting, retained evidence or custody.
+    fn collect_on_revision(
+        authority: &SourcePolicyAuthority,
+        positions: &[SourceConfigurationSnapshot],
+        common: &Arc<HistoryClock>,
+        revision: u64,
+        trial: PassTrial,
+        owners: (&'static WorkerSlot, &'static ProcessAdmission),
+        decision: PassDecision,
+    ) -> Result<crate::ManagedProtectedCatalogueReport, Failure> {
         use crate::ManagedProtectedCatalogueReport;
         use crate::nts_ke_experiment::SourceHistory;
         use crate::nts_ke_experiment::managed_preview::CatalogueRead;
@@ -16533,8 +17023,14 @@ mod history_worker {
             _ => super::WAIT,
         };
         let cutoff: Instant = start.checked_add(span).ok_or(Failure::Deadline)?;
-        let leases: Vec<Option<HistoryMappingLease>> =
-            pass_leases(positions, common, start..cutoff, trial)?;
+        let leases: Vec<Option<HistoryMappingLease>> = pass_leases_with(
+            positions,
+            common,
+            start..cutoff,
+            trial,
+            revision,
+            |_: usize, _: &HistoryMappingOwner| -> () {},
+        )?;
         let issuers: Vec<Arc<HistoryMappingOwner>> = leases
             .iter()
             .flatten()
@@ -16600,16 +17096,6 @@ mod history_worker {
             &mut before_close,
         )?;
         drop((held_mapping, held_gates, held_history));
-        if decision == PassDecision::FinalAttempt {
-            let mut final_slot: MutexGuard<'_, SourceHistory> = authority
-                .history_slot(&positions[3])
-                .map_err(|_: SourcePolicyError| Failure::Control)?;
-            assert_eq!(
-                final_slot.begin(&positions[3]).err(),
-                Some(SourcePolicyError::Unavailable)
-            );
-            assert_eq!(final_slot.floor(), probe.checked.get());
-        }
         let report: ManagedProtectedCatalogueReport = passes.into_single();
         check_pass_jobs(
             &report,
@@ -23913,6 +24399,7 @@ fn history_worker_compares_catalogue_series() -> Result<(), Failure> {
 #[cfg(any(windows, target_os = "linux"))]
 #[test]
 fn history_worker_exposes_joined_series() -> Result<(), Failure> {
+    history_worker::series_probe()?;
     history_worker::caller_series()?;
     history_worker::caller_reissue()
 }

@@ -63,7 +63,7 @@ fn check_gap(
 }
 
 /// Keep each original issuer alive for both observation and withdrawal.
-fn issuers(leases: &[Option<HistoryMappingLease>]) -> Vec<Arc<HistoryMappingOwner>> {
+pub(super) fn issuers(leases: &[Option<HistoryMappingLease>]) -> Vec<Arc<HistoryMappingOwner>> {
     leases
         .iter()
         .flatten()

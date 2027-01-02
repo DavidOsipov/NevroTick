@@ -236,7 +236,7 @@ impl MiddleReceiptWriter<'_> {
 impl<'worker> FirstReceiptWriter<'worker> {
     /// Check attachment against the actual Control submitted to this worker.
     pub(super) fn owns(&self, control: &Control) -> bool {
-        Arc::ptr_eq(&self.control_identity, &control.first_receipt_identity)
+        Arc::ptr_eq(&self.control_identity, &control.origin_ke.identity)
     }
 
     /// Store original committed first history once, without exposing it to observers.
@@ -736,7 +736,7 @@ impl WorkerSlot {
                         move |config, provider, control| {
                             let writer: FirstReceiptWriter<'_> = FirstReceiptWriter {
                                 facts,
-                                control_identity: Arc::clone(&control.first_receipt_identity),
+                                control_identity: Arc::clone(&control.origin_ke.identity),
                             };
                             execute(config, provider, control, writer)
                         },
@@ -820,8 +820,9 @@ impl WorkerSlot {
             }
         };
         let joined: thread::Result<Result<(), Failure>> = handle.join();
-        // Only an actual join can release the provider. Never run CNG shutdown
-        // under the slot gate or publish Joined before it returns.
+        // Drop the slot's reference outside the gate after the actual join.
+        // Joined attests thread retirement. The managed collector still owns
+        // the provider through its history decision.
         let managed_provider: Option<ManagedProvider> = self
             .custody
             .lock()
@@ -1154,7 +1155,7 @@ impl SubmissionReservation {
                     move |config, provider, control| {
                         let writer: FirstReceiptWriter<'_> = FirstReceiptWriter {
                             facts,
-                            control_identity: Arc::clone(&control.first_receipt_identity),
+                            control_identity: Arc::clone(&control.origin_ke.identity),
                         };
                         execute(config, provider, control, writer)
                     },

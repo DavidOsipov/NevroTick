@@ -6948,3 +6948,74 @@ changed service inputs after this run. Re-admit that graph at the next use.
 
 Require fresh admission on changed inputs. C342, current security coverage,
 installed recovery, native timing, authority and clock effects remain open.
+
+### C575 Verify the signed length at the offline transfer boundary — 2 January 2027
+
+**P6 · W11-W10 · ST-W07 · CHECK-23/26/27.** I own the [offline
+caller](../tools/tough-clock-patch/client/tests/manual.rs#L550).
+On the retained 223 inputs require no target access for a 14,628-byte
+allowance and one verified 14,629-byte file at equality. Preserve the
+stale and changed offer refusals. Challenge the comparison in the isolated
+copy, then check the original again. Retain both graph and lint gates.
+
+David’s 2 January correction authority extends the spent 1 January
+allowance above. Preserve its failures and 920 s charged. Apply §5 Rust,
+supply, custody, fault, boundary and integration QA. Reuse that setup,
+serialize the admitted verifier digest, include all nine original Rust
+control inputs and recheck every seal before dispatch. Allow five 120 s
+setup/readbacks, five supervised units up to 1,720 s including overhead,
+two independent 420 s reviews and at most three corrections including
+setup (3,160 s total). No new provider, network, updater trust or deployment.
+
+**Result.** Both executions of caller `16de438db578…` on `16cdff30f243…`
+passed 17 client, two publisher and six manual GNU cases. Short allowance,
+expiry and changed selection each made zero target requests. Equality
+delivered all 14,629 bytes once. The isolated one-byte fault issued the
+unexpected request at [line 503](../tools/tough-clock-patch/client/tests/manual.rs#L503).
+That sole failure reached Cargo (101) and the supervisor (1).
+Both target graphs, checks and strict Clippy, format and GNU docs passed.
+
+Independent plan and result reviews found no blocker. The private
+`transfer-admit.WpyniOvF/evidence.sha256` (`0f05ed9d619b…`, 643 files)
+binds the corrected setup, all 38 commands and retirement. Three setups,
+three units (1,041 s reserved, 173.600 s elapsed), two reviews. No retry.
+Combined selection change and short allowance is a source-order check only.
+Aggregate limits, production roles, MSIX trust, storage and native gates stay open.
+
+### C579 Bound repeated target transfers across cold readers — 2 January 2027
+
+**P6 · W11-W10 · ST-W07 · CHECK-23/26/27.** I own the C575 caller.
+Retain one exclusive request and signed-byte allowance across independent
+readers and runtimes. Apply the per-file check too. Expired or changed
+offers and exhausted limits must leave both balances and target traffic
+unchanged. Charge before access, even when the last byte fails. Observe
+real file requests and exact bytes at equality, then refuse another
+otherwise valid attempt under either exhausted resource.
+
+**§5.** Use OD-05 §§7.13–14, Rust contracts, bounded resources, supplier,
+protocol, privilege and privacy controls. Repeat the C575 isolated graph,
+static and integration checks with fault, recovery, boundary, lifetime
+and independent review. Preserve the 223-file fixture and isolate the
+fault from the candidate. Allow 3,760 s including eight 120 s setups,
+five supervised units sharing 1,960 s with overhead, two 420 s reviews
+and up to four corrections. No new product limit, network, signing,
+installation or clock effect.
+
+**Offline result.** [The caller](../tools/tough-clock-patch/client/tests/manual.rs#L580)
+now reserves both balances before opening the file. A missing file spent
+one attempt. After repair, a successful transfer left 14,628 or 14,629
+bytes. Only equality funded another verified file. Terminal digest failure
+spent the last request even with 14,629 bytes left. Expired and changed
+offers spent neither balance. Charging only the available bytes in the
+isolated copy produced one unexpected request (line 503, Cargo 101, unit 1).
+
+Both healthy runs passed 17 client, two publisher and seven manual GNU
+cases. Format, both graphs, GNU/MSVC checks, strict Clippy, GNU docs and
+the [replay recipe](../tools/tough-clock-patch/README.md) passed on
+`b6b5fed9334a…`. Two independent reviews accepted this scope. Private
+`transfer-share.frLWI6pc/evidence.sha256` (`63d6063f6db7…`) binds the
+223 inputs, isolated fault and all 38 commands. Seven setups including
+links, three units (1,041 s reserved, 157.914 s monotonic, wall samples
+reversed), no repairs. Original units retired and scratch removed.
+Installation-wide, concurrent, cancellation, metadata, actual wire and
+memory bounds, issuer, native and production trust gates remain open.

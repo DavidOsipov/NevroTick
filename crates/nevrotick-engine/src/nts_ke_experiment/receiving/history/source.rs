@@ -328,6 +328,27 @@ impl SourceHistory {
         Ok(clock.exchange())
     }
 
+    /// Recheck the measured anchor before returning a new historical projection.
+    /// Every other view must already match its allocation and projection chart.
+    /// # Errors
+    /// Keep historical reports readable but refuse renewed use after retirement.
+    pub(crate) fn check_calendar(
+        &self,
+        policy: &crate::source_policy::PolicyGuard<'_>,
+    ) -> Result<(), crate::ProtectedHistoryError> {
+        use crate::ProtectedHistoryError::{MappingWithdrawn, Policy};
+        if let Some(required) = policy.calendar().map_err(Policy)? {
+            let epoch: &CommittedSource = self.committed.as_ref().ok_or(MappingWithdrawn)?;
+            if !required.admits(
+                &epoch.clock,
+                epoch.core.history().context().mapping_generation(),
+            ) {
+                return Err(MappingWithdrawn);
+            }
+        }
+        Ok(())
+    }
+
     /// Keep the measured anchor usable throughout a new projection.
     /// # Errors
     /// Refuse a missing anchor or unavailable original chart. Historical
@@ -430,10 +451,11 @@ impl SourceHistory {
     }
 
     /// Check a pass-local absence against this locked position, both at
-    /// preparation and at comparison. No old input can expire *during*
-    /// acquisition to let an unmeasured position displace a live fit.
+    /// preparation and at comparison. A missing stamp cannot displace
+    /// a live fit. A proven conflict withholds only this pass's vote.
     /// # Errors
-    /// A changed chart, incomplete timing or any live input blocks exclusion.
+    /// Refuse an unrelated chart or incomplete timing. Only a conflict may
+    /// withhold a vote across the exact retirement recorded by this policy.
     /// The prior epoch remains intact on both success and refusal.
     fn check_absence(&self, gap: &UnmeasuredSeries) -> Result<(), ProtectedReceiptAdmission> {
         use ProtectedReceiptAdmission::{
@@ -452,12 +474,25 @@ impl SourceHistory {
         {
             return Err(ProtectedReceiptAdmission::HistoryDuplicate);
         }
+        // The replacement has to use the measured chart of this pass. Its
+        // predecessor identifies a withheld fit, never a donor or a vote.
+        let same: bool =
+            Arc::ptr_eq(&previous.clock, &gap.clock) && context.shares_projection_chart(gap.chart);
+        let successor: bool = gap.reason == CalendarGap::Conflict
+            && gap
+                .retired
+                .as_ref()
+                .is_some_and(|retired: &Weak<HistoryClock>| -> bool {
+                    retired.ptr_eq(&Arc::downgrade(&previous.clock))
+                })
+            && context.configuration_generation() == gap.chart.configuration_generation()
+            && context.clock_generation() == gap.chart.clock_generation()
+            && context.mapping_generation().checked_add(1) == Some(gap.chart.mapping_generation());
         if !previous
             .original
             .configuration()
             .same_configuration(first.configuration())
-            || !Arc::ptr_eq(&previous.clock, &gap.clock)
-            || !context.shares_projection_chart(gap.chart)
+            || !(same || successor)
             || gap.chart.path_generation() < context.path_generation()
         {
             return Err(ForeignMapping);
@@ -474,6 +509,12 @@ impl SourceHistory {
         }
         if sent < admitted {
             return Err(Deadline);
+        }
+        // The complete authenticated triplet contradicted independent
+        // calendar knowledge. Neither its timestamps nor the retained
+        // fit may vote in its place. No history or expiry is changed.
+        if gap.reason == CalendarGap::Conflict {
+            return Ok(());
         }
         if stamps
             .iter()
@@ -526,6 +567,9 @@ enum PassUse {
     Other,
     /// Requested before the worker receives this job.
     Working,
+    /// An ordered score update requires a measurement unless a complete
+    /// authenticated series proves a conflict with the independent calendar.
+    ScoredReplacement,
     /// Three ordinary replies reached the receiver with no lease supplied.
     Unmapped,
 }
@@ -554,12 +598,16 @@ pub(crate) struct SourceAttempt<'owner> {
 /// A checked absence grants no vote and installs no persistent history.
 /// The catalogue may recheck it until replacement or the first input expiry.
 struct UnmeasuredSeries {
+    /// Checked across all contributors before binding the original triplet.
+    reason: CalendarGap,
     /// The exact three joined receipts, in exchange order.
     originals: [Arc<ManagedProtectedHistory>; 3],
     /// Source, invocation and clock generations spent by this attempt.
     chart: DeclaredObservationContext,
     /// Original clock allocation, including when this is position zero.
     clock: Arc<HistoryClock>,
+    /// Recheck the same predecessor against the locked position at comparison.
+    retired: Option<Weak<HistoryClock>>,
     /// Inclusive minimum of all three original eligibility ends.
     through: MonotonicNs,
 }
@@ -610,6 +658,15 @@ impl CatalogueBinding {
         self.missing
             .as_ref()
             .map(|gap: &UnmeasuredSeries| gap.through)
+    }
+
+    /// Only a verified conflict supplies an on-turn nonvoter. Use the
+    /// leading send from the original triplet matched under the slot lock.
+    #[must_use]
+    pub(crate) fn conflict_send(&self) -> Option<Instant> {
+        let gap: &UnmeasuredSeries = self.missing.as_ref()?;
+        (gap.reason == CalendarGap::Conflict)
+            .then(|| gap.originals[0].history().captures()[0].monotonic())
     }
 
     /// Carry the original triplet's identity and earliest cutoff to Core.
@@ -704,6 +761,11 @@ impl SourceAttempt<'_> {
     /// Select working-group comparison before the worker receives the job.
     pub(in crate::nts_ke_experiment) fn request_working_pass(&mut self) {
         self.pass = PassUse::Working;
+    }
+
+    /// Select the stricter replacement rule before the ordered job starts.
+    pub(in crate::nts_ke_experiment) fn request_scored_replacement(&mut self) {
+        self.pass = PassUse::ScoredReplacement;
     }
 
     /// Keep the missing lease for both collection and comparison. Only
@@ -872,7 +934,18 @@ impl SourceAttempt<'_> {
         receipts: &[&ReceivedOrdinaryReceipt; N],
         prepare: impl FnOnce(&mut Self) -> Result<Preparation<N>, ProtectedReceiptAdmission>,
     ) {
-        if self.pass == PassUse::Working && self.binding.is_none() {
+        // A missing stamp cannot advance a scored replacement. A complete
+        // triplet still has to prove the conflict under its original guards.
+        let requested: bool = match self.pass {
+            PassUse::Working => true,
+            PassUse::ScoredReplacement => {
+                receipts.iter().all(|receipt: &&ReceivedOrdinaryReceipt| {
+                    receipt.admission() == ProtectedReceiptAdmission::MappingUnavailable
+                })
+            }
+            PassUse::Other | PassUse::Unmapped => false,
+        };
+        if requested && self.binding.is_none() {
             self.binding = Some(if self.opportunity.is_some() {
                 prepare(self)
                     .and_then(|inputs: Preparation<N>| self.check_unmeasured(receipts, inputs))
@@ -904,11 +977,12 @@ impl SourceAttempt<'_> {
                 refusal => return Err(refusal),
             }
         }
-        match (missing, prepared.first_conflict()) {
+        let reason: CalendarGap = match (missing, prepared.first_conflict()) {
             (true, Some(conflict)) => return Err(conflict),
             (false, None) => return Err(ProtectedReceiptAdmission::ForeignReceipt),
-            (true, None) | (false, Some(_)) => {}
-        }
+            (true, None) => CalendarGap::MissingTimestamp,
+            (false, Some(_)) => CalendarGap::Conflict,
+        };
         let through: Instant = prepared
             .validity
             .into_iter()
@@ -919,9 +993,11 @@ impl SourceAttempt<'_> {
             return Err(ProtectedReceiptAdmission::ForeignReceipt);
         };
         let gap: UnmeasuredSeries = UnmeasuredSeries {
+            reason,
             originals: [first, middle, last].map(Arc::clone),
             chart,
             clock: prepared.declaration.clock,
+            retired: prepared.retired,
             through: coordinate(self.owner.origin, through)?,
         };
         self.owner.check_absence(&gap)?;

@@ -133,17 +133,14 @@ fn exercise(case: Case) -> Result<(), Failed> {
         Case::DifferentOriginalName => Err(ObservationUnavailable::Binding),
         _ => Ok(checked_bracket.bounds()),
     };
-    assert_eq!(profile.original_native_control_status(), expected_native);
+    assert_eq!(profile.original_native_bracket(), expected_native);
     assert_eq!(
         profile.certificate_time_provenance(),
         CertificateTimeProvenance::WindowsLaboratoryFixtureWall,
     );
     let candidate: InternalCandidate<'_> =
         prepare_authenticated(&mut stream, config.peer, profile)?;
-    assert_eq!(
-        candidate.profile.original_native_control_status(),
-        expected_native
-    );
+    assert_eq!(candidate.profile.original_native_bracket(), expected_native);
     assert_eq!(candidate.expiry, control.expiry);
     assert!(std::ptr::eq(candidate.config, std::ptr::from_ref(&config)));
     assert!(std::ptr::eq(
@@ -157,6 +154,7 @@ fn exercise(case: Case) -> Result<(), Failed> {
         assert_eq!(control.cancel()?, CancelOutcome::Cancelled);
         let failure: Failure = candidate.publish(&provider).err().ok_or(Failure::Control)?;
         assert_eq!(failure, Failure::Cancelled);
+        assert!(control.origin_ke.profile.get().is_none());
         assert!(matches!(*control.guard()?.phase, Phase::Cancelled));
     } else if matches!(case, Case::ExpireBeforePublication) {
         // This deliberately consumes the remainder of the original 60-second
@@ -164,11 +162,25 @@ fn exercise(case: Case) -> Result<(), Failed> {
         std::thread::sleep(control.expiry.saturating_duration_since(Instant::now()));
         let failure: Failure = candidate.publish(&provider).err().ok_or(Failure::Control)?;
         assert_eq!(failure, Failure::Deadline);
+        assert!(control.origin_ke.profile.get().is_none());
         assert!(matches!(*control.guard()?.phase, Phase::Open));
     } else {
         let association: AssociationOwner<'_> = candidate.publish(&provider)?;
         assert!(matches!(*control.guard()?.phase, Phase::Published));
         assert_eq!(association.cookie_population()?, (1, 12));
+        assert_eq!(
+            control
+                .origin_ke
+                .profile
+                .get()
+                .ok_or(Failure::Control)?
+                .original_native_bracket(),
+            expected_native,
+        );
+        assert_eq!(
+            association.authentication_history().native_observed(),
+            expected_native.is_ok()
+        );
         assert_eq!(
             association
                 .full_authentication_bracket()

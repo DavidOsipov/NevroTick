@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Explicitly controlled cadence activation and one managed address round per revision.
+//! Explicitly controlled cadence activation and one managed round per revision.
 //! The same-thread owner controls installation and settlement. A prepared round can
 //! run separately and return its original outcome only after real driver retirement.
 
@@ -14,6 +14,24 @@ use std::{
 };
 
 use garde::Validate;
+
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+use {
+    crate::{
+        ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport,
+        ManagedProtectedSeriesReport, SourcePolicyAuthority, SourceProtectedProbeFailure,
+        source_policy::AcquisitionTarget,
+    },
+    time_core::ConfiguredQuorum,
+    time_domain::MonotonicDurationNs,
+};
+
+// The controlled Windows caller depends on Engine alone. Keep the
+// checked Core constructors and their original domains at this boundary.
+#[cfg(all(feature = "ke-association-prototype", windows))]
+pub use time_core::{FixtureCombinationParameters, FixturePrincipalParameters};
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+pub use time_core::{FixtureConditionedCombinationParameters, FixtureRootDistanceLimit};
 
 use super::{
     AddressRoundConfig, AddressRoundReport, ConfiguredAddressRound, PreparedAddressRound,
@@ -96,6 +114,18 @@ struct IssuedOperation {
     latest: Option<CadenceEvidence>,
 }
 
+/// One reserved turn. The protected worker has its own stop and collection
+/// channels. Only its original terminal result can return this slot to idle.
+enum ActiveRound {
+    /// No original work remains.
+    Idle,
+    /// The address driver must return the matching channel for settlement.
+    Address(ControlHandle),
+    /// The synchronous worker is running or its retirement is unconfirmed.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    Protected,
+}
+
 /// Private clock allocation with a numeric label for status.
 struct FrameIdentity {
     /// Independent allocations may use identical numeric labels.
@@ -105,7 +135,7 @@ struct FrameIdentity {
     /// Latest admitted time, or unavailable after withdrawal. Only the clock writes it.
     reading: Cell<Option<Instant>>,
     /// Any registered round stays active through exact settlement, even across issuers.
-    active: RefCell<Option<ControlHandle>>,
+    active: RefCell<ActiveRound>,
 }
 
 /// Process-local identity of one original fixture clock frame.
@@ -142,7 +172,7 @@ impl ControlledCadenceClock {
                     allocation: Arc::new(()),
                 },
                 reading: Cell::new(Some(initial)),
-                active: RefCell::new(None),
+                active: RefCell::new(ActiveRound::Idle),
             }),
         }
     }
@@ -167,7 +197,7 @@ impl ControlledCadenceClock {
     /// Stop the exact active round before permanently withdrawing its frame.
     /// Its active slot remains held until actual settlement.
     pub fn withdraw(&mut self) {
-        if let Some(handle) = self.frame.active.borrow().as_ref() {
+        if let ActiveRound::Address(handle) = &*self.frame.active.borrow() {
             handle.stop();
         }
         self.frame.reading.set(None);
@@ -569,7 +599,7 @@ pub enum CadenceTrigger {
     Unreconciled,
     /// No schedule is installed.
     Unconfigured,
-    /// The original due instant has not been reached.
+    /// The original due instant or the protected claim's local reading is still ahead.
     Early,
     /// The frame still holds an original round through actual completion transfer.
     RoundInFlight,
@@ -592,7 +622,26 @@ pub enum CadenceRoundOutcome {
     ExecutionRefused(PilotError),
     /// Original execution report, which records whether the acquisition driver was entered.
     Report(Box<AddressRoundReport>),
+    /// An address-driver stop or invalidation timer cannot govern an NTS worker.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    IncompatibleTimers,
+    /// One original protected result, including joined packet and cleanup refusals.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    ProtectedSeries(Box<Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure>>),
+    /// The full requested population, including any interrupted prefix and decision refusal.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    ProtectedQuorum(Box<Result<ManagedProtectedCatalogueReport, SourceProtectedProbeFailure>>),
+    /// Original ordered comparison and any attempted renewal under the same deadline.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    ProtectedRefresh(Box<Result<ManagedProtectedCataloguePairReport, SourceProtectedProbeFailure>>),
 }
+
+// The Windows-only outcome must not transfer the live clock or issuer with a receipt.
+#[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+const _: () = {
+    const fn transferable<T: Send + Sync>() {}
+    transferable::<CadenceRoundReceipt>();
+};
 
 /// The strongest admitted observation of one pending operation.
 #[derive(Clone, Copy)]
@@ -619,6 +668,38 @@ enum RoundClaim {
     Unspent,
     /// The claim was consumed. It retains its returned outcome until transfer.
     Spent(Option<CompletedRound>),
+}
+
+/// Borrow the original installed claim and the frame together until
+/// preparation transfers custody or a synchronous outcome is stored.
+struct DueRound<'a> {
+    /// Exact charged operation and reading.
+    claim: ClaimedRound,
+    /// Installed state that owns its one result.
+    schedule: &'a mut InstalledSchedule,
+    /// No other issuer in this frame can start work while reserved.
+    active: RefMut<'a, ActiveRound>,
+}
+
+impl DueRound<'_> {
+    /// Transfer the claimed address work and register the same channel
+    /// before releasing the exclusive frame borrow.
+    fn into_flight(mut self, handle: &ControlHandle) -> InFlightRound {
+        *self.active = ActiveRound::Address(handle.clone());
+        InFlightRound {
+            claim: self.claim,
+            handle: handle.clone(),
+        }
+    }
+
+    /// Attach the original outcome once without reopening the claim or frame.
+    fn finish(self, outcome: CadenceRoundOutcome) -> CadenceTrigger {
+        self.schedule.claim = RoundClaim::Spent(Some(CompletedRound {
+            claim: self.claim,
+            outcome,
+        }));
+        CadenceTrigger::Claimed
+    }
 }
 
 /// Original schedule and its guarded reading when the owner spends its due claim.
@@ -864,6 +945,14 @@ impl fmt::Debug for CadenceRoundReceipt {
             CadenceRoundOutcome::PreparationRefused(_) => "preparation refused",
             CadenceRoundOutcome::ExecutionRefused(_) => "execution refused",
             CadenceRoundOutcome::Report(_) => "round reported",
+            #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+            CadenceRoundOutcome::IncompatibleTimers => "incompatible timers",
+            #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+            CadenceRoundOutcome::ProtectedSeries(_) => "protected series",
+            #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+            CadenceRoundOutcome::ProtectedQuorum(_) => "protected quorum",
+            #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+            CadenceRoundOutcome::ProtectedRefresh(_) => "protected refresh",
         };
         formatter
             .debug_struct("CadenceRoundReceipt")
@@ -898,6 +987,54 @@ impl CadenceActivation {
     /// replaced schedule.
     pub fn into_parts(self) -> (CadenceStatus, Option<CadenceRoundReceipt>) {
         (self.status, self.previous_round)
+    }
+}
+
+/// Outcome of a bounded request for a separately authorized second series.
+/// Check both worker receipts, including their shared observer retirement.
+#[cfg(all(
+    feature = "ke-association-prototype",
+    any(windows, all(test, target_os = "linux"))
+))]
+#[must_use = "inspect activation, both claim dispositions and any original receipts"]
+pub enum CadenceChange {
+    /// No edit requested. A spent first claim keeps its result on the driver.
+    Original(CadenceTrigger),
+    /// No successor installed. The spent original and any pending save remain.
+    Refused(CadenceRefusal),
+    /// Activation transferred the original result. Only the new claim can
+    /// have a receipt on the driver, even on expiry or failure.
+    Activated {
+        /// Original installation acknowledgement, before the new due check.
+        activation: Box<CadenceActivation>,
+        /// First trigger of the newly installed schedule.
+        trigger: CadenceTrigger,
+    },
+}
+
+#[cfg(all(
+    feature = "ke-association-prototype",
+    any(windows, all(test, target_os = "linux"))
+))]
+impl CadenceRoundOutcome {
+    /// Only a joined, powered and complete triplet can precede another claim.
+    fn preceding_series(&self) -> Option<&ManagedProtectedSeriesReport> {
+        let Self::ProtectedSeries(job) = self else {
+            return None;
+        };
+        let report: &ManagedProtectedSeriesReport = job.as_ref().as_ref().ok()?;
+        (report.power_unregistration_error().is_none() && report.probe_complete()).then_some(report)
+    }
+
+    /// Attach the real close failure to a submitted series or its refusal.
+    /// A cutoff refusal made no observer-dependent acquisition.
+    fn record_close(&mut self, error: std::num::NonZeroU32) {
+        if let Self::ProtectedSeries(result) = self {
+            match result.as_mut() {
+                Ok(report) => report.record_close(error),
+                Err(refused) => refused.record_close(error),
+            }
+        }
     }
 }
 
@@ -1176,6 +1313,555 @@ impl<'a> ControlledCadence<'a> {
         self.run_started_round(started)
     }
 
+    /// Spend one due claim on a protected loopback series with the installed
+    /// cutoff. Never select a plain address round or start a second job.
+    ///
+    /// This explicit controlled call stays on the clock owner's thread until
+    /// synchronous collection returns, which can be later than the cutoff.
+    /// It requires an empty address-driver timer schedule. The managed worker
+    /// owns power observation and cancellation. No native mapping is supplied.
+    /// Inspect the original receipt separately from the trigger disposition.
+    /// Unconfirmed retirement keeps this frame unavailable for further rounds.
+    #[cfg(all(feature = "ke-association-prototype", windows))]
+    pub fn trigger_nts_protected_series(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+    ) -> CadenceTrigger {
+        self.trigger_series_with(
+            clock,
+            authority,
+            None,
+            SourcePolicyAuthority::invoke_selected_series_before,
+        )
+    }
+
+    /// Receive one original save after collection. Observe even an uncertain
+    /// commit so it fences later work. Only the exact saved operation may
+    /// install here, with a current reading and no extension of the session.
+    /// # Errors
+    /// Preserve issuer, observation, clock and timing refusals in that order.
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        any(windows, all(test, target_os = "linux"))
+    ))]
+    fn replace_after_join<'update>(
+        &mut self,
+        clock: &mut ControlledCadenceClock,
+        cutoff: Instant,
+        replace: impl FnOnce(
+            &mut ControlledCadenceClock,
+        )
+            -> Result<(&'update CadenceUpdate, CadenceObservation), CadenceRefusal>,
+    ) -> Result<CadenceActivation, CadenceRefusal> {
+        let joined: Instant = Instant::now();
+        let (update, saved): (&CadenceUpdate, CadenceObservation) = replace(clock)?;
+        self.observe(&saved, clock)?;
+        if saved.evidence != CadenceEvidence::Saved
+            || self.issuer.current_operation(saved.facts.operation)?.latest
+                != Some(CadenceEvidence::Saved)
+        {
+            return Err(CadenceRefusal::Observation);
+        }
+        let reading: Instant = clock.read_in(&self.frame)?;
+        if reading < joined
+            || reading > Instant::now()
+            || update.facts.timing.coordinates.2 > cutoff
+        {
+            return Err(CadenceRefusal::Timing);
+        }
+        self.activate(update, clock)
+    }
+
+    /// Keep the original exposed receipt accurate even when the synchronous
+    /// editor unwinds. The only recovery is to close the observer, leave the
+    /// frame fenced, then propagate the same payload.
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        any(windows, all(test, target_os = "linux"))
+    ))]
+    fn record_installed_close(&mut self, error: std::num::NonZeroU32) {
+        if let Some(schedule) = self.installed.as_mut()
+            && let RoundClaim::Spent(Some(completed)) = &mut schedule.claim
+        {
+            completed.outcome.record_close(error);
+        }
+    }
+
+    /// Keep both spends on the ordinary guarded path. The synchronous owner
+    /// alone can release the frame between operations. No revision callback runs with
+    /// a borrowed frame or sees a provisional close result.
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        any(windows, all(test, target_os = "linux"))
+    ))]
+    pub(crate) fn trigger_change_with<'update, Owner>(
+        &mut self,
+        clock: &mut ControlledCadenceClock,
+        replace: impl FnOnce(
+            &mut ControlledCadenceClock,
+        )
+            -> Result<(&'update CadenceUpdate, CadenceObservation), CadenceRefusal>,
+        mut owner: Owner,
+        mut acquire: impl FnMut(
+            &mut Owner,
+            &SourceConfigurationSnapshot,
+            Instant,
+            Option<&ManagedProtectedSeriesReport>,
+        )
+            -> Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure>,
+        close: impl FnOnce(Owner) -> Option<std::num::NonZeroU32>,
+    ) -> CadenceChange {
+        let expected: &SourceConfigurationSnapshot = self.configuration;
+        let first: CadenceTrigger = self.trigger_protected(
+            clock,
+            Some(expected),
+            |cutoff: Instant| acquire(&mut owner, expected, cutoff, None),
+            |report: &ManagedProtectedSeriesReport| report.power_unregistration_error().is_none(),
+            CadenceRoundOutcome::ProtectedSeries,
+        );
+        if first != CadenceTrigger::Claimed {
+            return CadenceChange::Original(first);
+        }
+        let mut result: CadenceChange = CadenceChange::Original(first);
+        if self
+            .round_outcome()
+            .and_then(CadenceRoundOutcome::preceding_series)
+            .is_some()
+            && let Some(cutoff) = self.current_status().cutoff
+            && Instant::now() < cutoff
+        {
+            self.frame.active.replace(ActiveRound::Protected);
+            // Never continue after an unwound edit. Access the driver only
+            // to attach the real close result to its already committed claim.
+            let next: Result<CadenceActivation, CadenceRefusal> =
+                match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    self.replace_after_join(clock, cutoff, replace)
+                })) {
+                    Ok(result) => result,
+                    Err(payload) => {
+                        if let Some(error) = close(owner) {
+                            self.record_installed_close(error);
+                        }
+                        std::panic::resume_unwind(payload);
+                    }
+                };
+            self.frame.active.replace(ActiveRound::Idle);
+            result = match next {
+                Err(reason) => CadenceChange::Refused(reason),
+                Ok(activation) => {
+                    let previous: Option<&ManagedProtectedSeriesReport> =
+                        activation.previous_round.as_ref().and_then(
+                            |receipt: &CadenceRoundReceipt| receipt.outcome().preceding_series(),
+                        );
+                    let trigger: CadenceTrigger = self.trigger_protected(
+                        clock,
+                        Some(expected),
+                        |limit: Instant| {
+                            let prior: &ManagedProtectedSeriesReport =
+                                previous.ok_or_else(|| {
+                                    SourceProtectedProbeFailure::from_source_policy(
+                                        SourcePolicyError::Stale,
+                                    )
+                                })?;
+                            acquire(&mut owner, expected, limit, Some(prior))
+                        },
+                        |report: &ManagedProtectedSeriesReport| {
+                            report.power_unregistration_error().is_none()
+                        },
+                        CadenceRoundOutcome::ProtectedSeries,
+                    );
+                    CadenceChange::Activated {
+                        activation: Box::new(activation),
+                        trigger,
+                    }
+                }
+            };
+        }
+
+        let retired: bool = matches!(
+            self.frame.active.replace(ActiveRound::Protected),
+            ActiveRound::Idle
+        );
+        if let Some(error) = close(owner) {
+            if let CadenceChange::Activated { activation, .. } = &mut result
+                && let Some(prior) = &mut activation.previous_round
+            {
+                prior.outcome.record_close(error);
+            }
+            self.record_installed_close(error);
+        } else if retired {
+            self.frame.active.replace(ActiveRound::Idle);
+        }
+        result
+    }
+
+    /// Spend this due claim on one explicitly selected maintenance series.
+    /// The full catalogue of two to sixteen sources must still start
+    /// at the installed anchor.
+    /// Other positions may be disabled. They are never contacted or reset.
+    ///
+    /// Inspect the selected source's `ProtectedSeries` result and its
+    /// cleanup, even on refusal. This synchronous loopback request has the
+    /// original cutoff and retirement rules. It requests no fallback, quorum
+    /// change, comparison or clock effect and supplies no native mapping.
+    #[cfg(all(feature = "ke-association-prototype", windows))]
+    pub fn trigger_nts_protected_maintenance(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        expected: &[SourceConfigurationSnapshot],
+        selected: &SourceConfigurationSnapshot,
+    ) -> CadenceTrigger {
+        self.trigger_series_with(
+            clock,
+            authority,
+            Some((expected, selected)),
+            SourcePolicyAuthority::invoke_selected_series_before,
+        )
+    }
+
+    /// Spend the installed claim on one protected pass, anchored at the
+    /// driver's original source. The issuer supplies timing only. The caller
+    /// supplies the full current catalogue, projection horizon and configured
+    /// quorum at the trigger. The catalogue reauthorizes each original job.
+    ///
+    /// Collection and shared observer cleanup are synchronous and can outlast
+    /// the cutoff. No retry, fallback, native mapping or clock effect follows.
+    /// Inspect the receipt for partial acquisition and comparison refusals.
+    #[cfg(all(feature = "ke-association-prototype", windows))]
+    pub fn trigger_nts_protected_quorum(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        expected: &[SourceConfigurationSnapshot],
+        horizon: MonotonicDurationNs,
+        quorum: ConfiguredQuorum,
+    ) -> CadenceTrigger {
+        self.trigger_quorum_with(
+            clock,
+            authority,
+            expected,
+            horizon,
+            quorum,
+            SourcePolicyAuthority::invoke_nts_protected_quorum_before,
+        )
+    }
+
+    /// Claim one comparison and an ordered renewal on the same roster.
+    /// The entire request, including its distance ceiling, is fixed before
+    /// any acquisition. A refused comparison stops further replacements.
+    /// Inspect the receipt for the original estimate, intermediate roles,
+    /// any later earned estimate and independent retirement failures.
+    /// Neither a delayed close nor a replacement schedule grants more work.
+    /// This controlled request supplies no timing or correction authority.
+    #[cfg(all(feature = "ke-association-prototype", windows))]
+    pub fn trigger_nts_protected_refresh(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        expected: &[SourceConfigurationSnapshot],
+        horizon: MonotonicDurationNs,
+        quorum: ConfiguredQuorum,
+        combination: (
+            FixtureConditionedCombinationParameters,
+            FixtureRootDistanceLimit,
+        ),
+    ) -> CadenceTrigger {
+        self.trigger_refresh_with(
+            clock,
+            authority,
+            expected,
+            (horizon, quorum),
+            combination,
+            SourcePolicyAuthority::invoke_nts_protected_combination_refresh_before,
+        )
+    }
+
+    /// Keep both passes in the original claim until every attempted job
+    /// and the single observation have retired, even on a partial renewal.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    fn trigger_refresh_with(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        expected: &[SourceConfigurationSnapshot],
+        (horizon, quorum): (MonotonicDurationNs, ConfiguredQuorum),
+        (settings, limit): (
+            FixtureConditionedCombinationParameters,
+            FixtureRootDistanceLimit,
+        ),
+        invoke: impl FnOnce(
+            &SourcePolicyAuthority,
+            &[SourceConfigurationSnapshot],
+            Instant,
+            MonotonicDurationNs,
+            ConfiguredQuorum,
+            FixtureConditionedCombinationParameters,
+            FixtureRootDistanceLimit,
+        )
+            -> Result<ManagedProtectedCataloguePairReport, SourceProtectedProbeFailure>,
+    ) -> CadenceTrigger {
+        self.trigger_protected(
+            clock,
+            expected.first(),
+            |cutoff: Instant| {
+                invoke(
+                    authority, expected, cutoff, horizon, quorum, settings, limit,
+                )
+            },
+            |pair: &ManagedProtectedCataloguePairReport| {
+                pair.first().permits_cadence_release()
+                    && pair
+                        .second()
+                        .is_none_or(ManagedProtectedCatalogueReport::permits_cadence_release)
+            },
+            CadenceRoundOutcome::ProtectedRefresh,
+        )
+    }
+
+    /// Replace the Windows invocation only in a controlled test.
+    #[cfg(all(feature = "ke-association-prototype", test))]
+    pub(crate) fn trigger_refresh_for_test(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        expected: &[SourceConfigurationSnapshot],
+        selection: (MonotonicDurationNs, ConfiguredQuorum),
+        combination: (
+            FixtureConditionedCombinationParameters,
+            FixtureRootDistanceLimit,
+        ),
+        invoke: impl FnOnce(
+            &SourcePolicyAuthority,
+            &[SourceConfigurationSnapshot],
+            Instant,
+            MonotonicDurationNs,
+            ConfiguredQuorum,
+            FixtureConditionedCombinationParameters,
+            FixtureRootDistanceLimit,
+        )
+            -> Result<ManagedProtectedCataloguePairReport, SourceProtectedProbeFailure>,
+    ) -> CadenceTrigger {
+        self.trigger_refresh_with(clock, authority, expected, selection, combination, invoke)
+    }
+
+    /// A single-series claim uses its own anchor unless a complete maintenance
+    /// selection is supplied. Check it after the claim and before the adapter.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    fn trigger_series_with(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        maintenance: Option<(&[SourceConfigurationSnapshot], &SourceConfigurationSnapshot)>,
+        invoke: impl FnOnce(
+            &SourcePolicyAuthority,
+            AcquisitionTarget<'_>,
+            Instant,
+        )
+            -> Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure>,
+    ) -> CadenceTrigger {
+        let original: &SourceConfigurationSnapshot = self.configuration;
+        let first: Option<&SourceConfigurationSnapshot> = match maintenance {
+            Some((roster, _)) => roster.first(),
+            None => Some(original),
+        };
+        self.trigger_protected(
+            clock,
+            first,
+            |cutoff: Instant| {
+                let selected: AcquisitionTarget<'_> = if let Some((roster, member)) = maintenance {
+                    authority
+                        .check_maintenance_source(roster, member, cutoff)
+                        .map_err(SourceProtectedProbeFailure::from_source_policy)?;
+                    AcquisitionTarget::Maintenance(member)
+                } else {
+                    AcquisitionTarget::Direct(original)
+                };
+                invoke(authority, selected, cutoff)
+            },
+            |report: &ManagedProtectedSeriesReport| report.power_unregistration_error().is_none(),
+            CadenceRoundOutcome::ProtectedSeries,
+        )
+    }
+
+    /// Keep the original selection and settings intact through the one call.
+    /// The catalogue owner checks all members before opening the observer.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    fn trigger_quorum_with(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        expected: &[SourceConfigurationSnapshot],
+        horizon: MonotonicDurationNs,
+        quorum: ConfiguredQuorum,
+        invoke: impl FnOnce(
+            &SourcePolicyAuthority,
+            &[SourceConfigurationSnapshot],
+            Instant,
+            MonotonicDurationNs,
+            ConfiguredQuorum,
+        )
+            -> Result<ManagedProtectedCatalogueReport, SourceProtectedProbeFailure>,
+    ) -> CadenceTrigger {
+        self.trigger_protected(
+            clock,
+            expected.first(),
+            |cutoff: Instant| invoke(authority, expected, cutoff, horizon, quorum),
+            ManagedProtectedCatalogueReport::permits_cadence_release,
+            CadenceRoundOutcome::ProtectedQuorum,
+        )
+    }
+
+    /// Borrow the frame through the original protected invocation. Unwinding,
+    /// missing collection or uncertain observer cleanup holds the reservation.
+    /// The typed report survives a refused comparison or cleanup failure.
+    #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
+    fn trigger_protected<T>(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        first: Option<&SourceConfigurationSnapshot>,
+        invoke: impl FnOnce(Instant) -> Result<T, SourceProtectedProbeFailure>,
+        retired: fn(&T) -> bool,
+        retain: fn(Box<Result<T, SourceProtectedProbeFailure>>) -> CadenceRoundOutcome,
+    ) -> CadenceTrigger {
+        let source: &SourceHandle = self.source;
+        let expected: &SourceConfigurationSnapshot = self.configuration;
+        let controls: &ControlSchedule = self.controls;
+        let mut due: DueRound<'_> = match self.claim_due(clock, Some(Instant::now())) {
+            Err(disposition) => return disposition,
+            Ok(due) => due,
+        };
+        let cutoff: Instant = due.claim.facts.timing.coordinates.2;
+        if due.claim.reading >= cutoff || Instant::now() >= cutoff {
+            return due.finish(CadenceRoundOutcome::CutoffElapsed);
+        }
+        if controls.stop_after.is_some() || controls.invalidate_after.is_some() {
+            return due.finish(CadenceRoundOutcome::IncompatibleTimers);
+        }
+        if !source.identity().same_source(expected.source_identity())
+            || !first.is_some_and(|anchor: &SourceConfigurationSnapshot| {
+                anchor.same_configuration(expected)
+            })
+        {
+            return due.finish(CadenceRoundOutcome::SourceRefused(
+                SourcePolicyError::ConfigurationChanged,
+            ));
+        }
+
+        *due.active = ActiveRound::Protected;
+        let result: Result<T, SourceProtectedProbeFailure> = invoke(cutoff);
+        let released: bool = match &result {
+            Ok(report) => retired(report),
+            Err(error) => error.permits_cadence_release(),
+        };
+        if released {
+            *due.active = ActiveRound::Idle;
+        }
+        due.finish(retain(Box::new(result)))
+    }
+
+    /// Keep the controlled quorum adapter outside non-test callers.
+    #[cfg(all(feature = "ke-association-prototype", test))]
+    pub(crate) fn trigger_quorum_for_test(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        expected: &[SourceConfigurationSnapshot],
+        horizon: MonotonicDurationNs,
+        quorum: ConfiguredQuorum,
+        invoke: impl FnOnce(
+            &SourcePolicyAuthority,
+            &[SourceConfigurationSnapshot],
+            Instant,
+            MonotonicDurationNs,
+            ConfiguredQuorum,
+        )
+            -> Result<ManagedProtectedCatalogueReport, SourceProtectedProbeFailure>,
+    ) -> CadenceTrigger {
+        self.trigger_quorum_with(clock, authority, expected, horizon, quorum, invoke)
+    }
+
+    /// Keep adapter injection outside all non-test callers.
+    #[cfg(all(feature = "ke-association-prototype", test))]
+    pub(crate) fn trigger_series_for_test(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        invoke: impl FnOnce(
+            &SourcePolicyAuthority,
+            &SourceConfigurationSnapshot,
+            Instant,
+        )
+            -> Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure>,
+    ) -> CadenceTrigger {
+        self.trigger_series_with(clock, authority, None, |owner, target, cutoff| {
+            invoke(owner, target.original(), cutoff)
+        })
+    }
+
+    /// Control only the KE and timing adapter after the actual maintenance checks.
+    #[cfg(all(feature = "ke-association-prototype", test))]
+    pub(crate) fn trigger_maintenance_for_test(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        expected: &[SourceConfigurationSnapshot],
+        selected: &SourceConfigurationSnapshot,
+        invoke: impl FnOnce(
+            &SourcePolicyAuthority,
+            AcquisitionTarget<'_>,
+            Instant,
+        )
+            -> Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure>,
+    ) -> CadenceTrigger {
+        self.trigger_series_with(clock, authority, Some((expected, selected)), invoke)
+    }
+
+    /// Spend the exact installed claim before any source or transport work.
+    /// The controlled address driver admits synthetic readings. A protected
+    /// request also requires its reading to have arrived in the local domain.
+    /// # Errors
+    /// Return the first current refusal without consuming a claim.
+    fn claim_due(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        latest: Option<Instant>,
+    ) -> Result<DueRound<'_>, CadenceTrigger> {
+        let now: Instant = clock
+            .read_in(&self.frame)
+            .map_err(|_| CadenceTrigger::FrameUnavailable)?;
+        if self.issuer.has_unresolved() {
+            return Err(CadenceTrigger::Unreconciled);
+        }
+        let schedule: &mut InstalledSchedule = self
+            .installed
+            .as_mut()
+            .ok_or(CadenceTrigger::Unconfigured)?;
+        let active: RefMut<'_, ActiveRound> = self
+            .frame
+            .active
+            .try_borrow_mut()
+            .map_err(|_| CadenceTrigger::RoundInFlight)?;
+        if !matches!(*active, ActiveRound::Idle) {
+            return Err(CadenceTrigger::RoundInFlight);
+        }
+        if !matches!(schedule.claim, RoundClaim::Unspent) {
+            return Err(CadenceTrigger::AlreadyClaimed);
+        }
+        if latest.is_some_and(|limit: Instant| now > limit) {
+            return Err(CadenceTrigger::Early);
+        }
+        let claim: ClaimedRound =
+            ClaimedRound::at_due(&schedule.facts, now).ok_or(CadenceTrigger::Early)?;
+        schedule.claim = RoundClaim::Spent(None);
+        Ok(DueRound {
+            claim,
+            schedule,
+            active,
+        })
+    }
+
     /// Spend one eligible claim and start its configured preparation.
     pub(super) fn start_round(
         &mut self,
@@ -1196,39 +1882,19 @@ impl<'a> ControlledCadence<'a> {
         )
             -> Result<Option<(PreparedAddressRound, ControlHandle)>, PilotError>,
     ) -> CadenceRoundStart<'a> {
-        let Ok(now): Result<Instant, CadenceRefusal> = clock.read_in(&self.frame) else {
-            return CadenceRoundStart::Disposition(CadenceTrigger::FrameUnavailable);
+        let source: &SourceHandle = self.source;
+        let expected: &SourceConfigurationSnapshot = self.configuration;
+        let due: DueRound<'_> = match self.claim_due(clock, None) {
+            Err(disposition) => return CadenceRoundStart::Disposition(disposition),
+            Ok(due) => due,
         };
-        if self.issuer.has_unresolved() {
-            return CadenceRoundStart::Disposition(CadenceTrigger::Unreconciled);
-        }
-        let Some(schedule): Option<&mut InstalledSchedule> = self.installed.as_mut() else {
-            return CadenceRoundStart::Disposition(CadenceTrigger::Unconfigured);
-        };
-        // Hold the same-thread reservation through actual preparation. No driver or
-        // caller obtains a channel until preparation has produced its exact work.
-        let Ok(mut active): Result<RefMut<'_, Option<ControlHandle>>, std::cell::BorrowMutError> =
-            self.frame.active.try_borrow_mut()
-        else {
-            return CadenceRoundStart::Disposition(CadenceTrigger::RoundInFlight);
-        };
-        if active.is_some() {
-            return CadenceRoundStart::Disposition(CadenceTrigger::RoundInFlight);
-        }
-        if !matches!(schedule.claim, RoundClaim::Unspent) {
-            return CadenceRoundStart::Disposition(CadenceTrigger::AlreadyClaimed);
-        }
-        let Some(claim): Option<ClaimedRound> = ClaimedRound::at_due(&schedule.facts, now) else {
-            return CadenceRoundStart::Disposition(CadenceTrigger::Early);
-        };
-        schedule.claim = RoundClaim::Spent(None);
-        let (_, _, cutoff): (Duration, Instant, Instant) = claim.facts.timing.coordinates;
+        let cutoff: Instant = due.claim.facts.timing.coordinates.2;
         let preparation: Result<(PreparedAddressRound, ControlHandle), CadenceRoundOutcome> =
-            if claim.reading >= cutoff {
+            if due.claim.reading >= cutoff {
                 Err(CadenceRoundOutcome::CutoffElapsed)
             } else {
-                self.source
-                    .address_round_for_configuration(self.configuration, config)
+                source
+                    .address_round_for_configuration(expected, config)
                     .map_err(CadenceRoundOutcome::SourceRefused)
                     .and_then(|bound: ConfiguredAddressRound| {
                         prepare(bound, cutoff)
@@ -1237,16 +1903,9 @@ impl<'a> ControlledCadence<'a> {
                     })
             };
         match preparation {
-            Err(outcome) => {
-                schedule.claim = RoundClaim::Spent(Some(CompletedRound { claim, outcome }));
-                CadenceRoundStart::Disposition(CadenceTrigger::Claimed)
-            }
+            Err(outcome) => CadenceRoundStart::Disposition(due.finish(outcome)),
             Ok((prepared, handle)) => {
-                *active = Some(handle.clone());
-                self.in_flight = Some(InFlightRound {
-                    claim,
-                    handle: handle.clone(),
-                });
+                self.in_flight = Some(due.into_flight(&handle));
                 CadenceRoundStart::Prepared(CadenceRoundWork {
                     prepared: Box::new(prepared),
                     controls: self.controls,
@@ -1267,15 +1926,12 @@ impl<'a> ControlledCadence<'a> {
         &mut self,
         completion: CadenceRoundCompletion,
     ) -> Result<Option<CadenceRoundReceipt>, CadenceRoundCompletion> {
-        let Ok(mut frame_active): Result<
-            RefMut<'_, Option<ControlHandle>>,
-            std::cell::BorrowMutError,
-        > = self.frame.active.try_borrow_mut() else {
+        let Ok(mut frame_active): Result<RefMut<'_, ActiveRound>, std::cell::BorrowMutError> =
+            self.frame.active.try_borrow_mut()
+        else {
             return Err(completion);
         };
-        if !frame_active
-            .as_ref()
-            .is_some_and(|handle: &ControlHandle| handle.same_channel(&completion.handle))
+        if !matches!(&*frame_active, ActiveRound::Address(handle) if handle.same_channel(&completion.handle))
         {
             return Err(completion);
         }
@@ -1285,7 +1941,7 @@ impl<'a> ControlledCadence<'a> {
         else {
             return Err(completion);
         };
-        *frame_active = None;
+        *frame_active = ActiveRound::Idle;
         let completed: CompletedRound = CompletedRound {
             claim: original.claim,
             outcome: completion.outcome,

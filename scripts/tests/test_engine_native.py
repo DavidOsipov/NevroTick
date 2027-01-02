@@ -1263,6 +1263,7 @@ class PreparedFacadeFaultAdmission(unittest.TestCase):
                 healthy_args = args(base / "healthy", False)
                 active.update(output=healthy_args.output_dir, fault=False, overlay_seen=False)
                 healthy = {"schema_version": 1, "lane": "build"}; NATIVE.build(healthy_args, healthy)
+                self.assertEqual(healthy["scope"], "Windows Engine library and facade cross-build only. No native execution.")
                 self.assertEqual(healthy["status"], "passed")
                 self.assertTrue(healthy["bookends_passed"])
                 if bad_parent == "fault": healthy["facade_fault"] = "entry-default"
@@ -1289,6 +1290,7 @@ class PreparedFacadeFaultAdmission(unittest.TestCase):
                         self.assertTrue(report["input_bookends_passed"])
                 else:
                     NATIVE.build(fault_args, report)
+                    self.assertEqual(report["scope"], "Windows Engine facade fault build only. No native execution or mutation score.")
                     self.assertEqual(report["status"], "fault-build-completed")
                     self.assertTrue(report["bookends_passed"])
                     self.assertTrue(report["input_bookends_passed"])

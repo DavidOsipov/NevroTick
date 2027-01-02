@@ -10,7 +10,7 @@ use zeroize::Zeroizing;
 
 use super::handoff::PreparedRequest;
 use super::process::ProviderScope;
-use super::profile::{CertificateTimeProvenance, FullAuthenticationBracket, StrictProfile};
+use super::profile::{AuthenticationHistory, FullAuthenticationBracket, StrictProfile};
 use super::request::DirectionalKeys;
 use super::{COOKIE_BYTES_LIMIT, COOKIE_LIMIT, Config, Control, Failure};
 
@@ -18,6 +18,14 @@ pub(super) mod ledger;
 
 /// Complete same-invocation transfer, with no clone or partially public fields.
 pub(super) struct AssociationCandidate<'a> {
+    /// Actual accepted TLS profile to move into the original job at publication.
+    profile: StrictProfile,
+    /// Endpoint and exporter custody stays exclusively with the worker.
+    material: AssociationMaterial<'a>,
+}
+
+/// Worker-only material. The collector never receives exporters or cookies.
+struct AssociationMaterial<'a> {
     /// Original checked identity and numeric loopback mapping.
     config: &'a Config,
     /// Actual issuer's still-live cancellation and original deadline owner.
@@ -28,8 +36,6 @@ pub(super) struct AssociationCandidate<'a> {
     udp: std::net::SocketAddr,
     /// Original KE publication/ephemeral association cap, never renewed.
     expiry: Instant,
-    /// Actual accepted TLS profile, preserved without an asserted-auth flag.
-    profile: StrictProfile,
     /// Both owned exporters from that same verified connection.
     keys: DirectionalKeys,
     /// Exact opaque bodies moved once out of the complete response.
@@ -49,14 +55,16 @@ impl<'a> AssociationCandidate<'a> {
         cookies: Vec<Zeroizing<Vec<u8>>>,
     ) -> Self {
         Self {
-            config,
-            control,
-            provider,
-            udp,
-            expiry: control.expiry,
             profile,
-            keys,
-            cookies,
+            material: AssociationMaterial {
+                config,
+                control,
+                provider,
+                udp,
+                expiry: control.expiry,
+                keys,
+                cookies,
+            },
         }
     }
 }
@@ -81,9 +89,9 @@ impl CheckedPopulation {
 /// One published Engine association and its one never-send preview allowance.
 pub(super) struct AssociationOwner<'a> {
     /// Complete immutable custody from the genuine consuming transfer.
-    material: AssociationCandidate<'a>,
+    material: AssociationMaterial<'a>,
     /// The original publication observation and its optional negotiated lease.
-    publication: super::KePublication,
+    publication: super::KePublication<'a>,
     /// Charged before entropy; rejection/drop never replenishes this allowance.
     preview_spent: bool,
     /// One same-context request owner and its nonrenewable aggregate budgets.
@@ -148,6 +156,10 @@ impl<'a> AssociationOwner<'a> {
         provider: &'a ProviderScope<'a>,
         candidate: AssociationCandidate<'a>,
     ) -> Result<Self, Failure> {
+        let AssociationCandidate {
+            profile,
+            material: candidate,
+        }: AssociationCandidate<'a> = candidate;
         if !std::ptr::eq(config, candidate.config)
             || !std::ptr::eq(control, candidate.control)
             || !std::ptr::eq(provider, candidate.provider)
@@ -159,7 +171,7 @@ impl<'a> AssociationOwner<'a> {
             return Err(Failure::Endpoint);
         }
         if matches!(&config.mode, super::ExchangeMode::ManagedProtected(_))
-            && !candidate.profile.full_authentication_bracket().is_some_and(
+            && !profile.full_authentication_bracket().is_some_and(
                 |bracket: FullAuthenticationBracket| {
                     bracket.fits_window(control.origin, control.handshake_deadline)
                 },
@@ -180,8 +192,8 @@ impl<'a> AssociationOwner<'a> {
             return Err(Failure::Cookies);
         }
         let ledger: ledger::LedgerState<'a> = ledger::LedgerState::new()?;
-        let publication: super::KePublication =
-            config.publish_ke(control, candidate.udp, &candidate.profile)?;
+        let publication: super::KePublication<'a> =
+            config.publish_ke(control, candidate.udp, profile)?;
         Ok(Self {
             material: candidate,
             publication,
@@ -190,14 +202,14 @@ impl<'a> AssociationOwner<'a> {
         })
     }
 
-    /// Read the original profile's historical certificate time provenance.
-    pub(super) const fn certificate_time_provenance(&self) -> CertificateTimeProvenance {
-        self.material.profile.certificate_time_provenance()
+    /// Copy only the historical facts of this job's actual publication.
+    pub(super) fn authentication_history(&self) -> AuthenticationHistory {
+        self.publication.profile.history()
     }
 
     /// Preserve the original KE profile's process-local authentication bracket.
     pub(super) const fn full_authentication_bracket(&self) -> Option<FullAuthenticationBracket> {
-        self.material.profile.full_authentication_bracket()
+        self.publication.profile.full_authentication_bracket()
     }
 
     /// Check the closed operation selection and borrow its original negotiated lease.

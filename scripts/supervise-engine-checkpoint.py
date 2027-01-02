@@ -14,6 +14,7 @@ import pwd
 import re
 import runpy
 import secrets
+import signal
 import stat
 import subprocess
 import sys
@@ -26,6 +27,8 @@ CLI = ROOT / "scripts/verify-engine-checkpoint.py"
 OWNER = ROOT / "scripts/engine-checkpoint-unit.sh"
 PYTHON = "/usr/bin/python3.12"
 GRANT = r"NV1 2 0 870 [0-9a-f]{64}"
+TOTAL_SECONDS = 970
+RETIREMENT_SECONDS = 40
 
 
 @cache
@@ -165,8 +168,26 @@ def enter(packet: Path, mode: str, token: str) -> None:
         check_ledger(grant, count)
 
 
+def _expired(_signum: int, _frame: object) -> None:
+    """Interrupt stalled setup or readback without loading the worker before reservation."""
+    raise TimeoutError("checkpoint supervision deadline")
+
+
 def supervise(mode: str) -> None:
-    """Start one bounded owner, then inspect the retired invocation and original ledger."""
+    """Charge setup, the service, retirement and publication to one monotonic deadline."""
+    limit = TOTAL_SECONDS if mode == "run" else 75
+    deadline = time.monotonic() + limit
+    previous = signal.signal(signal.SIGALRM, _expired)
+    try:
+        signal.setitimer(signal.ITIMER_REAL, limit)
+        _supervise(mode, deadline)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def _supervise(mode: str, deadline: float) -> None:
+    """Allow the original shell to stop its own invocation before the outer guard expires."""
     token = secrets.token_hex(8)
     packet = reserve(mode, token)
     gate = admission()
@@ -174,8 +195,15 @@ def supervise(mode: str) -> None:
     grant = authorization(packet, mode, token)
     runtime = f"/run/user/{os.getuid()}"
     env = environment() | {"XDG_RUNTIME_DIR": runtime, "DBUS_SESSION_BUS_ADDRESS": f"unix:path={runtime}/bus"}
-    subprocess.run(["/usr/bin/bash", "--noprofile", "--norc", str(OWNER), mode, str(packet), token],
-                   cwd=ROOT, env=env, stdin=subprocess.DEVNULL, check=True)
+    remaining = deadline - time.monotonic()
+    operating = remaining - RETIREMENT_SECONDS
+    require(operating >= (890 if mode == "run" else 20))
+    # TERM goes to the shell. Its trap verifies the invocation before a
+    # stop, waits for the client and records unresolved retirement on loss.
+    subprocess.run(["/usr/bin/timeout", "--foreground", "--kill-after=35s", f"{operating:.6f}s",
+                    "/usr/bin/bash", "--noprofile", "--norc", str(OWNER), mode, str(packet), token],
+                   cwd=ROOT, env=env, stdin=subprocess.DEVNULL, timeout=remaining, check=True)
+    require(time.monotonic() < deadline)
     require(authorization(packet, mode, token) == grant and not os.path.lexists(packet / "unit.guard-failure"))
     invocation = gate._read(packet / "unit.invocation")
     group = gate._read(packet / "unit.cgroup")
@@ -186,7 +214,16 @@ def supervise(mode: str) -> None:
             and gate._read(packet / "confirmed-run") == invocation)
     if mode == "run":
         check_ledger(grant, 2)
-    record(packet, "result", mode + " retired " + invocation)
+    require(time.monotonic() < deadline)
+    try:
+        record(packet, "result", mode + " retired " + invocation)
+        require(time.monotonic() < deadline)
+    except (OSError, ValueError):
+        # Preserve a partial or late write for inspection without allowing
+        # the usual success path to consume it.
+        if (packet / "result").is_file():
+            (packet / "result").rename(packet / "incomplete-result")
+        raise
     print(f"{mode} complete and retired")
 
 

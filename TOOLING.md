@@ -1610,8 +1610,10 @@ an external mode-0700 directory with two mode-0600 files.
   A dash allows only preparation. Reserve 120 s per preflight and 750 s
   for the readers and ordinary GNU checks together. A failure consumes
   its reservation. Re-entry costs one repair and a fresh preflight.
-  Preserve every reservation and output.
-  Interrupted attempts and missing evidence require reconciliation.
+  Preserve every reservation and output. A failed attempt binds its
+  redacted `failure` diagnostic and each original output by name and digest.
+  Status and re-entry verify both. A bare legacy `failed`, missing evidence,
+  interrupted write or unresolved retirement requires reconciliation.
 
 On WSL, `/usr/bin/python3.12 -IB scripts/supervise-engine-checkpoint.py probe`
 exercises both service confirmations and retirement with an inert child.
@@ -1621,7 +1623,10 @@ For one newly authorized pair use the [supervisor](scripts/supervise-engine-chec
 with `run` in place of `probe`. Only the operator supplies
 `~/.local/share/nevrotick/engine-ke-checkpoint` with the above inputs and
 `NV1 2 0 870 <approved-candidate-sha256>`. The 970 s envelope includes
-the 120 s preflight, 750 s checks and 100 s for setup and cleanup.
+the 120 s preflight, 750 s checks and 100 s for setup and cleanup. The
+monotonic deadline starts before reservation. The supervisor reserves
+40 s for termination and readback and refuses a late result, including
+one delayed by the final ledger check or write.
 The [unit owner](scripts/engine-checkpoint-unit.sh) limits the service to
 890 s within that envelope. It checks the original invocation, PID, cgroup
 and effective limits before each action. Require both verified receipts,

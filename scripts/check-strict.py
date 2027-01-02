@@ -1001,7 +1001,7 @@ def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *
             raise ENV.Incomplete("Engine helper source is stale or not bounded immutable bytes.")
     script: bytes = source_snapshot["scripts/verify-engine-native.py"]
     if hashlib.sha256(script).hexdigest() != (
-        "bfa601219e51a1fbcff76cf236b6089ee044fb16863848b853d22206d687e3f9"
+        "f1766e69ec026029e5e257a42b78f43d8f321bb86e41377527056fb7da974a0d"
     ):
         raise ENV.Incomplete("Engine helper producer source changed; re-review its closed role binding.")
     try:
@@ -1044,7 +1044,7 @@ def windows_engine_diagnostic_roles(root: Path, inventory: dict | None = None, *
     # release-profile direct rustc, literal control generation, three-name image
     # map, complete export pair, fixed native child selection and staged copy.
     recipe_spans: dict[str, str] = {
-        "build": "bd5c37f8310cf0e0d0b452e5b043f602605dc804635b50cc579a5e7e12d19f13",
+        "build": "980a0d1c552e3f9ea6dbbb655387c2b082b8f4994224ff56d35ebe61ae5dbee8",
         "export_build_artifacts": "ceb690f05846d41341f6d43a05fa0e45746bd9909c116230f52a4c118a2d9f09",
         "mode_profile": "3703b25c56f36e078dd2094c4335e96e7212c47dd1baac167aab0b3ab4b4d385",
         "watch_request_reader": "71503eba48fc89e2507791b6feeb690ba6a1e679982b1e388ac999738456cd5c",

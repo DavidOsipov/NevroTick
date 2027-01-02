@@ -111,6 +111,7 @@ class GuardedBuildInputs:
     service_receipt_sha256: str
     inert_image: Path
     inert_receipt_sha256: str
+    event_resource_sha256: str | None = None
 
 
 def require(condition: bool, reason: str) -> None:
@@ -736,7 +737,7 @@ def fixture_payload_sha256(members: dict[str, PackageMember], payload_names: set
 def check_guarded_build(
     inputs: GuardedBuildInputs, members: dict[str, PackageMember], inert_sha256: str,
 ) -> dict[str, str]:
-    """Bind all three held archive images to their exact original static builds."""
+    """Refuse any held image that differs from the independently selected static builds."""
     # The legacy CLI and structural library reader need no build-side imports.
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from prepare_payload import inert_image, role_images
@@ -759,11 +760,18 @@ def check_guarded_build(
     except (KeyError, TypeError, ValueError) as error:
         raise Refused("guarded Inert build evidence refused") from error
     require(members["Inert.exe"].data == inert, "archived Inert differs from its selected build")
-    return {
+    report: dict[str, str] = {
         "scope": "static-guarded-archive-members",
         "service_link_receipt_sha256": inputs.service_receipt_sha256,
         "inert_build_receipt_sha256": inputs.inert_receipt_sha256,
     }
+    pin: str | None = inputs.event_resource_sha256
+    require((EVENT_RESOURCE in members) == (pin is not None), "guarded event resource selection differs")
+    if pin is not None:
+        require(is_sha256(pin) and sha256(members[EVENT_RESOURCE].data).hexdigest() == pin,
+                "archived event resource differs from its selected build")
+        report["event_resource_sha256"] = pin
+    return report
 
 
 def main() -> int:
@@ -778,27 +786,39 @@ def main() -> int:
                          help=f"require the laboratory payload with {EVENT_RESOURCE}")
     profile.add_argument("--signed-fixture", action="store_true",
                          help="inspect the test-signed base ScmFixture structure without verifying trust")
-    profile.add_argument("--guarded-build", action="store_true",
-                         help="require original static build evidence for all unsigned ScmFixture images")
+    cli.add_argument("--guarded-build", action="store_true",
+                     help="require original static build evidence for all unsigned ScmFixture images")
     cli.add_argument("--guarded-service-receipt", type=Path)
     cli.add_argument("--guarded-service-receipt-sha256")
     cli.add_argument("--guarded-inert", type=Path)
     cli.add_argument("--guarded-inert-receipt-sha256")
+    cli.add_argument("--guarded-event-resource-sha256", action="append",
+                     help="DLL digest from the independently admitted event build receipt")
     args: argparse.Namespace
     args = cli.parse_args()
+    if args.signed_fixture and args.guarded_build:
+        cli.error("argument --guarded-build: not allowed with argument --signed-fixture")
     # The caller selects a fixed profile before any package inputs are read.
     payload_names: set[str] = BASE_PAYLOAD | {EVENT_RESOURCE} if args.include_event_resource else BASE_PAYLOAD
     service_receipt: Path | None = args.guarded_service_receipt
     service_pin: str | None = args.guarded_service_receipt_sha256
     inert_path: Path | None = args.guarded_inert
     inert_pin: str | None = args.guarded_inert_receipt_sha256
+    event_pins: list[str] | None = args.guarded_event_resource_sha256
     try:
         guarded: GuardedBuildInputs | None = None
+        event_pin: str | None = None
+        if args.guarded_build and EVENT_RESOURCE in payload_names:
+            if event_pins is None or len(event_pins) != 1 or not is_sha256(event_pins[0]):
+                raise Refused("guarded event resource requires one original DLL SHA-256 pin")
+            event_pin = event_pins[0]
+        elif event_pins is not None:
+            raise Refused("guarded event resource pin requires --guarded-build and --include-event-resource")
         if args.guarded_build:
             if (service_receipt is None or service_pin is None or inert_path is None
                     or inert_pin is None or not is_sha256(service_pin) or not is_sha256(inert_pin)):
                 raise Refused("guarded build requires both original receipts and their independent SHA-256 pins")
-            guarded = GuardedBuildInputs(service_receipt, service_pin, inert_path, inert_pin)
+            guarded = GuardedBuildInputs(service_receipt, service_pin, inert_path, inert_pin, event_pin)
         elif any(value is not None for value in (service_receipt, service_pin, inert_path, inert_pin)):
             raise Refused("guarded evidence requires --guarded-build")
         require(is_sha256(args.input_set_sha256) and is_sha256(args.package_sha256),
@@ -836,7 +856,8 @@ def main() -> int:
         report["status"] = "signed-scmfixture-structure-checked"
         report["signature_verification"] = "not-run"
     if guarded_report is not None:
-        report["status"] = "unsigned-guarded-scmfixture-package-checked"
+        report["status"] = ("unsigned-guarded-scmfixture-event-package-checked" if EVENT_RESOURCE in payload_names
+                            else "unsigned-guarded-scmfixture-package-checked")
         report["guarded_build"] = guarded_report
     print(json.dumps(report, indent=2))
     return 0

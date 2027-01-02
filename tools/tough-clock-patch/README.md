@@ -394,17 +394,25 @@ expiry it refuses. One nanosecond earlier, matching facts allow one request
 for the digest-prefixed file. Only complete verified bytes reach the caller.
 Editing the last byte on disk fails at the end of the stream.
 
-[Selection controls](client/tests/manual.rs#L697)
+[Selection controls](client/tests/manual.rs#L841)
 vary the earlier choice against the same signed sample. A different digest,
 an alias for the same path or a length off by one in either direction
 requires a new preview. The transport counts requests across clones before
 opening files. Checking and leaving, stale selections and expiry each
 produce zero target requests with the file still available.
 
-The caller checks the fresh signed length against a separate payload
-allowance before requesting the file. The grant applies to one target
-on one attempt. A changed selection takes precedence. The
-[offline boundary case](client/tests/manual.rs#L582) is pending execution.
+The caller checks the fresh signed length against a per-file allowance.
+A changed selection takes precedence in the caller.
+The [offline boundary case](client/tests/manual.rs#L614) refused at 14,628
+bytes without a request and transferred once at 14,629 bytes in
+[C575](../../tasks/development-backlog.md#c575-verify-the-signed-length-at-the-offline-transfer-boundary--2-january-2027).
+
+[C579](../../tasks/development-backlog.md#c579-bound-repeated-target-transfers-across-cold-readers--2-january-2027)
+also reserves one target request and the signed length together before
+each open. A missing file and a terminal digest failure both spend that
+reservation. [New readers](client/tests/manual.rs#L759) share the same
+caller’s allowance. This covers the offline preview caller only. Metadata,
+wire traffic, memory and installation-wide budgets remain separate.
 
 The inert file stands in for traffic. A product offer still needs the
 MSIX identity and release policy, fresh consent and independent maintenance
@@ -448,6 +456,9 @@ assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "e57306ff7f881e9
 pins["tests/manual.rs"] = "16de438db578cbd4b7d5a290422b74ca81db61b1c0b7e0a188365d063f2bc5a2"
 wire = (json.dumps(pins, sort_keys=True, indent=1) + "\n").encode("ascii")
 assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "16cdff30f2434d361dd2f25556638558c485a4774b469f763c9498f29919ef34"
+pins["tests/manual.rs"] = "afe1d4286177171bb920ec06005e2bdc693cbbb8079fca3ef8e0ee4df77ba858"
+wire = (json.dumps(pins, sort_keys=True, indent=1) + "\n").encode("ascii")
+assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "b6b5fed9334a3dd5cce6ec5c9e896ee271c566a8bfa9af1bf019890bef27b229"
 files: dict[str, str] = {}
 for index, path in enumerate(Path(".").rglob("*")):
     assert index < 540 and not path.is_symlink() and (path.is_dir() or path.is_file())
@@ -471,6 +482,8 @@ The C494 caller gives
 `264d4a7a5cc6e048b73b753d4744c20277f213db06ccc4fa01c1857f6a7d1e5b`.
 The per-attempt allowance gives
 `e23b45b07a621da0321bc3cb7c15cab7ecb4e845a22953c0574ce04071f13230`.
+The shared allowance gives
+`6ae53940451b05e2a11fddd4f5407919f786dfd2fa5ee09a9966526c302c1da0`.
 Five blank context markers omit the space for repository whitespace
 checks. Keep upstream MIT and NOTICE. NevroTick's additions to this
 consumer fork are GPL-2.0-only. Its offline graph and the publisher

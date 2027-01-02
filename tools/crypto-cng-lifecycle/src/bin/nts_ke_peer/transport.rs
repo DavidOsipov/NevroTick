@@ -7,7 +7,6 @@
 use std::fs::{self, Metadata, OpenOptions};
 use std::io::{self, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
-use std::num::NonZeroU16;
 use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Component, Path, Prefix};
 use std::sync::Arc;
@@ -23,7 +22,7 @@ use super::{
     Budget, CLIENT_EXIT_MARKER, ClientExit, Config, Failed, Failure, Flow, Mode, OFFER, RESPONSE,
     admit_offer, protected_response,
     protected_udp::{CompletedExchange, ProtectedUdp},
-    ready_line, resolve,
+    publish_endpoints, resolve,
 };
 
 /// Maximum admitted public certificate or private PKCS8 extent.
@@ -174,14 +173,9 @@ fn read_exit_acknowledgement(path: &Path) -> Result<Option<ClientExit>, Failure>
 /// Hard-link publication requires private NTFS, rather than a mapped output share.
 ///
 /// # Errors
-/// Refuse unsafe paths, invalid ports, or failed publication or cleanup.
-fn publish_ready(
-    path: &Path,
-    port: u16,
-    successor_port: Option<NonZeroU16>,
-) -> Result<(), Failure> {
+/// Refuse unsafe paths or failed publication or cleanup of the bound port record.
+fn publish_ready(path: &Path, contents: &str) -> Result<(), Failure> {
     check_parent(path)?;
-    let contents: String = ready_line(port, successor_port)?;
     let mut name = path.file_name().ok_or(Failure::Input)?.to_os_string();
     name.push(".pending");
     let temporary = path.with_file_name(name);
@@ -444,49 +438,6 @@ fn close(stream: &mut StreamOwned<ServerConnection, BudgetIo<'_>>) -> Result<(),
     }
 }
 
-/// Bind the prescribed endpoints once and publish only the selected port fields.
-///
-/// # Errors
-/// Preserve deadline, socket and readiness failures including temporary cleanup.
-fn publish_endpoints(
-    ready: &Path,
-    mode: Mode,
-    budget: &Budget,
-) -> Result<(TcpListener, Option<ProtectedUdp>), Failed> {
-    budget.poll(Instant::now())?;
-    let listener: TcpListener =
-        TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).map_err(|error| Failure::Io(error.kind()))?;
-    listener
-        .set_nonblocking(true)
-        .map_err(|error| Failure::Io(error.kind()))?;
-    let port: u16 = listener
-        .local_addr()
-        .map_err(|error| Failure::Io(error.kind()))?
-        .port();
-    let udp: Option<ProtectedUdp> = match mode {
-        Mode::Ke => None,
-        Mode::Protected
-        | Mode::ProtectedInitialDenyObserveExit
-        | Mode::ProtectedSuccessorDeny
-        | Mode::ProtectedSeriesPairObserveExit
-        | Mode::ProtectedSuccessorObserveExit(_) => Some(ProtectedUdp::bind(budget)?),
-    };
-    budget.poll(Instant::now())?;
-    let ready_udp_port: Option<NonZeroU16> = if matches!(
-        mode,
-        Mode::ProtectedInitialDenyObserveExit
-            | Mode::ProtectedSuccessorDeny
-            | Mode::ProtectedSeriesPairObserveExit
-            | Mode::ProtectedSuccessorObserveExit(_)
-    ) {
-        Some(udp.as_ref().ok_or(Failure::Arguments)?.port())
-    } else {
-        None
-    };
-    publish_ready(ready, port, ready_udp_port)?;
-    Ok((listener, udp))
-}
-
 /// Own one listener and one server profile through the selected sequence.
 ///
 /// # Errors
@@ -505,7 +456,9 @@ fn serve_owned(config: Config, budget: &mut Budget) -> Result<CompletedExchange,
     let profile: Arc<ServerConfig> = server_profile(&certificate, &key)?;
     let initial: ServerConnection = connection(Arc::clone(&profile))?;
     let (listener, udp): (TcpListener, Option<ProtectedUdp>) =
-        publish_endpoints(&ready, mode, budget)?;
+        publish_endpoints(mode, budget, |line: &str| -> Result<(), Failure> {
+            publish_ready(&ready, line)
+        })?;
     let tcp: TcpStream = accept(&listener, budget)?;
     // All single-session modes release the listener at the original boundary.
     let renewal: Option<(TcpListener, Arc<ServerConfig>)> =
@@ -552,13 +505,14 @@ fn serve_owned(config: Config, budget: &mut Budget) -> Result<CompletedExchange,
                 || -> Result<Option<ClientExit>, Failure> { read_exit_acknowledgement(path) },
             );
         }
-        (Mode::ProtectedInitialDenyObserveExit, Some(path)) => {
-            socket.exchange_initial_deny_observe_exit(
+        (Mode::ProtectedInitialObserveExit(reply), Some(path)) => {
+            socket.exchange_initial_observe_exit(
                 budget,
                 &mut c2s,
                 &mut s2c,
                 fill,
                 || -> Result<Option<ClientExit>, Failure> { read_exit_acknowledgement(path) },
+                reply,
             )?;
         }
         (Mode::ProtectedSuccessorObserveExit(reply), Some(path)) => {

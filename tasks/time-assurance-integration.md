@@ -7045,3 +7045,306 @@ combined report, source/config/tool handoffs, original unit and absent
 cgroup, observed resource limits and full bookend identities. The review
 reused the admitted prior detailed inventories. No native execution,
 ordinary execution or generated mutation follows from these lint rows.
+
+### C578 Keep the original retry floor across route replacement — 2 January 2027
+
+**P2 · RFC-W01 · TA-W02/06/08 · TA-C14/19 · CHECK-6/9/14/21/24/25/27.**
+I own the controlled binding through UDP send, TCP connect and worker
+retirement. Let the scheduler replace its exact routes on the same root.
+Keep the original wait and failure count, reject duplicates and unsettled
+or invalid retirement without partial change, and revoke old routes.
+Check both adapters for silence, the actual joined worker and the next
+signed exchange. Only current publication may reset the wait. Independent
+expectations come from the observed failure interval and the prescribed
+1 and 1.5 second floors.
+
+**§5.** Apply P2 planning, threat, Rust/contract and protocol, privacy,
+provider and resource rules. Use static, positive/refusal, lifecycle,
+fault, boundary, component and integration QA on one candidate. Reuse
+the C577 isolated runner and the C194 controlled Roughtime roles with
+current admission. Check actual names and outcomes, GNU and MSVC,
+twelve 90% line gates and mutation inventory separately. No new wire
+decoding or vector changes. Retain fuzz, 95% per-file mutation, live
+catalogue, restart, storage, native and release gates. Limit 6,940 s
+including fourteen 120 s setup/readbacks, four 480 s host and two
+480 s MSVC units, two 560 s metrics units and three 420 s independent
+reviews. At most five corrections including failed setup. No external
+peer, production recovery or clock authority.
+
+**Plan review.** The two constructors still create independent fixture
+owners. Only the retained binding carries the retry record. Compare the
+original worker’s deadline across join and replacement. C194 expected
+317 filtered library cases. Verify the additional processing-guard case
+from `e1268deb` in discovery before refreshing the count and controls.
+Keep the exact 41 library and 69 integration identities.
+
+**Controlled result.** [Route replacement](../crates/nevrotick-engine/src/roughtime/exchange/retry.rs#L163)
+retains the same root, failure count and earliest retry. The loopback
+consumer rejected duplicate and obsolete routes, waited the original
+second, then owed 1.5 s after a withdrawn reply. Only a current signed
+publication reset the wait. An active or untimeable retirement prevented
+replacement. Across worker join, only the retained deadline was checked.
+The successor worker used a separate binding. Operator and clock still
+come from the caller. Chrony 4.9’s [address change](https://github.com/mlichvar/chrony/blob/8df4f1263e206585e6c4e61352d042c2dd12916a/ntp_sources.c#L456)
+was a continuity reference.
+
+**Evidence.** Product `315f7b585bfd…` on `fcb30852`, scoped diff
+`e99dc26f1356…`. GNU 359 library and 69 integration cases, three retry
+compile-fail examples, MSVC target checks, Clippy, docs and 19 reader
+and 144 policy controls passed. Seven later changes were analysis inputs
+only. Checked all 204 direct bindings. The instrumented 41+69 cases
+passed with 318 other library cases filtered. All twelve files cleared
+90% executable lines. Retry covered 187/190, exchange 312/339 was lowest.
+No branch credit. Against [C194](#c194-final-verified-receipt-cutoff-and-fixed-fallback-admission--21-december-2026)
+the inventory moved from 766 to 770 (retry 51 to 55). The two groups
+of 381 and 389 confer no campaign admission or 95% mutation result.
+
+**Custody.** Three independent reviews returned. Entry review prevented
+launch with a private namespace conflict, wrong core limit and old vendor
+digest. The corrected setup used a private sibling directory, inherited
+one-byte limit and rechecked all 29,772 files. Private
+`route-debt.MJ3lnDyR/evidence.sha256` (`e65a8a41b2c1…`, 234 files)
+binds the commands, both original inventories and results. Setup steps
+1–10, one earlier invalid C194 structure lookup and link check.
+Two corrections including the lookup. Four units retired in 145/51/106/142 s
+rounded up by monotonic clock. Sample wall times reversed up to 11 s.
+All observed resource floors held. Restored vendor removed. Keep live
+catalogue, restart, storage, mutation, native and production gates open.
+
+### C584 Claim one protected NTS series at the installed due time — 2 January 2027
+
+**P2 · TA-W02/04 · TA-C04/05/16 · S2.1/S2.2 · Q-S09 · AC-04 · CHECK-6/7/8/9/14/19/21/24/25/27.**
+One installed due claim can now drive the actual managed NTS worker.
+In the mapped control the peer saw three loopback requests. Three
+authenticated replies reached Core as one fit, with its original
+freshness. A replacement preserved the one receipt. Early, future,
+pending, foreign, busy and expired calls could not send. Address and
+protected work share the reservation. Uncertain collection or closure
+holds the frame. C584-REG caught a registration refusal reopening it.
+That failure includes native success without a handle. Moving it to the
+held cases changed the same 19/20 selection to 20/20. The Windows
+`managed-protected-cadence` mode requires an unmapped, ineligible result.
+No automatic period or repeat is armed.
+
+**Verification.** Applied §5 design and threat review, Rust contracts,
+P2 protocol, privacy, build, clock and lifecycle QA. Compared Chrony
+scheduling. On `fcb30852`, product `07026ac28da2…`, GNU passed 357
+default and 922 KE, each with eight cadence doctests and four Core
+leap cases. Both MSVC static profiles, 50 runner and 144 policy checks
+passed. Verified 204 bindings. Step 9 reconciles six post-host binding
+changes. Controlled KE, clocks and peer responses limit the result.
+
+**Client.** After 34 trial cases the writer rejected redundant parentheses.
+Removing just those two characters changed the external facade alone
+(`0501d8a41588…` → `6e21801fa543…`). The corrected writer passed five.
+The cross-link passed 110+34 controls and 20 lanes. Step 12 matched
+the exact library, PE `5afb5e4a0637…`, PDB and success record, then
+printed a PE field from the library record. Step 13 checked the saved
+bytes independently. The 1,059 client inputs include three timing helpers
+outside the 1,126 common inputs. Sandbox MCP matched 30 imports and the temporary
+copy retired. Guest `VCRUNTIME140.dll` remains unverified. Keep C552,
+re-pairing, native, physical timing, Broker, 90/95, OD-22, fuzz and release open.
+
+**Custody.** Private `claim-series.w6vPFXQk/evidence.sha256`
+(2,307 files, `aea61813eac70e9cb29b6067a4fbd76e12c36e358e236685f2f2e2b8160263c7`) retains commands, inputs, first failures including
+borrow, Clippy and chart controls, and four completed reviews.
+David’s correction authorization covered a second client reservation
+within 9,740 s. Charged 14 × 120 s plus 100 s link checks in place
+of 20 setups, eight host and two static × 480 s, two links × 620 s,
+four reviews × 480 s, seven corrections spent. All twelve jobs retired
+in 1,153.107 s combined on the monotonic clock. Next apply one claim to a full operator comparison.
+
+### C585 Run the configured NTS quorum at the installed due time — 2 January 2027
+
+**P1/P2 · S1.3 S2.1/S2.2 · OD-23 · TA-W02/04 TA-C04/05/16 · Q-S09 · AC-03/04 · CHECK-6/7/8/9/11/14/17/19/21/24/25/27.**
+One installed claim now drives the full ordered roster under the same
+cutoff and observer. Six real loopback requests passed the peer’s tag
+check. Core retained both authenticated triplets and witnessed two
+operators at q=2. At q=3 it returned insufficient groups. An interrupted
+pass retained its prefix and original population. Uncertain retirement
+or closure held the frame. Replacement transferred the outcome once.
+This establishes controlled agreement. The Windows caller still requires
+six unmapped receipts, one declared operator and zero eligibility.
+
+**Evidence.** Applied §5 design, threat and independent review, Rust
+contracts, protocol, numerical and lifecycle QA. Checked Chrony grouping.
+The runner’s old synthetic count and two Clippy findings stopped setup
+and the first job respectively. Both subsequent 21/23 runs stopped
+before q=3. Aligning the peer timestamps alone exposed an unrepresentable
+enclosure. Declaring software UTC at the test socket restored 23/23
+without changing Core. All 18 software captures matched. KE material,
+UTC, mappings and job/QPC/FILETIME inputs are controlled. UDP and
+monotonic brackets are real.
+
+**Qualification.** On `fcb30852`, product `666489f80d5c…`, GNU passed
+357 default and 925 KE, each with eight cadence doctests and four Core
+leap cases. Both MSVC static profiles, 50 runner, 144 policy and five
+writer checks passed. Step 9 verified 204 bindings and the six post-host
+binding changes. The first client link passed 110+34 checks and 20 lanes.
+Read back the selected library, PE `083c22932611…`, PDB and 30 imports
+against Sandbox MCP. The generic libtest label in
+`verify-engine-native.py` is incorrect for this normal library and
+external client. Use the real commands and step 11. The temporary
+copy retired. Guest runtime, C552, re-pairing, physical timing, Broker, 90/95, OD-22, fuzz and
+release remain open. Next connect the ordered Core estimate.
+
+**Custody.** Private `claim-quorum.imOwjapk/evidence.sha256`
+(2154 files, `6e407b7ccadfd5ec66b8a270126a838aa7cdc451f82dd8fb981e596cd6eb466f`) retains exact
+commands, scope, failures and four completed read-only reviews.
+Within 9,160 s used 13 × 120 s plus 100 s link checks, six GNU and two
+static × 480 s, one link × 620 s, four reviews × 480 s, four of seven
+corrections. Wall samples reversed by up to 11 s. All nine jobs
+retired (3,995 s requested, 877.1 + 124.7 s monotonic). No live
+verification job or native execution.
+
+### C586 Carry scheduled NTS observations into a renewed Core estimate — 2 January 2027
+
+**P1/P2 · S1.3 S2.1/S2.2 · OD-23 · TA-W02/04 TA-C04/05/16 · Q-S09 · AC-03/04 · CHECK-6/7/8/9/11/14/17/19/21/24/25/27.**
+One installed claim now takes two protected series through Core
+combination, replaces each position once in order and transfers the
+result once on activation. Two real loopback peers checked 12 requests.
+The intermediate comparison uses new A and original B. Only replacement
+of the selected principal earns another estimate. A late final read,
+submission refusal or abnormal fourth retirement keeps the earlier
+decisions. Uncertain retirement or observer close holds the frame.
+Insufficient groups, excessive distance and no mapping block renewal.
+
+**Scope.** Applied §5 design, threat, Rust contracts, protocol, privacy,
+build, numerical and lifecycle QA. Chrony informed the update-credit
+check. The initial selected position is observed. Its independent
+numerical ranking remains outside this control. The middle sealed reply
+supplies a 1/1024 s shift. The wide distance ceiling belongs to those
+packet dates. KE, software UTC, native captures and mappings remain
+controlled. No shipping timing policy, native or clock authority follows.
+
+**Checks.** On `fcb30852`, product `e3bc97abb4d5…`, GNU passed 27 focused,
+929 KE and 357 default plus eight cadence doctests and four Core leap
+tests per shared run. Both MSVC static profiles, five writer, 144 policy,
+12 role, 50 runner and 110 native-reader controls passed. Step 10 checks
+204 bindings, the six post-host changes and the original failures.
+The first reader caught the revised client producer. Independent review
+limited the two role pins to the corrected library and fault build labels.
+The first native-reader setup had 3 GiB for a 4 GiB gate. Reused the
+5 GiB recipe. Two Rust attempts stopped at a missing Debug arm, then
+four oversized test functions. Added a fixed category and split the
+fixture without changing lint settings.
+
+**Client and custody.** The cross-link passed 110+34 checks and 20 lanes.
+An independent read matched all four PE/PDB identities, 149 library
+inputs and the new mode and blocked renewal in `931c15af3295…`.
+Sandbox MCP matched all 30 imports. It flagged `VCRUNTIME140.dll`
+outside the staged set. The temporary copy retired. C552, guest runtime,
+matched native pair, physical reference, Broker, 90/95, OD-22, fuzz
+and release remain open. Correct the old header on the next caller edit.
+
+Private `claim-refresh.EkAvyHx3/evidence.sha256` (2,118 files,
+`d25aa50f8b1bf1c913763e7c1b656f8b37d3771076b2a178c4eb9b68f8a18169`) retains commands,
+failures and four reviews. Step 12 UTC reversed eight seconds. Step 13
+checked its exit and hashes. Within 9,640 s used 14 × 120 s plus
+100 s link checks, five GNU and two target × 480 s, one client × 620 s,
+four reviews × 480 s and four of seven corrections. All eight jobs
+retired (3,565 s requested, 853.819 s monotonic). Next allow one
+separately selected maintenance acquisition during an outage.
+
+### C587 Acquire an eligible source during a scheduled outage — 2 January 2027
+
+**P2 · S2.1/S2.2 · §7.2.2, §8.6 · OD-23, NV-DEC-001 §6.5 · TA-W02/04, TA-C04/05/16 · Q-S09 · AC-04/07 · CHECK-6/7/8/9/14/19/21/24/25/27.**
+
+**Controlled result.** The caller can spend one due claim on a named
+eligible source while its anchor remains disabled. The original full
+comparison still refuses. The Engine checks the complete ordered roster,
+then carries the narrower request through the original KE guards. It grants
+no fallback, vote, policy change or clock effect.
+
+**§5.** Planning, architecture, threat and independent review, Rust
+contracts, protocol, privacy, build and lifecycle/integration QA. In
+`persistent_source::cadence_maint*`, A/E retains its DENY or RSTR and
+debit. Only B/F receives three real protected UDP requests. The joined
+report supplies B’s one Core fit. Control delivery, KE, timing and mapping
+are fixtures. Repeated, stale, foreign and restricted selections fail.
+An uncertain close holds the frame.
+
+**C587-P1/P2.** Review of `615e51d20c32…` found unreachable IPs, exhausted
+endpoint slots and a late shared denial could still initiate KE. The
+first GNU unit stopped on two Clippy diagnostics before Engine tests.
+One correction covered the diagnostics and both findings. Counting connection adapters now distinguish
+B/E from B/[E,F] after A/E is disabled. A 90 s floor inside a 120 s
+outer budget still blocks a 60 s job. Ordinary negotiation keeps its
+original behavior. No TCP or guest execution is inferred from the count.
+
+**Checks.** On `fcb30852` plus scope `e24ffccc4621…` (product
+`0aad3fb99c5c…`), 31 focused, GNU KE 933 and default 357 passed.
+Both profiles passed four Core leap and eight cadence doc cases and
+MSVC static checks. Verified the 885 product inputs across six binding
+changes, 204 direct hashes, 50 reader and 141+3 policy cases.
+
+**Windows.** One static link, 110+34 controls, 20 lanes and five writer
+cases passed. Windows selects B from two healthy definitions and expects
+no mapping. Step 8’s auxiliary contiguous-string assertion failed.
+The PDB locates byte comparisons in `Mode::from_arguments`. After step
+12’s missing field, step 13 and independent PE readback matched all
+29/24/25 bytes and their maintenance, quorum and refresh branches in
+`66ff592e5449…`. Sandbox MCP matched all 30 imports. Its staged copy
+retired. Require actual VC++ runtime availability, C552, re-pairing,
+native execution, qualified timing, Broker, OD-22, fuzz, 90/95 and release.
+
+**Custody.** Private `claim-maintenance.A6PCgPlr/evidence.sha256`
+(2,089 files, `83d63fc91965b7642ffbeb7b3bc76c911c355341e9f12caa8933356ca811c7a2`) retains commands, hashes,
+first failures and four independent reviews. Within 8,300 s charged
+15 × 120 s plus 100 s links, four GNU and two target × 480 s, one
+client × 620 s and four reviews × 480 s. Three of five corrections.
+UTC reversed seven seconds at step 8. Its exit and retirement guards
+preceded inspection. Step 13 checked the unchanged image independently.
+All seven jobs retired (3,135 s requested, 822.877 s monotonic).
+Next retain the actual provider and observer across an explicit change
+of cadence revision.
+
+### C588 Keep protected acquisition alive across a cadence change — 2 January 2027
+
+**P2 · S2.1/S2.2 · §8.6, §12.2 · TA-W02/04, TA-C04/05/16 · Q-S09 · AC-04/07 · CHECK-6/7/8/9/14/19/21/24/25/27.**
+One controlled schedule now keeps its provider, source history, send
+charges and power subscription across a saved change from 120 to 180
+seconds. The second operation needs its own activation, due claim and
+receipt under the original time limit. No automatic renewal or clock
+authority. Two jobs on one loopback source made six authenticated UDP
+exchanges. With controlled timing the second fit replaced the first in
+Core. A refused edit, idle resume, changed adjustment or failed join
+preserved the original fit. The unmapped control admitted neither.
+
+**§5 and review.** Plan, architecture, threat, Rust contracts, protocol,
+secrets, privacy, build, lifecycle and integration QA. Compared
+Chrony 4.9 `ntp_core.c` on scheduling and suspension. Independent design
+and source review covered the worker slot and shared observer. C588-P1
+reproduced a lost close on unwind (34/35). The repair attaches the actual
+close result before propagating the original failure and holds the
+frame on uncertain retirement. C588-P2 confines the injection entry to tests.
+C588-P3 checks both cleanup results before requiring a second receipt,
+including a failed Stop alongside an earlier close error.
+
+**Host.** Product `17722ce11735…`. A stale positive roster fixture and
+a Clippy lifetime refusal preceded the unwind control. After correction,
+35 focused cases, 937 GNU KE and 357 default cases, four Core leap
+cases and eight cadence doctests in each profile passed. Also passed
+50 checkpoint controls, 141+3 policy controls and five timing writer cases.
+All 204 direct bindings matched. Only six binding inputs and the Windows
+caller changed after the host runs.
+
+**Windows.** Both MSVC profiles passed static checks. The x86-64-v3
+debug client linked (`438c305f432f…`) with matching symbols. Independent readback
+matched all 20 lanes and four image/symbol pairs. The portable writer tested
+cleanup diagnostics. Only source review covered the Windows client
+reading both receipts together.
+Sandbox MCP matched all 30 imports and the staged copy retired. The
+VC++ runtime was missing from the copy. The [paired fixture](../tools/crypto-cng-lifecycle/README.md)
+needs one peer and `managed-protected-change`. The current controller
+does not launch it. Re-pair the binaries and witness original observer
+retirement before guest execution. Preserve C552, physical timing,
+Broker withdrawal, native, OD-22, fuzz, 90/95 and release gates.
+
+**Custody.** Private `claim-change.cxSqf3dg/evidence.sha256`
+(2117 files, `e73826a0d75b0f5d9759929126c75820dbd5f278ad15ede44807821867a04dd9`) retains raw commands, failures and four reviews.
+The link-check wrapper failed to parse before the documentation scan
+(`plan-links.Sn2X2za0`). Corrected the quoting within the same limits.
+Six of eight corrections. Used 15/20 setup or readback allowances,
+5/8 GNU, 2/3 MSVC, 1/2 client and 4/4 review units within 10,840 s.
+All eight supervised jobs retired (3,565 s requested, 943.019 s elapsed).

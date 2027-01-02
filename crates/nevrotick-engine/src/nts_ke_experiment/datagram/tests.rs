@@ -79,6 +79,8 @@ pub(super) enum ScriptReady {
 #[derive(Clone, Copy)]
 enum ScriptSend {
     Full,
+    /// One complete terminal request with a fixed short receive and commit span.
+    PollTerminal,
     /// Complete the send, then inject a synthetic UTC step into its after capture.
     AfterWallStep,
     Short,
@@ -169,8 +171,10 @@ pub(super) struct Script {
     send_return: Option<[Instant; 2]>,
     /// Independent observation when the ledger checks admission to Pending.
     pub(super) pending_at: Option<Instant>,
-    /// One scripted control's processing coordinate at the guarded staging read.
+    /// One scripted reply's processing coordinate at the guarded staging read.
     pub(super) control_stage_at: Option<Instant>,
+    /// Optional independent retirement coordinate for the terminal poll packet.
+    pub(super) terminal_at: Option<Instant>,
     /// Optional closed fixture date, independent of the actual host clock.
     fixed_utc: Option<SystemTime>,
     /// Scripted read refusals for the original pre-send, send-return and receive-return points.
@@ -216,6 +220,7 @@ impl Script {
             send_return: None,
             pending_at: None,
             control_stage_at: None,
+            terminal_at: None,
             fixed_utc: None,
             #[cfg(windows)]
             clock_refusals: [None; 3],
@@ -227,12 +232,40 @@ impl Script {
         }
     }
 
+    /// Start after readiness. Keep the last receive, acceptance and terminal
+    /// commit in order even if the test thread sleeps between those guards.
+    /// # Errors
+    /// Require the original scripted UTC value and representable later readings.
+    fn bound_poll_terminal(&mut self, sent: Instant) -> Result<(), Failure> {
+        let utc: SystemTime = self.fixed_utc.ok_or(Failure::Control)?;
+        let at = |ns: u64| -> Result<Instant, Failure> {
+            sent.checked_add(Duration::from_nanos(ns))
+                .ok_or(Failure::Deadline)
+        };
+        self.archive_read = Some(sent);
+        self.send_before = Some(SoftwareClock {
+            mono: sent,
+            utc,
+            mono_after: sent,
+        });
+        self.send_return = Some([sent; 2]);
+        self.pending_at = Some(sent);
+        self.read_before_at_residue = Some((0, at(1)?));
+        self.read_after_final = Some(at(1)?);
+        self.control_stage_at = Some(at(2)?);
+        self.terminal_at = Some(at(3)?);
+        Ok(())
+    }
+
     /// Apply the selected test action after readiness and before archive-and-send custody.
     /// # Errors
     /// Preserve the actual configuration or cancellation failure before any send.
     /// # Panics
     /// Fail if the selected first invocation stop had already been delivered.
     pub(super) fn before_guard(&mut self, control: &Control) -> Result<(), Failure> {
+        if matches!(self.send, ScriptSend::PollTerminal) {
+            self.bound_poll_terminal(Instant::now())?;
+        }
         if let Some(mut replacement) = self.replace_before_guard.take() {
             let newer: SourceConfigurationSnapshot = replacement
                 .authority
@@ -322,6 +355,7 @@ impl Script {
         self.packet_bytes = packet.len();
         match self.send {
             ScriptSend::Full
+            | ScriptSend::PollTerminal
             | ScriptSend::AfterWallStep
             | ScriptSend::CancelBeforeGuard
             | ScriptSend::ScopeStopBeforeGuard => (SendOutcome::Completed(packet.len()), false),
@@ -605,6 +639,7 @@ fn with_config_control_profile(
 pub(super) fn backend(remote: SocketAddr, script: Script) -> Backend {
     Backend {
         io: Io::Script(Box::new(script)),
+        fixture_wall: None,
         local: SocketAddr::new(remote.ip(), 49000),
         remote,
         identity: Arc::new(()),
@@ -3095,8 +3130,22 @@ pub(in crate::nts_ke_experiment) fn scripted_managed_initial_control<'control>(
 pub(in crate::nts_ke_experiment) fn loopback_managed_initial<'control>(
     association: &mut AssociationOwner<'_>,
     control: &'control Control,
+    wall: Option<SystemTime>,
 ) -> Result<RetiredProtectedResponse<'control>, Failure> {
-    super::reached::exchange_initial_with(association, control, entropy, Backend::bind)
+    super::reached::exchange_initial_with(association, control, entropy, |peer: SocketAddr| {
+        bind_loopback(peer, wall)
+    })
+}
+
+/// Use actual sockets for both clocks. An explicit laboratory UTC keeps
+/// independently sealed fixed-date vectors on their declared timeline.
+/// # Errors
+/// Preserve socket creation and endpoint refusals before any send.
+#[cfg(any(windows, target_os = "linux"))]
+fn bind_loopback(peer: SocketAddr, wall: Option<SystemTime>) -> Result<Backend, Failure> {
+    let mut backend: Backend = Backend::bind(peer)?;
+    backend.fixture_wall = wall;
+    Ok(backend)
 }
 
 /// Run the first ordinary leg through the actual socket and retirement.
@@ -3126,6 +3175,18 @@ pub(in crate::nts_ke_experiment) fn loopback_managed_successor<'control>(
     )
 }
 
+/// Supply the distinct third UID and nonce for the presealed `WRONG_UID`
+/// vector. Only that request can authenticate it as a current reply.
+/// # Errors
+/// Propagate an entropy failure before request construction.
+#[cfg(any(windows, target_os = "linux"))]
+fn alternate_entropy(output: &mut [u8; 56]) -> Result<(), Failure> {
+    entropy(output)?;
+    output[8] ^= 1;
+    output[40..].fill(0x77);
+    Ok(())
+}
+
 /// Keep the actual socket adapter and original NAK observation in the joined control.
 /// # Errors
 /// Preserve the charged receiver or original adapter refusal.
@@ -3133,8 +3194,21 @@ pub(in crate::nts_ke_experiment) fn loopback_managed_successor<'control>(
 pub(in crate::nts_ke_experiment) fn observe_loopback_managed_successor<'control>(
     association: &mut AssociationOwner<'_>,
     control: &'control Control,
+    wall: Option<SystemTime>,
 ) -> Result<super::ObservedRetiredSuccessor<'control>, super::SuccessorFailure> {
-    exchange_successor_observing(association, control, successor_entropy, Backend::bind)
+    let third: bool = association
+        .last_receipt()
+        .is_some_and(|receipt: Receipt| receipt.serial() == 2);
+    exchange_successor_observing(
+        association,
+        control,
+        if third {
+            alternate_entropy
+        } else {
+            successor_entropy
+        },
+        |peer: SocketAddr| bind_loopback(peer, wall),
+    )
 }
 
 /// Inspect the two authenticated responses from the fixed native fixture peer.
@@ -3199,6 +3273,41 @@ pub(in crate::nts_ke_experiment) struct LoopbackPeerLeg<T> {
     pub(in crate::nts_ke_experiment) sending: T,
 }
 
+/// Verify the complete request under the public client key before replying.
+/// The fixed profile authenticates an empty plaintext. Only a bad tag returns false.
+/// # Errors
+/// Refuse malformed framing, unsupported shapes or staging failures.
+#[cfg(any(windows, target_os = "linux"))]
+fn accepts_loopback_request(packet: &[u8]) -> Result<bool, Failure> {
+    use nevrotick_s115_aes_siv_fixture::staged::with_decrypted_frame;
+    use ntp_wire::{
+        FrameLimits, NtsAuthenticatorParts, NtsPlaintextLimits, RawDatagram, RawNtsPlaintext,
+        frame_no_legacy_mac_datagram,
+    };
+
+    let frame_limits: FrameLimits = FrameLimits::new(252, 10).map_err(|_| Failure::Control)?;
+    let frame: RawDatagram<'_> =
+        frame_no_legacy_mac_datagram(packet, frame_limits).map_err(|_| Failure::Control)?;
+    let parts: NtsAuthenticatorParts<'_> = frame
+        .nts_authenticator_parts()
+        .map_err(|_| Failure::Control)?;
+    if parts.nonce().len() != 16 || parts.ciphertext().len() != 16 {
+        return Err(Failure::Control);
+    }
+    let limits: NtsPlaintextLimits = NtsPlaintextLimits::new(0, 0).map_err(|_| Failure::Control)?;
+    match with_decrypted_frame(
+        &parts,
+        &C2S,
+        &mut [0; 4096],
+        limits,
+        |_: RawNtsPlaintext<'_>| (),
+    ) {
+        Ok(()) => Ok(true),
+        Err(StagedDecryptError::Authentication) => Ok(false),
+        Err(_) => Err(Failure::Control),
+    }
+}
+
 /// Receive and check an actual protected client packet against fixed wire facts.
 /// The peer owns its configured read timeout and accepts only its loopback client.
 /// # Errors
@@ -3240,6 +3349,10 @@ fn loopback_request<T>(
         packet.get(authentication_offset..authentication_offset + 4),
         Some([4, 4, 0, 40].as_slice())
     );
+    let request: &mut [u8] = packet.get_mut(..length).ok_or(Failure::Control)?;
+    assert!(accepts_loopback_request(request)?);
+    *request.last_mut().ok_or(Failure::Control)? ^= 1;
+    assert!(!accepts_loopback_request(request)?);
     Ok((client, received))
 }
 
@@ -3317,7 +3430,7 @@ pub(in crate::nts_ke_experiment) fn serve_managed_loopback<T>(
 pub(in crate::nts_ke_experiment) fn serve_managed_loopback_with_replies<T>(
     peer: &std::net::UdpSocket,
     [first_reply, terminal]: [&[u8]; 2],
-    ordinary_successor: bool,
+    first_supplied_two: bool,
     sends_nak: bool,
     mut observe: impl FnMut() -> Result<T, Failure>,
 ) -> Result<[LoopbackPeerLeg<T>; 2], Failure> {
@@ -3327,7 +3440,7 @@ pub(in crate::nts_ke_experiment) fn serve_managed_loopback_with_replies<T>(
     let replacement: [u8; 12] = [
         0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0xa7, 0xa8, 0xa9, 0xaa, 0xab,
     ];
-    let second_placeholders: usize = if ordinary_successor { 6 } else { 7 };
+    let second_placeholders: usize = if first_supplied_two { 6 } else { 7 };
     let (second, second_received): (SocketAddr, T) = loopback_request(
         peer,
         0x8899_aabb_ccdd_eeff,
@@ -3347,6 +3460,65 @@ pub(in crate::nts_ke_experiment) fn serve_managed_loopback_with_replies<T>(
             peer_endpoint,
             received: second_received,
             sending: second_sending,
+        },
+    ])
+}
+
+/// Check three real requests on the original socket, each spending one
+/// fresh cookie. Optionally deliver the middle answer again to the final
+/// client endpoint before supplying that request's own authenticated reply.
+/// # Errors
+/// Preserve a peer timeout, socket error or missing fixed vector field.
+/// # Panics
+/// Reject a wrong request, a reused cookie or an incomplete local send.
+#[cfg(any(windows, target_os = "linux"))]
+pub(in crate::nts_ke_experiment) fn serve_series(
+    peer: &std::net::UdpSocket,
+    delayed_middle: bool,
+) -> Result<[LoopbackPeerLeg<Instant>; 3], Failure> {
+    serve_with_middle(
+        peer,
+        fixtures::LOOPBACK_SUCCESSOR_QUALITY_REPLY,
+        delayed_middle,
+    )
+}
+
+/// Vary only the authenticated middle vector on the three original requests.
+/// # Errors
+/// Preserve the first I/O, request authentication or observation failure.
+#[cfg(any(windows, target_os = "linux"))]
+pub(in crate::nts_ke_experiment) fn serve_with_middle(
+    peer: &std::net::UdpSocket,
+    middle: &[u8],
+    delayed_middle: bool,
+) -> Result<[LoopbackPeerLeg<Instant>; 3], Failure> {
+    let [first, second]: [LoopbackPeerLeg<Instant>; 2] = serve_managed_loopback_with_replies(
+        peer,
+        [fixtures::HEALTHY, middle],
+        false,
+        false,
+        || Ok(Instant::now()),
+    )?;
+    let uid: &[u8] = fixtures::WRONG_UID.get(52..84).ok_or(Failure::Control)?;
+    let replacement: [u8; 12] = [
+        0xb0, 0xb1, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, 0xb8, 0xb9, 0xba, 0xbb,
+    ];
+    let (client_endpoint, received): (SocketAddr, Instant) =
+        loopback_request(peer, WIRE, uid, &replacement, 7, || Ok(Instant::now()))?;
+    if delayed_middle {
+        send_loopback_reply(peer, client_endpoint, middle, || Ok(()))?;
+    }
+    let sending: Instant = send_loopback_reply(peer, client_endpoint, fixtures::WRONG_UID, || {
+        Ok(Instant::now())
+    })?;
+    Ok([
+        first,
+        second,
+        LoopbackPeerLeg {
+            client_endpoint,
+            peer_endpoint: first.peer_endpoint,
+            received,
+            sending,
         },
     ])
 }

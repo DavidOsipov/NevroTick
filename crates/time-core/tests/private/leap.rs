@@ -74,6 +74,23 @@ fn bundled_edges_and_unsupported_extents() -> Result<(), LeapError> {
     let dates: EraWindow = window(JANUARY + 2, JANUARY + 4)?;
     let outer: LeapDateScope = LeapDateScope::new(window(JANUARY + 1, JANUARY + 5)?)?;
     let context: LeapContext<'_> = LeapContext::new(data, dates, outer)?;
+    let event: EraWindow = window(JANUARY, JANUARY)?;
+    let scope: LeapDateScope = LeapDateScope::new(window(JANUARY - 1, JANUARY + 5)?)?;
+    let guard: LeapContext<'_> = LeapContext::new(data, event, scope)?;
+    assert_eq!(
+        guard.check_reacquisition(event.earliest(), &context),
+        Ok(())
+    );
+    for invalid in [scope.dates().earliest(), outer.dates().earliest()] {
+        assert_eq!(
+            guard.check_reacquisition(invalid, &context),
+            Err(LeapError::UnsupportedDates)
+        );
+    }
+    assert_eq!(
+        guard.check_reacquisition(event.earliest(), &guard),
+        Err(LeapError::UnsupportedDates)
+    );
     for outside in [
         window(JANUARY + 1, JANUARY + 3)?,
         window(JANUARY + 3, JANUARY + 5)?,
@@ -158,6 +175,8 @@ fn possible_months_and_continuous_utc() -> Result<(), LeapError> {
         );
     }
     // March and April remain possible, May and June are continuous.
+    let horizon: LeapDateScope = LeapDateScope::new(window(MARCH, MARCH + 93 * DAY)?)?;
+    let guard: LeapContext<'_> = LeapContext::new(data, window(MARCH, MARCH)?, horizon)?;
     for (days, possible) in [(0, true), (31, true), (61, false), (92, false)] {
         let at: i128 = MARCH + days * DAY;
         let dates: EraWindow = window(at - 2, at - 1)?;
@@ -174,6 +193,22 @@ fn possible_months_and_continuous_utc() -> Result<(), LeapError> {
         let after: EraWindow = window(at + 1, at + DAY)?;
         let healthy: LeapContext<'_> = LeapContext::new(data, after, LeapDateScope::new(after)?)?;
         assert_eq!(healthy.check_segment(), Ok(()));
+        assert_eq!(
+            guard.check_reacquisition(horizon.dates().earliest(), &healthy),
+            if days == 0 {
+                Ok(())
+            } else {
+                Err(LeapError::UnsupportedDates)
+            }
+        );
+        assert_eq!(
+            guard.check_reacquisition(scope.dates().latest(), &healthy),
+            if possible {
+                Ok(())
+            } else {
+                Err(LeapError::UnsupportedDates)
+            }
+        );
         assert_eq!(healthy.exchange().offset(), LeapOffsetKnowledge::Unknown);
         assert_eq!(
             healthy.exchange().events(),

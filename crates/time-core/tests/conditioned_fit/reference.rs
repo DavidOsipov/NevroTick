@@ -386,6 +386,7 @@ fn guards_earned_renewal() -> TestResult {
         FixtureAffineChart, FixtureCorrectionFeedback, FixtureReferenceInputError as Refusal,
         FixtureReferenceInputState, FixtureReferenceReadiness,
     };
+    phase::check_withheld_renewal()?;
     let end: u64 = 5 * SECOND_NS;
     let through: u64 = 6 * SECOND_NS;
     let chart: FixtureAffineChart = reference_chart(through, 0, [1, 1], 0.0, 0.0)?;
@@ -2598,6 +2599,162 @@ mod phase {
                 Ok(pending.close(projected)?)
             },
         )
+    }
+
+    /// Declare an unmeasured turn on the chart used by the real seed.
+    /// # Errors
+    /// Refuse zero labels and an invalid horizon.
+    fn withheld(
+        id: u64,
+        generation: u64,
+        group: u64,
+        end: u64,
+    ) -> TestResult<time_core::FixtureSeriesDeclaration> {
+        use time_core::{DeclaredObservationContext, DeclaredOperator, FixtureSeriesDeclaration};
+        Ok(FixtureSeriesDeclaration::new(
+            DeclaredObservationContext::new(
+                label(id)?,
+                label(1)?,
+                label(generation)?,
+                label(1)?,
+                label(1)?,
+                label(1)?,
+            ),
+            DeclaredOperator::new(label(group)?),
+            horizon(12 * SECOND_NS)?,
+            MonotonicNs::new(end),
+        ))
+    }
+
+    /// Withholding C must not erase the pending observations from A and
+    /// B. The tie goes to A. Its original receive was three seconds ago.
+    /// # Errors
+    /// Preserve every setup, stage and closing error.
+    /// # Panics
+    /// Detect a compacted position, missing credit or reset receive time.
+    fn check_pending_survivor(
+        chart: &FixtureAffineChart,
+        demand: Demand,
+        &[a, b, c]: &[RefreshSeries; 3],
+    ) -> TestResult {
+        use super::FixtureCatalogueReference;
+        let fresh: RefreshSeries = RefreshSeries {
+            generation: 2,
+            start: 3,
+            ..a
+        };
+        let other: RefreshSeries = RefreshSeries {
+            generation: 2,
+            start: 5,
+            ..b
+        };
+        let seed: FixtureCatalogueReference<'_> =
+            catalogue_stage(chart, None, &[a, b, c], 3, demand)?;
+        let one: FixtureCatalogueReference<'_> =
+            catalogue_stage(chart, Some(seed), &[fresh, b, c], 5, demand)?;
+        let two: FixtureCatalogueReference<'_> =
+            catalogue_stage(chart, Some(one), &[fresh, other, c], 7, demand)?;
+        assert_eq!(two.observation().principal_position(), Some(2));
+        assert!(two.emission().is_none());
+        let renewed: FixtureCatalogueReference<'_> = super::with_refresh_views(
+            &[fresh, other],
+            8,
+            2,
+            1.0,
+            |agreement: &FixtureConditionedAgreement<'_, '_>,
+             strata: &[FixturePrincipalStratum]|
+             -> TestResult<FixtureCatalogueReference<'_>> {
+                let through: u64 = 8 * SECOND_NS;
+                Ok(two
+                    .advance_unmeasured(
+                        chart,
+                        agreement,
+                        strata,
+                        withheld(3, 2, 3, through)?,
+                        MonotonicNs::new(7 * SECOND_NS),
+                    )?
+                    .close_for_renewal(MonotonicNs::new(through))?)
+            },
+        )?;
+        assert_eq!(renewed.observation().updated_position(), Some(2));
+        assert_eq!(renewed.observation().principal_position(), Some(0));
+        let earned: &FixtureConditionedEmission =
+            renewed.emission().ok_or("missing pending survivor")?;
+        assert_eq!(earned.emitted_round().get(), 4);
+        assert_eq!(earned.received_at().nanoseconds(), 5 * SECOND_NS);
+        assert_eq!(earned.evidence_age(), horizon(3 * SECOND_NS)?);
+        Ok(())
+    }
+
+    /// Stage the loss of the original principal on its turn. A has no
+    /// pending replacement at the first turn. On the last turn A and B
+    /// have each earned one pending observation, both still unconsumed.
+    /// # Errors
+    /// Preserve setup errors and distinguish staging from a refused close.
+    /// # Panics
+    /// Detect a hidden vote, crossed label or relabelled receipt time.
+    pub(super) fn check_withheld_renewal() -> TestResult {
+        use super::{FixtureCatalogueReference, FixturePrincipalOutcomeKind};
+        use time_core::FixtureSeriesDeclaration;
+        const DEMAND: Demand = Demand {
+            quorum: 2,
+            ceiling: 1.0,
+        };
+        let chart: FixtureAffineChart = reference_chart(14 * SECOND_NS, 0, [1, 1], 0.0, 0.0)?;
+        let a: RefreshSeries = RefreshSeries::initial(1, 0.75);
+        let b: RefreshSeries = RefreshSeries::initial(2, 0.75);
+        let c: RefreshSeries = RefreshSeries::initial(3, 0.5);
+        let floor: u64 = 3 * SECOND_NS;
+        let at: u64 = 4 * SECOND_NS;
+        let first = |declaration: FixtureSeriesDeclaration,
+                     sent: u64,
+                     close: u64|
+         -> TestResult<Result<FixtureCatalogueReference<'_>, CombineError>> {
+            let principal: RefreshSeries = RefreshSeries {
+                distance: 0.25,
+                ..a
+            };
+            let seed: FixtureCatalogueReference<'_> =
+                catalogue_stage(&chart, None, &[principal, b, c], 3, DEMAND)?;
+            assert_eq!(seed.observation().principal_position(), Some(0));
+            super::with_refresh_views(&[b, c], 4, 2, 1.0,
+                |agreement: &FixtureConditionedAgreement<'_, '_>, strata: &[FixturePrincipalStratum]|
+                 -> TestResult<Result<FixtureCatalogueReference<'_>, CombineError>> {
+                    match seed.advance_unmeasured(&chart, agreement, strata, declaration, MonotonicNs::new(sent)) {
+                        Ok(pending) => Ok(pending.close(MonotonicNs::new(close))),
+                        Err(error) => Ok(Err(error)),
+                    }
+                })
+        };
+        let next: FixtureSeriesDeclaration = withheld(1, 2, 1, at)?;
+        for sent in [floor, at] {
+            let held: FixtureCatalogueReference<'_> = first(next, sent, at)??;
+            assert_eq!(held.observation().updated_position(), Some(0));
+            assert_eq!(
+                held.observation().kind(),
+                FixturePrincipalOutcomeKind::WaitingForUpdate
+            );
+            assert!(held.emission().is_none() && held.estimate().is_none());
+        }
+        for (declaration, sent) in [
+            (next, floor - 1),
+            (next, at + 1),
+            (withheld(1, 2, 1, at - 1)?, floor),
+            (withheld(1, 1, 1, at)?, floor),
+            (withheld(1, 2, 2, at)?, floor),
+            (withheld(2, 2, 1, at)?, floor),
+        ] {
+            assert_eq!(
+                first(declaration, sent, at)?.err(),
+                Some(CombineError::Renewal { index: 0 })
+            );
+        }
+        assert_eq!(
+            first(next, floor, at + 1)?.err(),
+            Some(CombineError::Catalogue)
+        );
+
+        check_pending_survivor(&chart, DEMAND, &[a, b, c])
     }
 
     /// Vary only the seed of the successor's selection scores. Both

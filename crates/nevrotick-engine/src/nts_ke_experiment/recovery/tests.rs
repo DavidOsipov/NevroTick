@@ -891,9 +891,9 @@ pub(in crate::nts_ke_experiment) struct ScriptProducer<'fixture> {
     exchange_case: ExchangeCase,
     /// Select the managed script's same-association continuation in the actual step.
     managed_control: Option<super::ProtectedControlKind>,
-    /// Exact peer owned by the separate real loopback integration control.
+    /// Exact loopback peer and optional software wall for fixed-date vectors.
     #[cfg(any(windows, target_os = "linux"))]
-    managed_loopback: Option<SocketAddr>,
+    managed_loopback: Option<(SocketAddr, Option<std::time::SystemTime>)>,
     /// Script only adapter observations. Keep worker, ledger and join intact.
     #[cfg(any(windows, target_os = "linux"))]
     successor_reads: Option<super::ReceiveSchedule>,
@@ -1082,8 +1082,8 @@ impl Producer for ScriptProducer<'_> {
         self.exchange_calls += 1;
         if let Some(kind) = self.managed_initial_control {
             super::scripted_managed_initial_control(association, control, kind)
-        } else if self.managed_loopback.is_some() {
-            super::loopback_managed_initial(association, control)
+        } else if let Some((_, wall)) = self.managed_loopback {
+            super::loopback_managed_initial(association, control, wall)
         } else {
             Err(Failure::Control)
         }
@@ -1129,10 +1129,11 @@ impl Producer for ScriptProducer<'_> {
             }
             return Some(result);
         }
-        self.managed_loopback.map(|_: SocketAddr| {
+        self.managed_loopback.map(|(_, wall)| {
             crate::nts_ke_experiment::datagram::tests::observe_loopback_managed_successor(
                 association,
                 control,
+                wall,
             )
         })
     }
@@ -1229,7 +1230,7 @@ impl Producer for ScriptProducer<'_> {
         };
         let remote: SocketAddr = SocketAddr::new(config.peer.ip(), 123);
         #[cfg(any(windows, target_os = "linux"))]
-        let remote: SocketAddr = self.managed_loopback.unwrap_or(remote);
+        let remote: SocketAddr = self.managed_loopback.map_or(remote, |(peer, _)| peer);
         let profile: StrictProfile = if self.synthetic_authentication_bracket {
             let bracket: FullAuthenticationBracket = FullAuthenticationBracket::within(
                 control.origin,

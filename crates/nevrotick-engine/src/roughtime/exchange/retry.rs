@@ -58,9 +58,23 @@ enum RetryRoutes {
     },
 }
 
+impl RetryRoutes {
+    /// Form the complete replacement from already checked routes, without touching a binding.
+    ///
+    /// # Errors
+    /// Refuses the same transport twice at the same endpoint.
+    fn selected(primary: RetryRoute, alternate: Option<RetryRoute>) -> Result<Self, ExchangeError> {
+        if alternate == Some(primary) {
+            return Err(ExchangeError::Configuration);
+        }
+        Ok(Self::Selected { primary, alternate })
+    }
+}
+
 /// One controlled peer/root with a retry floor shared by its selected routes.
 ///
 /// The scheduler retains this same binding across attempts and round changes.
+/// Use [`Self::replace_routes`] for changes to that peer's destinations.
 /// The exclusive attempt borrow prevents overlap. Installed catalogue and
 /// persisted floor continuity are separate admission responsibilities.
 ///
@@ -116,14 +130,45 @@ impl<'a> RetryBinding<'a> {
         primary: RetryRoute,
         alternate: Option<RetryRoute>,
     ) -> Result<Self, ExchangeError> {
-        if alternate == Some(primary) {
-            return Err(ExchangeError::Configuration);
-        }
         Ok(Self {
             root,
-            routes: RetryRoutes::Selected { primary, alternate },
+            routes: RetryRoutes::selected(primary, alternate)?,
             state: RetryState::default(),
         })
+    }
+
+    /// Replace all routes of this controlled peer between attempts.
+    ///
+    /// Keeps the original root, failure count and earliest retry. A joined
+    /// connect can be reaped here. The next send or connect must still check
+    /// the original retry floor, even when the transport changes.
+    ///
+    /// # Errors
+    /// Leaves both routes and debt unchanged on duplicate input, outstanding
+    /// work or an unavailable retirement clock.
+    ///
+    /// ```compile_fail,E0499
+    /// use std::{net::SocketAddr, time::Duration};
+    /// use nevrotick_engine::roughtime::exchange::{ExchangeError, PendingExchange, RoundAuthority};
+    /// use nevrotick_engine::roughtime::exchange::retry::{RetryBinding, RetryRoute};
+    /// fn during_attempt(binding: &mut RetryBinding<'_>, peer: SocketAddr,
+    ///                   authority: &RoundAuthority, new: RetryRoute) -> Result<(), ExchangeError> {
+    ///     let active: PendingExchange<'_> =
+    ///         PendingExchange::send_with_retry(authority, binding, peer, Duration::from_secs(2))?;
+    ///     binding.replace_routes(new, None)?;
+    ///     drop(active);
+    ///     Ok(())
+    /// }
+    /// ```
+    pub fn replace_routes(
+        &mut self,
+        primary: RetryRoute,
+        alternate: Option<RetryRoute>,
+    ) -> Result<(), ExchangeError> {
+        let routes: RetryRoutes = RetryRoutes::selected(primary, alternate)?;
+        self.state.retired_floor()?;
+        self.routes = routes;
+        Ok(())
     }
 
     /// Lend the exact root and its floor for one selected route.
@@ -227,8 +272,7 @@ impl RetryState {
     /// # Errors
     /// Refuses early observation or an unavailable floor.
     pub(in crate::roughtime) fn check(&self, now: Instant) -> Result<(), ExchangeError> {
-        let (floor, _): (Floor, u8) = self.resolved_floor()?;
-        Self::check_floor(floor, now)
+        self.eligible_floor(now).map(|_| ())
     }
 
     /// Resolve a discarded connect only through its exact joined worker.
@@ -250,17 +294,31 @@ impl RetryState {
         ))
     }
 
-    /// Compare the original typed floor with the current observation.
+    /// Require definitive retirement while preserving any future retry time.
+    ///
+    /// # Errors
+    /// Refuses pending work or unavailable clock evidence.
+    fn retired_floor(&self) -> Result<(Floor, u8), ExchangeError> {
+        let (floor, failures): (Floor, u8) = self.resolved_floor()?;
+        match floor {
+            Floor::InFlight => Err(ExchangeError::RetryInFlight),
+            Floor::Unavailable => Err(ExchangeError::RetryClockUnavailable),
+            Floor::Ready | Floor::After(_) => Ok((floor, failures)),
+        }
+    }
+
+    /// Require the original retired floor to authorize work at this observation.
     ///
     /// # Errors
     /// Refuses pending work, an early retry or unavailable clock evidence.
-    fn check_floor(floor: Floor, now: Instant) -> Result<(), ExchangeError> {
-        match floor {
-            Floor::InFlight => Err(ExchangeError::RetryInFlight),
-            Floor::After(until) if now < until => Err(ExchangeError::RetryDeferred { until }),
-            Floor::Ready | Floor::After(_) => Ok(()),
-            Floor::Unavailable => Err(ExchangeError::RetryClockUnavailable),
+    fn eligible_floor(&self, now: Instant) -> Result<(Floor, u8), ExchangeError> {
+        let (floor, failures): (Floor, u8) = self.retired_floor()?;
+        if let Floor::After(until) = floor
+            && now < until
+        {
+            return Err(ExchangeError::RetryDeferred { until });
         }
+        Ok((floor, failures))
     }
 
     /// Preserve settled debt before a caller attempts a new reservation.
@@ -268,8 +326,7 @@ impl RetryState {
     /// # Errors
     /// Refuses pending native work or an ineligible floor.
     pub(super) fn prepare_worker(&mut self, now: Instant) -> Result<(), ExchangeError> {
-        let (floor, failures): (Floor, u8) = self.resolved_floor()?;
-        Self::check_floor(floor, now)?;
+        let (floor, failures): (Floor, u8) = self.eligible_floor(now)?;
         self.floor = floor;
         self.failures = failures;
         self.connect = None;

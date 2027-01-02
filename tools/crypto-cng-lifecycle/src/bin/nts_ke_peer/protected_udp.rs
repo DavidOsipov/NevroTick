@@ -11,7 +11,7 @@ use windows_platform_native::{ClockCoordinates, read_clock_coordinates};
 use zeroize::{Zeroize, Zeroizing};
 
 use super::{
-    Budget, ClientExit, Failed, Failure,
+    Budget, ClientExit, Failed, Failure, InitialReply,
     protected_packet::{
         Correlation, DENY_BYTES, IssuedSuccessor, NAK_BYTES, PacketFailure, REPLY_BYTES,
         REQUEST_BYTES, SuccessorCorrelation, admit_and_seal, admit_and_seal_initial_deny,
@@ -283,7 +283,7 @@ impl ProtectedUdp {
     /// Reject an altered deadline or incomplete operation. A late observation
     /// after a successful OS send cannot undo the transmitted datagram.
     fn exchange_with_clock(
-        self,
+        &self,
         budget: &Budget,
         c2s: &[u8; 32],
         s2c: &[u8; 32],
@@ -298,22 +298,28 @@ impl ProtectedUdp {
             .map(|_: Correlation| ())
     }
 
-    /// Return one authenticated initial DENY, erase both exporters, and observe client exit.
+    /// Return one authenticated initial reply, erase both exporters, and observe client exit.
     ///
     /// The originally advertised socket and its deadline remain owned through the
     /// receive-only observation. Any datagram after the one reply refuses completion.
     ///
     /// # Errors
     /// Preserve exchange refusal, an unexpected datagram or acknowledgement failure.
-    pub(super) fn exchange_initial_deny_observe_exit(
+    pub(super) fn exchange_initial_observe_exit(
         self,
         budget: &Budget,
         c2s: &mut Zeroizing<[u8; 32]>,
         s2c: &mut Zeroizing<[u8; 32]>,
         fill: impl FnOnce(&mut [u8; 16]) -> Result<(), Failure>,
         read_exit: impl FnMut() -> Result<Option<ClientExit>, Failure>,
+        selected: InitialReply,
     ) -> Result<(), Failure> {
-        let reply: Result<(), Failure> = self.reply_to_initial_deny(budget, c2s, s2c, fill);
+        let reply: Result<(), Failure> = match selected {
+            InitialReply::Ordinary => {
+                self.exchange_with_clock(budget, c2s, s2c, fill, Instant::now)
+            }
+            InitialReply::Deny => self.reply_to_initial_deny(budget, c2s, s2c, fill),
+        };
         c2s.zeroize();
         s2c.zeroize();
         reply?;

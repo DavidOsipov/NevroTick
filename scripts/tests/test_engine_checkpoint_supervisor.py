@@ -74,6 +74,85 @@ class SupervisionTests(fixtures.PrivateCase):
         self.assertEqual(Path(caught.exception.filename), self.packet / "unit.retired")
         self.assertFalse((self.packet / "result").exists())
 
+    def simulate_retirement(self, seconds: float, edge: str) -> None:
+        """Exercise the supervisor and real ledger, controlling only the OS edges and elapsed time."""
+        self.calls = []
+        clock = self.enterContext(patch.object(owner, "time"))
+        clock.monotonic.return_value = 1000.0
+        self.enterContext(patch.object(owner.secrets, "token_hex", return_value=TOKEN))
+        self.enterContext(patch.object(owner.runpy, "run_path", return_value={
+            "verify": lambda *args: fixtures.BudgetTests.verify(self, *args),
+        }))
+        ledger = owner.check_ledger
+        record = owner.record
+
+        def advance(stage: str) -> None:
+            if edge == stage:
+                clock.monotonic.return_value = 1000.0 + seconds
+
+        def reconcile(grant: str, count: int) -> None:
+            ledger(grant, count)
+            advance("setup" if count == 0 else "ledger")
+
+        def publish(packet: Path, name: str, value: str) -> None:
+            record(packet, name, value)
+            if name == "result":
+                advance("publication")
+
+        def retired(*args, **kwargs) -> None:
+            for phase in ("preflight", "run"):
+                self.assertEqual(gate.checkpoint(self.root, phase), 0)
+            for name in ("unit.invocation", "entered", "confirmed-run"):
+                self.record(self.packet / name, INVOCATION + "\n")
+            self.record(self.packet / "unit.cgroup", GROUP + "\n")
+            self.record(self.packet / "unit.retired",
+                        f"/sys/fs/cgroup{GROUP} absent; invocation {INVOCATION}\n")
+            advance("owner")
+
+        self.enterContext(patch.object(owner, "check_ledger", reconcile))
+        self.enterContext(patch.object(owner, "record", publish))
+        self.launch = self.enterContext(patch.object(subprocess, "run", side_effect=retired))
+        owner.supervise("run")
+
+    def test_timely_retirement_includes_both_actual_charges(self):
+        self.simulate_retirement(969.999, "owner")
+        self.assertEqual(self.calls, ["preflight", "run"])
+        self.assertEqual((self.packet / "result").read_text(), f"run retired {INVOCATION}\n")
+        argv = self.launch.call_args.args[0]
+        self.assertEqual(argv[:4], ["/usr/bin/timeout", "--foreground", "--kill-after=35s", "930.000000s"])
+        self.assertEqual(self.launch.call_args.kwargs["timeout"], 970)
+
+    def test_startup_spends_the_same_time_as_the_owner(self):
+        self.simulate_retirement(17, "setup")
+        self.assertEqual(self.launch.call_args.args[0][3], "913.000000s")
+        self.assertEqual(self.launch.call_args.kwargs["timeout"], 953)
+
+    def late(self, seconds: float, edge: str) -> None:
+        """No late completion marker and no restart, even with a complete worker ledger."""
+        with self.assertRaises(gate.Refused):
+            self.simulate_retirement(seconds, edge)
+        self.assertTrue((self.packet / "reservation").is_file())
+        self.assertFalse((self.packet / "result").exists())
+        self.assertEqual(self.calls, [] if edge == "setup" else ["preflight", "run"])
+        with self.assertRaises(FileExistsError):
+            owner.supervise("run")
+        self.assertEqual(self.launch.call_count, 0 if edge == "setup" else 1)
+
+    def test_owner_cannot_complete_after_total_deadline(self):
+        self.late(971, "owner")
+
+    def test_setup_cannot_start_owner_after_total_deadline(self):
+        self.late(970, "setup")
+
+    def test_setup_must_leave_service_and_retirement_time(self):
+        self.late(40.001, "setup")
+
+    def test_ledger_readback_cannot_complete_at_total_deadline(self):
+        self.late(970, "ledger")
+
+    def test_late_publication_is_not_completion(self):
+        self.late(970, "publication")
+
     def service(self):
         """Substitute only the OS observation and inner workloads, keeping the real ledger."""
         owner.reserve("run", TOKEN)

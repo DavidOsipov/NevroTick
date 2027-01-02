@@ -705,7 +705,7 @@ mod certificate_time_fixture {
         let provider: ProviderScope<'_> = ProviderScope::new(PROCESS_ADMISSION.claim()?)?;
         let association: AssociationOwner<'_> =
             establish_with_time(&config, &control, &provider, wall_time)?;
-        let actual: CertificateTimeProvenance = association.certificate_time_provenance();
+        let actual: CertificateTimeProvenance = association.authentication_history().provenance();
         let (cookies, cookie_bytes): (usize, usize) = association.cookie_population()?;
 
         assert!(matches!(*control.guard()?.phase, Phase::Published));

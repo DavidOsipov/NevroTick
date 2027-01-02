@@ -11,7 +11,7 @@ use std::io::{self, Read};
 use std::net::{IpAddr, SocketAddr};
 #[cfg(any(windows, test))]
 use std::num::NonZeroU32;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 #[cfg(test)]
@@ -37,7 +37,7 @@ mod profile;
 #[cfg(any(windows, test))]
 mod receiving;
 #[cfg(any(windows, test))]
-pub(crate) use receiving::{CatalogueBinding, SourceAttempt, SourceHistory};
+pub(crate) use receiving::{CalendarBarrier, CatalogueBinding, SourceAttempt, SourceHistory};
 #[cfg(any(windows, test))]
 mod recovery;
 
@@ -509,10 +509,20 @@ struct ProtectedPairChart {
     origin: Instant,
 }
 
+/// One job's KE origin. Only the job and its prepared collector hold this
+/// allocation. Reports retain the identity alone, never the certificate path.
+#[derive(Default)]
+struct KeOrigin {
+    /// Issued before submission, even for jobs that fail before authentication.
+    identity: Arc<()>,
+    /// Written once under the phase guard on successful KE publication.
+    profile: OnceLock<profile::StrictProfile>,
+}
+
 /// One transaction's immutable time bounds and serialized publication authority.
 struct Control {
-    /// Exact instance identity for the worker's write-only first-receipt checkpoint.
-    first_receipt_identity: Arc<()>,
+    /// Original full authentication shared with this job's receiving context.
+    origin_ke: Arc<KeOrigin>,
     /// Selected successor accounting, written by the actual datagram adapter.
     datagram_work: Option<Arc<datagram::ProtectedDatagramWork>>,
     /// Exact pair chart, independently of the job's deadline and invocation identity.
@@ -546,7 +556,7 @@ struct ControlGuard<'control, 'scope> {
     scope: ScopeGuard<'scope>,
 }
 
-impl ControlGuard<'_, '_> {
+impl<'control> ControlGuard<'control, '_> {
     /// Check this actual owner's scope, phase and immutable deadline under both gates.
     /// # Errors
     /// Refuse stop, local cancellation/commit, pre-origin time or expired work.
@@ -577,21 +587,34 @@ impl ControlGuard<'_, '_> {
     /// bracket. Use the same observation for expiry and completion order.
     /// # Errors
     /// Refuse closed, expired or prematurely observed completion without
-    /// changing the local phase or consuming a staged source endpoint.
+    /// changing the local phase, filling the original slot or consuming
+    /// a staged source endpoint. The caller keeps any rejected profile
+    /// until after unlocking. Only this guard can write the slot.
     fn publish_ke(
         &mut self,
         now: Instant,
-        authentication: Option<profile::FullAuthenticationBracket>,
-    ) -> Result<(), Failure> {
+        mode: &ExchangeMode,
+        pending: &mut Option<profile::StrictProfile>,
+    ) -> Result<&'control profile::StrictProfile, Failure> {
         self.remaining(IoPhase::Exchange, now)?;
-        if !matches!(*self.phase, Phase::Open) {
+        let slot: &OnceLock<profile::StrictProfile> = &self.control.origin_ke.profile;
+        if !matches!(*self.phase, Phase::Open) || slot.get().is_some() {
             return Err(Failure::Control);
         }
-        if authentication.is_some_and(|bracket| !bracket.completed_at(now)) {
+        let profile: &profile::StrictProfile = pending.as_ref().ok_or(Failure::Control)?;
+        if matches!(mode, ExchangeMode::ManagedProtected(_))
+            && !profile.full_authentication_bracket().is_some_and(
+                |bracket: profile::FullAuthenticationBracket| bracket.completed_at(now),
+            )
+        {
             return Err(Failure::TlsProfile);
         }
+        // The phase lock excludes another writer. Move the whole non-Clone
+        // profile, with no fallible step left before endpoint publication.
+        let accepted: profile::StrictProfile = pending.take().ok_or(Failure::Control)?;
+        let original: &profile::StrictProfile = slot.get_or_init(|| accepted);
         *self.phase = Phase::Published;
-        Ok(())
+        Ok(original)
     }
 
     /// Preserve the one historical commit when it wins before invocation stop.
@@ -623,13 +646,6 @@ impl ConfigurationGuard<'_> {
         self.control.remaining(phase, now)
     }
 
-    /// Publish a diagnostic candidate without binding a protected endpoint.
-    /// # Errors
-    /// Preserve actual phase, stop and original expiry refusal without publication.
-    fn publish_ke(&mut self, now: Instant) -> Result<(), Failure> {
-        self.control.publish_ke(now, None)
-    }
-
     /// Seal one historical result without a callback or allocation under custody.
     /// # Errors
     /// Preserve original published/stop/deadline refusal without a completion.
@@ -641,7 +657,9 @@ impl ConfigurationGuard<'_> {
 #[cfg(any(windows, test))]
 /// One KE publication under the original authority. Keep the guard's
 /// observation alongside the endpoint issued by this same transaction.
-struct KePublication {
+struct KePublication<'a> {
+    /// Borrow the authentication owned by this exact invocation.
+    profile: &'a profile::StrictProfile,
     /// The reading which allowed the phase transition.
     observed_at: Instant,
     /// Only a managed protected association publishes a negotiated lease.
@@ -706,40 +724,37 @@ impl Config {
     /// to have completed by the final observation under both guards.
     /// # Errors
     /// Preserve source, Control and authentication refusals before either effect.
-    fn publish_ke(
-        &self,
-        control: &Control,
+    fn publish_ke<'a>(
+        &'a self,
+        control: &'a Control,
         endpoint: SocketAddr,
-        profile: &profile::StrictProfile,
-    ) -> Result<KePublication, Failure> {
+        profile: profile::StrictProfile,
+    ) -> Result<KePublication<'a>, Failure> {
+        // Drop any bounded certificate history after both guards on refusal.
+        let mut pending: Option<profile::StrictProfile> = Some(profile);
         let mut guard: ConfigurationGuard<'_> = self.guard(control, Some(endpoint))?;
-        if let ExchangeMode::ManagedProtected(source) = &self.mode {
-            let authentication: profile::FullAuthenticationBracket = profile
-                .full_authentication_bracket()
-                .ok_or(Failure::TlsProfile)?;
-            let policy: &mut crate::source_policy::KePreviewPolicyGuard<'_> =
-                guard.policy.as_mut().ok_or(Failure::Control)?;
-            let staged: crate::source_policy::PreparedProtectedEndpoint<'_> = source
-                .prepare_endpoint(policy, endpoint)
-                .map_err(Failure::SourcePolicy)?;
-            #[cfg(test)]
-            let now: Instant = control.publication_read.unwrap_or_else(Instant::now);
-            #[cfg(not(test))]
-            let now: Instant = Instant::now();
-            guard.control.publish_ke(now, Some(authentication))?;
-            return Ok(KePublication {
-                observed_at: now,
-                endpoint: Some(staged.publish()),
-            });
-        }
+        let staged: Option<crate::source_policy::PreparedProtectedEndpoint<'_>> =
+            if let ExchangeMode::ManagedProtected(source) = &self.mode {
+                let policy: &mut crate::source_policy::KePreviewPolicyGuard<'_> =
+                    guard.policy.as_mut().ok_or(Failure::Control)?;
+                Some(
+                    source
+                        .prepare_endpoint(policy, endpoint)
+                        .map_err(Failure::SourcePolicy)?,
+                )
+            } else {
+                None
+            };
         #[cfg(test)]
         let now: Instant = control.publication_read.unwrap_or_else(Instant::now);
         #[cfg(not(test))]
         let now: Instant = Instant::now();
-        guard.publish_ke(now)?;
+        let original: &profile::StrictProfile =
+            guard.control.publish_ke(now, &self.mode, &mut pending)?;
         Ok(KePublication {
+            profile: original,
             observed_at: now,
-            endpoint: None,
+            endpoint: staged.map(crate::source_policy::PreparedProtectedEndpoint::publish),
         })
     }
 }
@@ -864,7 +879,7 @@ impl Control {
     fn new_in(start: Instant, stop_scope: Arc<StopScope>) -> Result<Self, Failure> {
         let cancelled = Arc::clone(&stop_scope.wake);
         Ok(Self {
-            first_receipt_identity: Arc::new(()),
+            origin_ke: Arc::new(KeOrigin::default()),
             datagram_work: None,
             #[cfg(any(windows, test))]
             pair_chart: None,
@@ -1000,8 +1015,11 @@ impl Control {
     /// Preserve currentness/duplicate refusal without partial publication.
     #[cfg(test)]
     fn publish_ke_observing(&self, observe: impl FnOnce() -> Instant) -> Result<(), Failure> {
-        let mut guard = self.guard()?;
-        guard.publish_ke(observe(), None)
+        let mut pending: Option<profile::StrictProfile> = Some(profile::StrictProfile::component());
+        let mut guard: ControlGuard<'_, '_> = self.guard()?;
+        guard
+            .publish_ke(observe(), &ExchangeMode::Preview, &mut pending)
+            .map(|_| ())
     }
 
     /// Exercise the same publication rule at an independently selected test time.
@@ -1009,7 +1027,7 @@ impl Control {
     /// Refuse stopped, closed or expired authority without changing local phase.
     #[cfg(test)]
     fn publish_ke_at(&self, now: Instant) -> Result<(), Failure> {
-        self.guard()?.publish_ke(now, None)
+        self.publish_ke_observing(|| now)
     }
 
     /// Commit after a fresh time observation under both actual authority guards.
@@ -1704,7 +1722,8 @@ fn receive_managed_joined(
 }
 
 /// Carry one source-bound managed submission through its original power observer
-/// and actual join. Keep the numerical attempt until after observer retirement.
+/// and actual join. Keep the worker through the original history decision
+/// and the numerical attempt until after observer retirement.
 /// # Errors
 /// Preserve the same checked preparation and registration refusals as the probe.
 #[cfg(any(windows, test))]
@@ -1743,13 +1762,7 @@ fn run_managed_observed<Close: FnOnce() -> Result<(), NonZeroU32>>(
         subscribe(Arc::clone(&target)).map_err(|()| ObserverStartError::Registration)?;
     let result: Result<datagram::ReceivedInvocation, RunFailed> = receive_managed_submission(
         reservation,
-        |reservation: job::SubmissionReservation| {
-            let submitted: Result<job::SubmittedJob, job::SubmitError> = submit(reservation);
-            // Release an owned one-job handle. A serial caller keeps its original owner.
-            // The slot retains provider custody until actual join in either case.
-            drop(worker);
-            submitted
-        },
+        submit,
         #[cfg(not(test))]
         &receiving,
         #[cfg(test)]
@@ -1761,6 +1774,9 @@ fn run_managed_observed<Close: FnOnce() -> Result<(), NonZeroU32>>(
         #[cfg(test)]
         captures,
     );
+    // The slot releases its reference on join, before the receiver publishes.
+    // Release the one-job owner here. A lender or unjoined slot keeps its own.
+    drop(worker);
     Ok(finish_observing(result, &stop, Some(active), close))
 }
 
@@ -2203,8 +2219,8 @@ mod output {
     use super::{Failed, Failure, RunFailed, datagram, failure_labels, io_label, job};
     use crate::{
         ManagedPowerObservation, ManagedProtectedReceipt, ManagedProtectedReport,
-        ManagedProtectedTerminal, ProtectedLeapWarning, ProtectedReceiptAdmission,
-        SourceProtectedProbeFailure,
+        ManagedProtectedSeriesReport, ManagedProtectedTerminal, ProtectedLeapWarning,
+        ProtectedReceiptAdmission, SourceProtectedProbeFailure,
     };
 
     /// Maximum encoded bytes per complete record, including its terminal LF.
@@ -2296,6 +2312,54 @@ mod output {
         )
     }
 
+    /// Immutable facts borrowed from one original job for this write only.
+    struct JoinedProbe<'a> {
+        /// Last ordinary packet, restriction or operation refusal.
+        terminal: &'a ManagedProtectedTerminal,
+        /// Calls and complete submissions, including a failed final operation.
+        sends: (usize, usize),
+        /// Newly published rows from this attempt's bound evidence.
+        rows: usize,
+        /// Absent for the one-request selection. Missing series positions stay explicit.
+        prefix: Option<[Option<&'a ManagedProtectedReceipt>; 2]>,
+        /// Diagnostic completion cannot grant a vote or override a late power error.
+        complete: bool,
+        /// Observation through retirement of the original binding.
+        power: Option<ManagedPowerObservation>,
+        /// An independent teardown fault overrides the diagnostic exit.
+        close_failed: bool,
+    }
+
+    impl JoinedProbe<'_> {
+        /// Write the historical facts even when later observation or close failed.
+        /// # Errors
+        /// Stop immediately on an inconsistent projection or sink refusal.
+        fn write(
+            self,
+            output: &mut impl Write,
+            diagnostics: &mut impl Write,
+        ) -> io::Result<ExitCode> {
+            Record::managed(&self)?.write_to(output)?;
+            if let ManagedProtectedTerminal::Refused(failure) = self.terminal {
+                write_run_failure(failure.run_failure(), diagnostics)?;
+            }
+            if self.close_failed {
+                write_power_cleanup(false, true, diagnostics)?;
+            } else if self.complete && self.power == Some(ManagedPowerObservation::NoEventObserved)
+            {
+                return Ok(ExitCode::SUCCESS);
+            }
+            Ok(ExitCode::FAILURE)
+        }
+    }
+
+    /// A missing prefix position is distinct from a joined but unevaluated receipt.
+    fn prefix_label(receipt: Option<&ManagedProtectedReceipt>) -> &'static str {
+        receipt.map_or("absent", |row: &ManagedProtectedReceipt| {
+            admission_label(row.admission())
+        })
+    }
+
     /// Stack-only record minted from the actual joined projection or typed failure.
     struct Record {
         /// Fixed storage for the complete encoded row, including its terminal LF.
@@ -2305,12 +2369,12 @@ mod output {
     }
 
     impl Record {
-        /// Encode only this joined one-request operation, including its actual debits.
+        /// Encode only this joined operation, including its actual debits.
         /// # Errors
         /// Refuse a crossed selection, inconsistent Core receipt or oversized row before output.
-        fn managed(report: &ManagedProtectedReport) -> io::Result<Self> {
+        fn managed(report: &JoinedProbe<'_>) -> io::Result<Self> {
             let (outcome, cause, authenticated, committed): (&str, &str, &str, bool) = match report
-                .terminal()
+                .terminal
             {
                 ManagedProtectedTerminal::Ordinary(receipt) => (
                     "ordinary",
@@ -2326,9 +2390,8 @@ mod output {
                 ),
                 ManagedProtectedTerminal::Refused(_) => ("refused", "operation", "unknown", false),
             };
-            if report.plan() != crate::ManagedProtectedPlan::OneAuthenticatedExchange
-                || report.evidence().is_some() != committed
-                || matches!(report.terminal(), ManagedProtectedTerminal::Ordinary(receipt)
+            if (report.rows != 0) != committed
+                || matches!(report.terminal, ManagedProtectedTerminal::Ordinary(receipt)
                     if receipt.leap_assessment().is_some() != committed)
             {
                 return Err(io::Error::from(io::ErrorKind::InvalidData));
@@ -2338,15 +2401,29 @@ mod output {
                 let mut record: Cursor<&mut [u8]> = Cursor::new(bytes.as_mut_slice());
                 write!(
                     record,
-                    "scope=engine-ke-managed-utc eligible=0 fresh_sync=0 outcome={outcome} cause={cause} authenticated={authenticated} history_rows={} attempted_sends={} fully_submitted_sends={}",
-                    u8::from(committed),
-                    report.attempted_sends(),
-                    report.fully_submitted_sends()
+                    "scope=engine-ke-managed-utc{} eligible=0 fresh_sync=0 outcome={outcome} cause={cause} authenticated={authenticated} history_rows={} attempted_sends={} fully_submitted_sends={}",
+                    if report.prefix.is_some() {
+                        "-series"
+                    } else {
+                        ""
+                    },
+                    report.rows,
+                    report.sends.0,
+                    report.sends.1
                 )?;
-                if let ManagedProtectedTerminal::Ordinary(receipt) = report.terminal() {
+                if let Some([first, middle]) = report.prefix {
+                    write!(
+                        record,
+                        " first={} middle={} complete={}",
+                        prefix_label(first),
+                        prefix_label(middle),
+                        u8::from(report.complete)
+                    )?;
+                }
+                if let ManagedProtectedTerminal::Ordinary(receipt) = report.terminal {
                     write_leap(receipt, &mut record)?;
                 }
-                let power: &str = match report.power_observation() {
+                let power: &str = match report.power {
                     Some(ManagedPowerObservation::NoEventObserved) => "no-event",
                     Some(ManagedPowerObservation::Invalidated) => "invalidated",
                     Some(ManagedPowerObservation::Unavailable) => "unavailable",
@@ -2490,64 +2567,106 @@ mod output {
         }
     }
 
-    /// Preserve outer refusal separately from a joined operation and its cleanup.
-    /// Success means the ordinary diagnostic completed, including a stated mapping absence.
+    /// Preserve the exact one-request record. A crossed plan is never displayed.
     /// # Errors
-    /// Stop on the first sink failure. Never retry the acquisition or claim an unconfirmed send.
+    /// Preserve the first encoding, write or cleanup diagnostic error.
     pub(super) fn write_managed(
         result: &Result<ManagedProtectedReport, SourceProtectedProbeFailure>,
         output: &mut impl Write,
         diagnostics: &mut impl Write,
     ) -> io::Result<ExitCode> {
-        let (status, stopped, close_failed): (ExitCode, bool, bool) = match result {
-            Err(failure) => {
-                write_run_failure(failure.run_failure(), diagnostics)?;
-                let status: ExitCode = if matches!(
-                    failure.run_failure(),
-                    RunFailed::Preparation(Failed {
-                        primary: Failure::Arguments,
-                        ..
-                    })
-                ) {
-                    ExitCode::from(2)
-                } else {
-                    ExitCode::FAILURE
-                };
-                (
-                    status,
-                    failure.power_stop_failed(),
-                    failure.power_unregistration_error().is_some(),
-                )
+        let report: &ManagedProtectedReport = match result {
+            Err(failure) => return write_refusal(failure, diagnostics),
+            Ok(report)
+                if report.plan() == crate::ManagedProtectedPlan::OneAuthenticatedExchange =>
+            {
+                report
             }
-            Ok(report) => {
-                Record::managed(report)?.write_to(output)?;
-                let status: ExitCode = match report.terminal() {
-                    ManagedProtectedTerminal::Ordinary(receipt)
-                        if report.power_observation()
-                            == Some(ManagedPowerObservation::NoEventObserved)
-                            && matches!(
-                                receipt.admission(),
-                                ProtectedReceiptAdmission::HistoryCommitted
-                                    | ProtectedReceiptAdmission::MappingUnavailable
-                            ) =>
-                    {
-                        ExitCode::SUCCESS
-                    }
-                    ManagedProtectedTerminal::Ordinary(_)
-                    | ManagedProtectedTerminal::Restriction(_) => ExitCode::FAILURE,
-                    ManagedProtectedTerminal::Refused(failure) => {
-                        write_run_failure(failure.run_failure(), diagnostics)?;
-                        ExitCode::FAILURE
-                    }
-                };
-                (status, false, report.power_unregistration_error().is_some())
-            }
+            Ok(_) => return Err(io::Error::from(io::ErrorKind::InvalidData)),
         };
+        let complete: bool = matches!(report.terminal(), ManagedProtectedTerminal::Ordinary(receipt)
+            if matches!(receipt.admission(), ProtectedReceiptAdmission::HistoryCommitted
+                | ProtectedReceiptAdmission::MappingUnavailable));
+        JoinedProbe {
+            terminal: report.terminal(),
+            sends: (report.attempted_sends(), report.fully_submitted_sends()),
+            rows: usize::from(report.evidence().is_some()),
+            prefix: None,
+            complete,
+            power: report.power_observation(),
+            close_failed: report.power_unregistration_error().is_some(),
+        }
+        .write(output, diagnostics)
+    }
+
+    /// Report only the original series. An abnormal join can retain debits and
+    /// earlier receipts but cannot supply a normal terminal or publication.
+    /// # Errors
+    /// Stop on the first sink or encoding failure. Never repeat the invocation.
+    pub(super) fn write_series(
+        result: &Result<ManagedProtectedSeriesReport, SourceProtectedProbeFailure>,
+        output: &mut impl Write,
+        diagnostics: &mut impl Write,
+    ) -> io::Result<ExitCode> {
+        let report: &ManagedProtectedSeriesReport = match result {
+            Err(failure) => {
+                let status: ExitCode = write_refusal(failure, diagnostics)?;
+                if let Some((attempted, submitted, _)) = failure.retained_driver_work() {
+                    let mut bytes: [u8; RECORD_BYTES] = [0; RECORD_BYTES];
+                    let mut record: Cursor<&mut [u8]> = Cursor::new(bytes.as_mut_slice());
+                    writeln!(
+                        record,
+                        "scope=engine-ke-managed-utc-series eligible=0 fresh_sync=0 outcome=abnormal first={} middle={} attempted_sends={attempted} fully_submitted_sends={submitted} native_cleanup_qualified=0",
+                        prefix_label(failure.retained_first().as_ref()),
+                        prefix_label(failure.retained_middle().as_ref())
+                    )?;
+                    let used: usize = usize::try_from(record.position()).map_err(|_| {
+                        io::Error::other("bounded CLI record length is unrepresentable")
+                    })?;
+                    Record { bytes, used }.write_to(diagnostics)?;
+                }
+                return Ok(status);
+            }
+            Ok(report) => report,
+        };
+        let (attempted, submitted, _): (usize, usize, usize) = report.driver_work();
+        JoinedProbe {
+            terminal: report.terminal(),
+            sends: (attempted, submitted),
+            rows: report
+                .evidence()
+                .map_or(0, |fit: &crate::ProtectedSeriesEvidence| fit.inputs().len()),
+            prefix: Some([report.first(), report.middle()]),
+            complete: report.probe_complete(),
+            power: report.power_observation(),
+            close_failed: report.power_unregistration_error().is_some(),
+        }
+        .write(output, diagnostics)
+    }
+
+    /// Report outer refusal separately from power teardown. Only a reported
+    /// argument error with clean teardown earns the usage exit.
+    /// # Errors
+    /// Preserve the first failure writing diagnostics.
+    fn write_refusal(
+        failure: &SourceProtectedProbeFailure,
+        diagnostics: &mut impl Write,
+    ) -> io::Result<ExitCode> {
+        write_run_failure(failure.run_failure(), diagnostics)?;
+        let stopped: bool = failure.power_stop_failed();
+        let close_failed: bool = failure.power_unregistration_error().is_some();
         if stopped || close_failed {
             write_power_cleanup(stopped, close_failed, diagnostics)?;
-            return Ok(ExitCode::FAILURE);
+        } else if matches!(
+            failure.run_failure(),
+            RunFailed::Preparation(Failed {
+                primary: Failure::Arguments,
+                ..
+            })
+        ) {
+            return Ok(ExitCode::from(2));
         }
-        Ok(status)
+        Ok(ExitCode::FAILURE)
     }
 
     /// Emit one actual joined completion without reconstructing or refreshing its facts.
@@ -2656,6 +2775,14 @@ pub(super) fn entry(mut arguments: impl Iterator<Item = OsString>) -> std::proce
     use std::process::ExitCode;
     let _program = arguments.next();
     let mut arguments = arguments.peekable();
+    if let Some(result) = managed_preview::selected_series_probe(
+        &mut arguments,
+        crate::SourcePolicyAuthority::install,
+        crate::SourcePolicyAuthority::invoke_nts_protected_series_before,
+    ) {
+        return output::write_series(&result, &mut io::stdout().lock(), &mut io::stderr().lock())
+            .unwrap_or(ExitCode::FAILURE);
+    }
     if let Some(result) = managed_preview::selected_probe(
         &mut arguments,
         crate::SourcePolicyAuthority::install,

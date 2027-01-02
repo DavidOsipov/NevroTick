@@ -1,12 +1,23 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //! Retry floor and endpoint binding controls.
 
-use super::{ExchangeError, ExchangeTransport, RetryBinding, RetryState, RootKey, minimum_wait};
+use super::{
+    ExchangeError, ExchangeTransport, RetryBinding, RetryRoute, RetryState, RootKey, minimum_wait,
+};
 use ed25519_dalek::SigningKey;
 use std::{
     net::SocketAddr,
     time::{Duration, Instant},
 };
+
+/// Construct the controlled public root shared by the route fixtures.
+///
+/// # Errors
+/// Returns an unexpected fixture key refusal.
+fn fixture_root() -> Result<RootKey, &'static str> {
+    let key: SigningKey = SigningKey::from_bytes(&[61; 32]);
+    RootKey::from_bytes(&key.verifying_key().to_bytes()).map_err(|_| "fixture root")
+}
 
 /// Admit both transports at distinct aliases and refuse one alias entered twice.
 ///
@@ -17,9 +28,7 @@ use std::{
 /// Panics if a duplicate enters the binding or either valid alias loses a transport.
 #[test]
 fn legacy_retry_binding_requires_distinct_aliases() -> Result<(), &'static str> {
-    let key: SigningKey = SigningKey::from_bytes(&[61; 32]);
-    let root: RootKey =
-        RootKey::from_bytes(&key.verifying_key().to_bytes()).map_err(|_| "fixture root")?;
+    let root: RootKey = fixture_root()?;
     let first: SocketAddr = SocketAddr::from(([127, 0, 0, 1], 5319));
     let second: SocketAddr = SocketAddr::from(([127, 0, 0, 1], 5320));
     assert!(matches!(
@@ -71,10 +80,19 @@ fn rational_retry_floor_rounds_up_and_saturates() {
 /// Returns a fixture error if the host clock cannot represent the bounds.
 ///
 /// # Panics
-/// Panics if an early or invalid clock observation admits retry work.
+/// Panics if an early or invalid clock observation admits retry work or a
+/// route change can discard an unavailable floor.
 #[test]
 fn floor_refuses_early_active_and_reversed_observations() -> Result<(), &'static str> {
-    let mut state: RetryState = RetryState::default();
+    let root: RootKey = fixture_root()?;
+    let endpoint: SocketAddr = SocketAddr::from(([127, 0, 0, 1], 5319));
+    let udp: RetryRoute =
+        RetryRoute::new(endpoint, ExchangeTransport::Udp).map_err(|_| "fixture UDP")?;
+    let tcp: RetryRoute =
+        RetryRoute::new(endpoint, ExchangeTransport::Tcp).map_err(|_| "fixture TCP")?;
+    let mut binding: RetryBinding<'_> =
+        RetryBinding::new_for_routes(&root, udp, None).map_err(|_| "fixture binding")?;
+    let state: &mut RetryState = &mut binding.state;
     let start: Instant = Instant::now();
     let retired: Instant = start
         .checked_add(Duration::from_millis(50))
@@ -101,6 +119,18 @@ fn floor_refuses_early_active_and_reversed_observations() -> Result<(), &'static
     assert!(matches!(
         state.check(until),
         Err(ExchangeError::RetryClockUnavailable)
+    ));
+    assert!(matches!(
+        binding.replace_routes(tcp, None),
+        Err(ExchangeError::RetryClockUnavailable)
+    ));
+    assert!(matches!(
+        binding.admission(endpoint, ExchangeTransport::Udp),
+        Err(ExchangeError::RetryClockUnavailable)
+    ));
+    assert!(matches!(
+        binding.admission(endpoint, ExchangeTransport::Tcp),
+        Err(ExchangeError::UnselectedTransport)
     ));
     Ok(())
 }

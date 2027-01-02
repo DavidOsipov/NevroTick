@@ -8,7 +8,7 @@
 
 use time_domain::{
     EraWindow, LeapAtDayEnd, LeapDateScope, LeapError, LeapEventKnowledge, LeapInterpretation,
-    LeapKnowledge,
+    LeapKnowledge, UtcCoordinateQ32,
 };
 
 /// One immutable ledger and the two different intervals used on a clock chart.
@@ -67,6 +67,34 @@ impl<'a> LeapContext<'a> {
         }
         if self.guarded {
             return Err(LeapRefusal::Guard);
+        }
+        Ok(())
+    }
+
+    /// Check the first protected segment after a locally identified boundary.
+    /// The original independent scope must cover the boundary through the last
+    /// protected tick. No peer warning, host reading or elapsed timer is used.
+    /// # Errors
+    /// Reject a changed ledger, unsubstantiated boundary, touching successor
+    /// or intervening known or possible event, including a skipped month.
+    pub fn check_reacquisition(
+        &self,
+        boundary: UtcCoordinateQ32,
+        next: &Self,
+    ) -> Result<(), LeapError> {
+        let dates: EraWindow = next.protection.dates();
+        if self.knowledge != next.knowledge || dates.earliest() <= boundary {
+            return Err(LeapError::UnsupportedDates);
+        }
+        let span: EraWindow = EraWindow::new(boundary.ticks(), dates.latest().ticks())
+            .map_err(|_| LeapError::UnsupportedDates)?;
+        let events: LeapInterpretation = self.knowledge.interpret(span, self.protection)?;
+        // Crossing excludes the first tick. Membership includes it.
+        if events.crosses_leap_boundary()
+            || (events.known_transition_count() == 0
+                && events.first_uncovered_month_boundary() != Some(boundary))
+        {
+            return Err(LeapError::UnsupportedDates);
         }
         Ok(())
     }

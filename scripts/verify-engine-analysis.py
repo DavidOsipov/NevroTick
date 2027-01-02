@@ -10524,7 +10524,7 @@ ROUGHTIME_LINE_FACTS: dict[str, object] = {
 }
 ROUGHTIME_RESULT_FILES: dict[str, tuple[str, int, int]] = {
     # Stem, selected cases and unselected cases in the fixed GNU feature build.
-    "unittests src/lib.rs": ("nevrotick_engine", 41, 317),
+    "unittests src/lib.rs": ("nevrotick_engine", 41, 318),
     "tests/roughtime_verification.rs": ("roughtime_verification", 69, 0),
 }
 # This binds the planned exact identities, not an assertion that discovery or

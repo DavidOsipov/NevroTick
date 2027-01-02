@@ -351,6 +351,20 @@ class DeploymentOwnerRenderTests(unittest.TestCase):
         with self.assertRaisesRegex(ReceiptRefused, "binding marker"):
             self.render()
 
+    def test_entry_limit_includes_the_expanded_binding_block(self) -> None:
+        limit: int = 2 * 1024 * 1024
+        original: bytes = self.render()[0]
+        padding: bytes = b" " * (limit - len(original))
+        for extra in (b"", b" "):
+            source: bytes = self.original + padding + extra
+            self.template.write_bytes(source)
+            self.template_pin = Member(len(source), sha256(source).hexdigest())
+            if extra:
+                with self.assertRaisesRegex(ReceiptRefused, "entry size exceeds limit"):
+                    self.render()
+            else:
+                self.assertEqual(self.render()[0], original + padding)
+
     def test_template_link_refuses_even_when_target_has_matching_bytes(self) -> None:
         destination: Path = self.template.with_name("matching.ps1.in")
         self.template.rename(destination)

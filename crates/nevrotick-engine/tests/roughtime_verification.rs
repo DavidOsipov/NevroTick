@@ -1480,7 +1480,75 @@ mod tcp_exchange {
         Ok(())
     }
 
-    /// Carry the same binding from a UDP failure to TCP and back to UDP.
+    /// Change both addresses during the original wait, observing the actual adapters.
+    ///
+    /// # Errors
+    /// Returns a socket address error or an unexpected route refusal.
+    ///
+    /// # Panics
+    /// Panics if either old route survives, either new route gains time or the
+    /// rejected duplicate changes selection, debt or traffic.
+    fn replace_during_wait(
+        binding: &mut RetryBinding<'_>,
+        old: (&UdpSocket, &TcpListener),
+        next: (&UdpSocket, &TcpListener),
+        expected: Instant,
+    ) -> TestResult<()> {
+        let authority: RoundAuthority = RoundAuthority::new();
+        let endpoint: SocketAddr = next.0.local_addr()?;
+        let udp: RetryRoute = checked(RetryRoute::new(endpoint, ExchangeTransport::Udp))?;
+        let tcp: RetryRoute = checked(RetryRoute::new(endpoint, ExchangeTransport::Tcp))?;
+        assert!(matches!(
+            binding.replace_routes(udp, Some(udp)),
+            Err(ExchangeError::Configuration)
+        ));
+        assert!(matches!(
+            PendingExchange::send_with_retry(&authority, binding, old.0.local_addr()?, BUDGET),
+            Err(ExchangeError::RetryDeferred { until }) if until == expected
+        ));
+        assert!(matches!(
+            PendingTcpExchange::connect_with_retry(&authority, binding, old.1.local_addr()?, BUDGET),
+            Err(ExchangeError::RetryDeferred { until }) if until == expected
+        ));
+        checked(binding.replace_routes(udp, Some(tcp)))?;
+        assert!(matches!(
+            PendingExchange::send_with_retry(&authority, binding, old.0.local_addr()?, BUDGET),
+            Err(ExchangeError::ForeignPeer)
+        ));
+        assert!(matches!(
+            PendingTcpExchange::connect_with_retry(
+                &authority,
+                binding,
+                old.1.local_addr()?,
+                BUDGET
+            ),
+            Err(ExchangeError::ForeignPeer)
+        ));
+        assert!(matches!(
+            PendingExchange::send_with_retry(&authority, binding, endpoint, BUDGET),
+            Err(ExchangeError::RetryDeferred { until }) if until == expected
+        ));
+        assert!(matches!(
+            PendingTcpExchange::connect_with_retry(&authority, binding, endpoint, BUDGET),
+            Err(ExchangeError::RetryDeferred { until }) if until == expected
+        ));
+        for (socket, listener) in [old, next] {
+            let mut packet: [u8; 1] = [0];
+            assert!(
+                socket
+                    .recv_from(&mut packet)
+                    .is_err_and(|error| error.kind() == ErrorKind::WouldBlock)
+            );
+            assert!(
+                listener
+                    .accept()
+                    .is_err_and(|error| error.kind() == ErrorKind::WouldBlock)
+            );
+        }
+        Ok(())
+    }
+
+    /// Carry the same binding from UDP through a route change to TCP and back to UDP.
     ///
     /// # Errors
     /// Returns a fixture socket, signing, or unexpected exchange result.
@@ -1490,6 +1558,20 @@ mod tcp_exchange {
     /// resets the floor, or a current TCP publication leaves the failures charged.
     #[test]
     fn retry_floor_follows_udp_and_tcp_until_signed_publication() -> TestResult<()> {
+        retry_across_transports(None)?;
+        retry_across_transports(Some(dual_transport_peer()?))
+    }
+
+    /// Run the original distinct aliases and the replacement pair through the same waits.
+    ///
+    /// # Errors
+    /// Returns a fixture socket, signing, or unexpected exchange result.
+    ///
+    /// # Panics
+    /// Panics on unexpected traffic, a lost failure or a premature or missing reset.
+    fn retry_across_transports(
+        replacement: Option<(UdpSocket, TcpListener, SocketAddr)>,
+    ) -> TestResult<()> {
         let root: RootKey = RootKey::from_bytes(TREE_ROOT).map_err(|error| format!("{error:?}"))?;
         let listener: TcpListener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
         let tcp_address: SocketAddr = listener.local_addr()?;
@@ -1517,6 +1599,23 @@ mod tcp_exchange {
                 .accept()
                 .is_err_and(|error| error.kind() == ErrorKind::WouldBlock)
         );
+
+        let (udp, listener, udp_address, tcp_address): (
+            UdpSocket,
+            TcpListener,
+            SocketAddr,
+            SocketAddr,
+        ) = if let Some((new_udp, new_tcp, address)) = replacement {
+            replace_during_wait(
+                &mut binding,
+                (&udp, &listener),
+                (&new_udp, &new_tcp),
+                tcp_until,
+            )?;
+            (new_udp, new_tcp, address, address)
+        } else {
+            (udp, listener, udp_address, tcp_address)
+        };
 
         thread::sleep(tcp_until.saturating_duration_since(Instant::now()));
         let denied: RoundAuthority = RoundAuthority::new();

@@ -1156,8 +1156,10 @@ class WindowsPrestartDeploymentOwnerRoleTests(unittest.TestCase):
         base = "tools/windows-service-fixture/msix/"
         variants = (
             (base + "prestart_deployment_owner.py", b'entry: bytes = b"".join(block if line == _BINDINGS else line for line in lines)',
-             b'entry: bytes = source'),
-            (base + "prestart_deployment_owner.py", b"full_prestart=True,", b"full_prestart=False,"),
+             b'entry: bytes = b"".join(lines)'),
+            (base + "prestart_deployment_owner.py",
+             b"expected_payload_sha256=inputs.expected_payload_sha256, full_prestart=True,",
+             b"expected_payload_sha256=inputs.expected_payload_sha256, full_prestart=False,"),
             (base + "prestart_deployment_owner.ps1.in", b"$null = Import-Module -Name $sessionPath -DisableNameChecking",
              b"$null = Import-Module -Name 'other.psm1' -DisableNameChecking"),
             (base + "prestart_mapped_deployment.py",

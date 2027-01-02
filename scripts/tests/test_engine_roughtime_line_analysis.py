@@ -107,12 +107,13 @@ class RoughtimeLineExecutionTests(unittest.TestCase):
             .replace("41 passed; 0 failed; 0 ignored", "40 passed; 0 failed; 1 ignored", 1),
             "undeclared ignored case": text.replace(
                 f"test {unit} ... ok", f"test {unit} ... ok\ntest extra ... ignored", 1),
-            "adjacent filtered count": text.replace("317 filtered out", "318 filtered out", 1),
-            "preliminary filtered count": text.replace("317 filtered out", "316 filtered out", 1),
-            "historical filtered count": text.replace("317 filtered out", "311 filtered out", 1),
-            "previous library count": (libtest_block(LIB_HEADER, ROSTER[LIBRARY][:-1], 317)
+            "extra filtered case": text.replace("318 filtered out", "319 filtered out", 1),
+            "previous filtered count": text.replace("318 filtered out", "317 filtered out", 1),
+            "preliminary filtered count": text.replace("318 filtered out", "316 filtered out", 1),
+            "historical filtered count": text.replace("318 filtered out", "311 filtered out", 1),
+            "previous library count": (libtest_block(LIB_HEADER, ROSTER[LIBRARY][:-1], 318)
                                        + "\n" + libtest_block(INTEGRATION_HEADER, ROSTER[INTEGRATION], 0)),
-            "previous integration count": (libtest_block(LIB_HEADER, ROSTER[LIBRARY], 317)
+            "previous integration count": (libtest_block(LIB_HEADER, ROSTER[LIBRARY], 318)
                                            + "\n" + libtest_block(INTEGRATION_HEADER, ROSTER[INTEGRATION][:-1], 0)),
         }
         for label, damaged in cases.items():
@@ -121,7 +122,7 @@ class RoughtimeLineExecutionTests(unittest.TestCase):
 
     @staticmethod
     def healthy() -> str:
-        return (libtest_block(LIB_HEADER, ROSTER[LIBRARY], 317) + "\n"
+        return (libtest_block(LIB_HEADER, ROSTER[LIBRARY], 318) + "\n"
                 + libtest_block(INTEGRATION_HEADER, ROSTER[INTEGRATION], 0))
 
 

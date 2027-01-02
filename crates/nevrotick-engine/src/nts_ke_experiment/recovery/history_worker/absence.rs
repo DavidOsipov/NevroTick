@@ -51,7 +51,13 @@ pub(super) enum GapCase {
     LeapLast,
     LeapBoth,
     LeapAll,
-    LeapLive,
+    /// A live retained fit precedes this contradiction. The caller names
+    /// the expected binding independently of the comparison result.
+    LeapLive {
+        expected: Result<(), ProtectedReceiptAdmission>,
+    },
+    /// The selected operator contradicts the calendar on its second job only.
+    LeapRenewal(usize),
     LeapMixed,
     AmbiguousWarning,
     First,
@@ -87,13 +93,14 @@ impl GapCase {
     /// positions receiving the conflict fixtures. Keep the complete exchange.
     pub(super) const fn narrow_claim(self, index: usize) -> bool {
         matches!(self, Self::LeapAll)
+            || matches!(self, Self::LeapRenewal(position) if position == index)
             || (index == 0
                 && matches!(
                     self,
                     Self::LeapMiddle
                         | Self::LeapLast
                         | Self::LeapBoth
-                        | Self::LeapLive
+                        | Self::LeapLive { .. }
                         | Self::LeapMixed
                 ))
     }
@@ -112,7 +119,7 @@ impl GapCase {
     pub(super) const fn renewal_position(self) -> usize {
         match self {
             Self::First => 0,
-            Self::Retained { position, .. } => position,
+            Self::Retained { position, .. } | Self::LeapRenewal(position) => position,
             _ => 2,
         }
     }
@@ -161,9 +168,11 @@ impl GapCase {
                 transport.replies[1] = Some(&ANNOUNCE);
                 (self == Self::LeapBoth).then_some(DELETE.as_slice())
             }
-            Self::LeapLast | Self::LeapLive | Self::LeapAll | Self::AmbiguousWarning => {
-                Some(&DELETE)
-            }
+            Self::LeapLast
+            | Self::LeapLive { .. }
+            | Self::LeapAll
+            | Self::LeapRenewal(_)
+            | Self::AmbiguousWarning => Some(&DELETE),
             Self::LeapMixed => {
                 transport.replies[0] = Some(MISSING_FIRST);
                 Some(&DELETE)
@@ -218,7 +227,7 @@ impl GapCase {
             Self::LeapMiddle | Self::LeapBoth => {
                 [ProtectedReceiptAdmission::HistoryLeapConflict { contributor: 1 }; 3]
             }
-            Self::LeapLast | Self::LeapAll | Self::LeapLive => {
+            Self::LeapLast | Self::LeapAll | Self::LeapLive { .. } | Self::LeapRenewal(_) => {
                 [ProtectedReceiptAdmission::HistoryLeapConflict { contributor: 2 }; 3]
             }
             Self::AmbiguousWarning => [ProtectedReceiptAdmission::HistoryCalendar; 3],
@@ -243,7 +252,8 @@ impl GapCase {
             Self::LeapMiddle => [0, 1, 0],
             Self::LeapBoth => [0, 1, 2],
             Self::LeapLast
-            | Self::LeapLive
+            | Self::LeapLive { .. }
+            | Self::LeapRenewal(_)
             | Self::LeapAll
             | Self::AmbiguousWarning
             | Self::LeapMixed => [0, 0, 2],
@@ -724,6 +734,158 @@ fn check_leap_shortage() -> Result<(), Failure> {
     Ok(())
 }
 
+/// Retire a measured pass and keep its historical report and each original epoch.
+/// # Errors
+/// Preserve missing histories, clock refusals or a failed processing wait.
+/// # Panics
+/// A replay cannot extend the cutoff. Neither comparison can reuse the old chart.
+fn retire_measured_pass(
+    authority: &SourcePolicyAuthority,
+    positions: &[SourceConfigurationSnapshot],
+    first: &ManagedProtectedCatalogueReport,
+    prior: &Arc<HistoryClock>,
+    recorded: &[PassEpoch],
+) -> Result<Arc<HistoryClock>, Failure> {
+    use super::super::persistent_source::after_event;
+    use crate::ProtectedHistoryError::MappingWithdrawn;
+    let original: crate::ProtectedOperatorObservation = first
+        .operator_decision()
+        .and_then(Result::ok)
+        .ok_or(Failure::Control)?;
+    let horizon: time_domain::MonotonicDurationNs = PassDecision::Compare(3)
+        .request(PassTrial::Complete)?
+        .ok_or(Failure::Control)?
+        .horizon;
+    let quorum: time_core::ConfiguredQuorum =
+        time_core::ConfiguredQuorum::new(3).map_err(|_| Failure::Control)?;
+    let compare = || -> Result<crate::ProtectedHistoryComparison, ProtectedHistoryError> {
+        first.compare_operators_at(authority, original.projected_at(), horizon, quorum)
+    };
+    assert_eq!(compare(), Ok(original.comparison()));
+    let through: Instant = original.checked_at();
+    let next: Arc<HistoryClock> =
+        after_event(authority, prior, through, 24).map_err(|_| Failure::Control)?;
+    let later: Instant = through.checked_add(AGE).ok_or(Failure::Deadline)?;
+    assert_eq!(
+        after_event(authority, &next, later, 25).err(),
+        Some(ProtectedReceiptAdmission::HistoryCalendar),
+    );
+    assert_eq!(compare(), Err(MappingWithdrawn));
+    assert_eq!(
+        authority.compare_protected_history(original.projected_at(), horizon, quorum),
+        Err(MappingWithdrawn)
+    );
+    assert_eq!(first.operator_decision(), Some(Ok(original)));
+    for (old, retained) in recorded
+        .iter()
+        .zip(pass_epochs(authority, positions)?.iter())
+    {
+        check_same_epoch(old, retained);
+    }
+    await_processing_floor(through)?;
+    Ok(next)
+}
+
+/// Reuse the original five declared operators, never a pre-event vote.
+/// # Errors
+/// Propagate clock, policy and actual acquisition failures.
+/// # Panics
+/// Reject a stale projection, lower quorum, changed cutoff or unearned supporter.
+#[test]
+fn history_worker_reacquires_after_calendar_guard() -> Result<(), Failure> {
+    use crate::ProtectedHistoryError::Core;
+    use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter};
+    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static CLAIMS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+        operator_catalogue([44, 22, 33, 55, 66])?;
+    let prior: Arc<HistoryClock> = history_clock()?;
+    let first: ManagedProtectedCatalogueReport = collect_with_decision(
+        &authority,
+        &positions,
+        &prior,
+        PassTrial::Complete,
+        (&SLOTS[0], &CLAIMS[0]),
+        PassDecision::Compare(3),
+    )?;
+    check_population(&first, &positions, 3, None)?;
+    let recorded: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
+    let next: Arc<HistoryClock> =
+        retire_measured_pass(&authority, &positions, &first, &prior, &recorded)?;
+    let at: Instant = Instant::now()
+        .checked_add(AGE / 2)
+        .ok_or(Failure::Deadline)?;
+    let short: ManagedProtectedCatalogueReport = super::collect_on_revision(
+        &authority,
+        &positions,
+        &next,
+        24,
+        PassTrial::Opening {
+            at,
+            expired: &[0, 2, 3],
+            last_valid: None,
+            missing: None,
+            request: OpeningRequest::Quorum,
+        },
+        (&SLOTS[1], &CLAIMS[1]),
+        PassDecision::Insufficient(3),
+    )?;
+    assert_eq!(short.series().len(), 5);
+    assert_eq!(
+        short.operator_decision(),
+        Some(Err(Core(time_core::FixtureConditionedError::Quorum(
+            time_core::QuorumError::InsufficientWorkingGroups
+        ))))
+    );
+    assert_quorum(
+        &short,
+        Some((3, ProtectedAgreementKind::InsufficientGroups)),
+    );
+    await_processing_floor(at)?;
+    let fresh: ManagedProtectedCatalogueReport = super::collect_on_revision(
+        &authority,
+        &positions,
+        &next,
+        24,
+        PassTrial::Split,
+        (&SLOTS[2], &CLAIMS[2]),
+        PassDecision::Compare(3),
+    )?;
+    assert_quorum(&fresh, Some((3, ProtectedAgreementKind::Witnessed)));
+    check_operator_members(
+        &fresh,
+        &positions,
+        &[
+            OuterSupporter,
+            OuterSupporter,
+            ComparedOnly,
+            ComparedOnly,
+            OuterSupporter,
+        ],
+    )?;
+    let result: crate::ProtectedHistoryComparison = fresh
+        .operator_decision()
+        .and_then(Result::ok)
+        .ok_or(Failure::Control)?
+        .comparison();
+    assert_eq!(
+        (
+            result.threshold().working(),
+            result.threshold().required(),
+            result.maximum_depth()
+        ),
+        (5, 3, 3)
+    );
+    for (old, current) in recorded
+        .iter()
+        .zip(pass_epochs(&authority, &positions)?.iter())
+    {
+        assert_eq!((old.association.get(), current.association.get()), (1, 3));
+        assert!(old.published < current.published);
+    }
+    Ok(())
+}
+
 /// Restore all original positions from a partial or wholly conflicting pass.
 /// # Errors
 /// Preserve original acquisition and chart failures.
@@ -829,8 +991,161 @@ fn history_worker_restores_calendar_after_conflict() -> Result<(), Failure> {
     Ok(())
 }
 
-/// Seed a real fit, reject the contradictory replacement and reacquire
-/// on the very same source and clock without any administrative reset.
+/// Show that expiry cannot account for an excluded vote at the first send.
+/// # Errors
+/// Preserve a missing original or unrepresentable acquisition coordinate.
+/// # Panics
+/// The first slot stays intact and live. All four neighbors replace their
+/// complete fit exactly once under the requested mapping revision.
+fn check_live_replacement(
+    authority: &SourcePolicyAuthority,
+    positions: &[SourceConfigurationSnapshot],
+    previous: &[PassEpoch],
+    pass: &ManagedProtectedCatalogueReport,
+    revision: u64,
+) -> Result<Vec<PassEpoch>, Failure> {
+    let sent: Instant = pass.series()[0]
+        .first()
+        .ok_or(Failure::Control)?
+        .original_worker_history()
+        .history()
+        .captures()[0]
+        .monotonic();
+    let at: time_domain::MonotonicNs = authority
+        .history_slot(&positions[0])
+        .map_err(Failure::SourcePolicy)?
+        .comparison_time(sent)
+        .map_err(|_| Failure::Deadline)?;
+    assert!(previous[0].published <= at);
+    assert!(previous[0].timing.iter().all(
+        |&(_, end): &(time_domain::MonotonicNs, time_domain::MonotonicNs)| -> bool { at <= end }
+    ));
+    let retained: Vec<PassEpoch> = pass_epochs(authority, positions)?;
+    check_same_epoch(&previous[0], &retained[0]);
+    super::check_epoch_prefix(&previous[1..], &retained[1..], 4);
+    for epoch in &retained[1..] {
+        assert_eq!(epoch.association.get(), 2);
+        for row in &epoch.rows {
+            assert_eq!(row.context.mapping_generation().get(), revision);
+        }
+    }
+    Ok(retained)
+}
+
+/// Single custody or input variation from the same local transition.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Retirement {
+    ForeignClock,
+    ForeignPolicy,
+    Missing,
+    Local,
+    Withdrawn,
+}
+
+/// Exercise the first replacement after retirement, varying just the
+/// predecessor, retiring policy, peer stamp or final lease custody.
+/// # Errors
+/// Keep clock, acquisition, projection and readback failures distinct.
+/// # Panics
+/// Only the original transition can isolate a conflict. Every healthy
+/// neighbor must publish on the successor even when comparison refuses.
+fn check_first_conflict() -> Result<(), Failure> {
+    use super::super::persistent_source::after_event;
+    use ProtectedHistoryError::{MappingWithdrawn, Policy};
+    use ProtectedReceiptAdmission::ForeignMapping;
+    use Retirement::{ForeignClock, ForeignPolicy, Local, Missing, Withdrawn};
+    static SLOTS: [[WorkerSlot; 2]; 5] = [const { [const { WorkerSlot::new() }; 2] }; 5];
+    static CLAIMS: [[ProcessAdmission; 2]; 5] =
+        [const { [const { ProcessAdmission::new() }; 2] }; 5];
+    const GROUPS: [u64; 5] = [44, 22, 33, 55, 66];
+    for (index, variant) in [ForeignClock, ForeignPolicy, Missing, Local, Withdrawn]
+        .into_iter()
+        .enumerate()
+    {
+        let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+            operator_catalogue(GROUPS)?;
+        let prior: Arc<HistoryClock> = history_clock()?;
+        let first: ManagedProtectedCatalogueReport = collect_with_decision(
+            &authority,
+            &positions,
+            &prior,
+            PassTrial::Complete,
+            (&SLOTS[index][0], &CLAIMS[index][0]),
+            PassDecision::Compare(3),
+        )?;
+        check_population(&first, &positions, 3, None)?;
+        let previous: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
+        let through: Instant = first
+            .operator_decision()
+            .and_then(Result::ok)
+            .ok_or(Failure::Control)?
+            .checked_at();
+        let next: Arc<HistoryClock> = match variant {
+            ForeignClock => after_event(&authority, &history_clock()?, through, 24),
+            ForeignPolicy => {
+                let (other, _positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+                    operator_catalogue(GROUPS)?;
+                after_event(&other, &prior, through, 24)
+            }
+            _ => after_event(&authority, &prior, through, 24),
+        }
+        .map_err(|_| Failure::Control)?;
+        await_processing_floor(through)?;
+        let at: Instant = Instant::now()
+            .checked_add(AGE / 2)
+            .ok_or(Failure::Deadline)?;
+        let expected: Result<(), ProtectedReceiptAdmission> =
+            if matches!(variant, Local | Withdrawn) {
+                Ok(())
+            } else {
+                Err(ForeignMapping)
+            };
+        let gap: GapCase = if variant == Missing {
+            GapCase::PreviousFit
+        } else {
+            GapCase::LeapLive { expected }
+        };
+        let decision: PassDecision = if variant == Withdrawn {
+            PassDecision::WithdrawMapping(0)
+        } else {
+            PassDecision::Compare(3)
+        };
+        let partial: ManagedProtectedCatalogueReport = super::collect_on_revision(
+            &authority,
+            &positions,
+            &next,
+            24,
+            gap.opening(at, &[], None),
+            (&SLOTS[index][1], &CLAIMS[index][1]),
+            decision,
+        )?;
+        assert_eq!(
+            partial.series()[0].unmeasured_admission(),
+            Some(expected),
+            "{variant:?}"
+        );
+        let _retained: Vec<PassEpoch> =
+            check_live_replacement(&authority, &positions, &previous, &partial, 24)?;
+        if variant == Local {
+            check_population(&partial, &positions, 3, Some(0))?;
+        } else {
+            let error: ProtectedHistoryError = if variant == Withdrawn {
+                MappingWithdrawn
+            } else {
+                Policy(SourcePolicyError::Stale)
+            };
+            assert_eq!(partial.operator_decision(), Some(Err(error)), "{variant:?}");
+            assert_quorum(
+                &partial,
+                Some((3, ProtectedAgreementKind::AvailabilityUnknown)),
+            );
+        }
+    }
+    Ok(())
+}
+
+/// Seed a real fit, reject a contradiction and reacquire without an
+/// administrative reset. Repeat exclusion on the first guarded successor.
 /// # Errors
 /// Keep setup, acquisition and historical inspection failures.
 /// # Panics
@@ -858,19 +1173,14 @@ fn history_worker_holds_conflicting_slot_and_reenters() -> Result<(), Failure> {
     let at: Instant = Instant::now()
         .checked_add(AGE / 2)
         .ok_or(Failure::Deadline)?;
-    let rejected: ManagedProtectedCatalogueReport =
-        run(1, GapCase::LeapLive.opening(at, &[], None))?;
-    assert_eq!(
-        rejected.series()[0].unmeasured_admission(),
-        Some(Err(ProtectedReceiptAdmission::HistoryPresent))
-    );
-    assert_eq!(
-        rejected.operator_decision(),
-        Some(Err(ProtectedHistoryError::Policy(SourcePolicyError::Stale)))
-    );
-    let retained: Vec<PassEpoch> = pass_epochs(&authority, &positions)?;
-    check_same_epoch(&previous[0], &retained[0]);
-    super::check_epoch_prefix(&previous[1..], &retained[1..], 4);
+    let partial: ManagedProtectedCatalogueReport = run(
+        1,
+        GapCase::LeapLive { expected: Ok(()) }.opening(at, &[], None),
+    )?;
+    assert_eq!(partial.series()[0].unmeasured_admission(), Some(Ok(())));
+    check_population(&partial, &positions, 3, Some(0))?;
+    let retained: Vec<PassEpoch> =
+        check_live_replacement(&authority, &positions, &previous, &partial, 23)?;
     await_processing_floor(at)?;
     let fresh: ManagedProtectedCatalogueReport = run(2, PassTrial::Complete)?;
     check_population(&fresh, &positions, 3, None)?;
@@ -892,6 +1202,410 @@ fn history_worker_holds_conflicting_slot_and_reenters() -> Result<(), Failure> {
                 .map(crate::ProtectedLeapAssessment::warning),
             Some(crate::ProtectedLeapWarning::Silent)
         );
+    }
+    check_first_conflict()
+}
+
+/// Compare the original five identities at every close. One operator
+/// contradicts the known day and a different operator still dissents.
+/// # Errors
+/// Refuse any missing decision, measurement or original stamped history.
+/// # Panics
+/// Detect lost votes, a reduced quorum, stale credit or a changed slot.
+fn check_conflict_votes(
+    pair: &crate::ManagedProtectedCataloguePairReport,
+    position: usize,
+    quorum: u8,
+) -> Result<(), Failure> {
+    use time_core::FixturePositionRole::{self, ComparedOnly, OuterSupporter, Unmeasured};
+    for replaced in 0..=5 {
+        let withheld: bool = replaced > position;
+        let enough: bool = !withheld || quorum == 3;
+        let decision: crate::ProtectedOperatorObservation = super::read_refresh(
+            pair,
+            replaced,
+            |index: usize,
+             member: &ManagedProtectedSeriesReport,
+             role: FixturePositionRole|
+             -> Result<(), Failure> {
+                let expected: FixturePositionRole = if withheld && index == position {
+                    Unmeasured
+                } else if index == 3 || !enough {
+                    ComparedOnly
+                } else {
+                    OuterSupporter
+                };
+                assert_eq!(role, expected, "replacement {replaced}, operator {index}");
+                assert_eq!(member.evidence().is_none(), role == Unmeasured);
+                Ok(())
+            },
+        )?;
+        let comparison: crate::ProtectedHistoryComparison = decision.comparison();
+        assert_eq!(comparison.threshold().configured(), quorum);
+        assert_eq!(comparison.threshold().required(), quorum);
+        assert_eq!(
+            comparison.threshold().working(),
+            if withheld { 4 } else { 5 }
+        );
+        assert_eq!(comparison.maximum_depth(), if withheld { 3 } else { 4 });
+        let update: &time_core::FixtureReferenceUpdate =
+            decision.reference_update().ok_or(Failure::Control)?;
+        assert_eq!(update.updated_position(), replaced.checked_sub(1));
+        if withheld {
+            assert_ne!(update.principal_position(), Some(position));
+        }
+        if enough {
+            assert_eq!(decision.agreement_kind(), ProtectedAgreementKind::Witnessed);
+        } else {
+            assert_eq!(
+                decision.agreement_kind(),
+                ProtectedAgreementKind::BelowMinimum
+            );
+            assert!(update.estimate().is_none() && decision.emission().is_none());
+        }
+    }
+    Ok(())
+}
+
+/// A still-live fit must survive both withdrawal and a checked conflict
+/// with the same timing. Every successful neighbor spent its own job.
+/// # Errors
+/// Preserve a missing send, refused slot or incompatible time.
+/// # Panics
+/// Detect a changed original, stale test premise or lost neighbor.
+fn check_scored_slots(
+    probe: &super::PassProbe<'_>,
+    prior: &[PassEpoch],
+    pass: &ManagedProtectedCatalogueReport,
+    position: usize,
+) -> Result<(), Failure> {
+    let sent: Instant = pass.series()[position]
+        .first()
+        .ok_or(Failure::Control)?
+        .application_clock_captures()[0]
+        .monotonic();
+    let at: time_domain::MonotonicNs = probe
+        .authority
+        .history_slot(&probe.positions[position])
+        .map_err(Failure::SourcePolicy)?
+        .comparison_time(sent)
+        .map_err(|_| Failure::Deadline)?;
+    assert!(prior[position].published <= at);
+    for &(_, through) in &prior[position].timing {
+        assert!(at <= through);
+    }
+    let after: Vec<PassEpoch> = pass_epochs(probe.authority, probe.positions)?;
+    for (index, (old, current)) in prior.iter().zip(&after).enumerate() {
+        if index == position || index >= pass.series().len() {
+            check_same_epoch(old, current);
+        } else {
+            assert!(current.association > old.association && current.published > old.published);
+        }
+    }
+    Ok(())
+}
+
+/// Run both complete cohorts with one controlled contradictory terminal.
+/// The optional withdrawal takes the replacement's own issuer after staging.
+/// # Errors
+/// Preserve the setup, observer, acquisition or readback failure.
+/// # Panics
+/// Require the original conflict and retirement even on a failed close.
+fn scored_conflict(
+    (position, quorum, withdraw): (usize, u8, bool),
+    owners: (&'static WorkerSlot, &'static ProcessAdmission),
+) -> Result<(), Failure> {
+    use super::{
+        HistoryMappingLease, HistoryMappingOwner, PassCalculation, PassProbe, PassWorker,
+        RefreshTrial, ReturnTrial, check_collected_series, check_refresh_gates, pass_leases,
+    };
+    use crate::nts_ke_experiment::managed_preview::CatalogueRead;
+    let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+        operator_catalogue([44, 22, 33, 55, 66])?;
+    let clock: Arc<HistoryClock> = history_clock()?;
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start
+        .checked_add(super::super::WAIT)
+        .ok_or(Failure::Deadline)?;
+    let gap: GapCase = GapCase::LeapRenewal(position);
+    let trial: PassTrial = PassTrial::Opening {
+        at: start.checked_add(AGE / 2).ok_or(Failure::Deadline)?,
+        expired: &[],
+        last_valid: None,
+        missing: Some(gap),
+        request: OpeningRequest::Ranked(PassCalculation::Supported(
+            time_core::FixtureOperatorFaultBudget::OneFault,
+        )),
+    };
+    let mut leases: Vec<Option<HistoryMappingLease>> =
+        pass_leases(&positions, &clock, start..cutoff, PassTrial::Complete)?;
+    let original: Vec<Arc<HistoryMappingOwner>> = expiry::issuers(&leases);
+    let second: Vec<Option<HistoryMappingLease>> =
+        pass_leases(&positions, &clock, start..cutoff, trial)?;
+    let fresh: Vec<Arc<HistoryMappingOwner>> = expiry::issuers(&second);
+    leases.extend(second);
+    let probe: PassProbe<'_> = PassProbe::new(
+        &authority,
+        &positions,
+        &original,
+        trial,
+        PassDecision::Compare(quorum),
+        cutoff,
+    );
+    let mut before: Option<Vec<PassEpoch>> = None;
+    let mut closed: usize = 0;
+    let mut staged: usize = 0;
+    let (pair, sent): (crate::ManagedProtectedCataloguePairReport, usize) = probe.run_on(
+        PassWorker::new(owners),
+        Some(ReturnTrial::Refresh(RefreshTrial::Unanimous)),
+        leases,
+        None,
+        &mut |edge: CatalogueRead| -> Instant {
+            check_refresh_gates(&probe, &fresh, closed, edge == CatalogueRead::Closing);
+            if edge == CatalogueRead::Closing {
+                closed += 1;
+            } else {
+                assert_eq!(edge, CatalogueRead::Projection);
+                if closed == 0 {
+                    before = pass_epochs(&authority, &positions).ok();
+                }
+            }
+            Instant::now()
+        },
+        &mut |_: Option<&time_core::FixtureConditionedCombination>,
+              _: Option<&time_core::FixtureOperatorSupport>| {
+            if withdraw && staged == position + 1 {
+                assert_eq!(fresh[position].replace(None), Ok(()));
+            }
+            staged += 1;
+        },
+    )?;
+    let pass: &ManagedProtectedCatalogueReport = pair.second().ok_or(Failure::Control)?;
+    let acquired: usize = if withdraw { position + 1 } else { 5 };
+    assert_eq!(
+        sent,
+        5 + acquired,
+        "position {position}, decision {:?}",
+        pass.operator_decision()
+    );
+    assert_eq!(pass.series().len(), acquired);
+    assert!(pass.interruption().is_none() && pass.power_unregistration_error().is_none());
+    check_collected_series(
+        pass,
+        &positions,
+        PassTrial::Complete,
+        None,
+        Some((position, gap)),
+    )?;
+    super::check_fresh_jobs(pair.first(), pass)?;
+    assert_eq!(pass.series()[position].unmeasured_admission(), Some(Ok(())));
+    let prior: Vec<PassEpoch> = before.ok_or(Failure::Control)?;
+    check_scored_slots(&probe, &prior, pass, position)?;
+    assert_eq!(staged, acquired + 1);
+    if withdraw {
+        assert_eq!(
+            pass.operator_decision(),
+            Some(Err(ProtectedHistoryError::MappingWithdrawn))
+        );
+        assert!(pass.operator_members().is_none() && pass.combined_estimate().is_none());
+    } else {
+        assert_eq!(closed, 6);
+        check_conflict_votes(&pair, position, quorum)?;
+    }
+    Ok(())
+}
+
+/// Compare the same three operators without the five-source dissenter.
+/// Both passes keep a measured last principal. Only the complete renewal
+/// can extend that source's poll. Its endpoint always pays the normal debit.
+/// # Errors
+/// Preserve worker, mapping, reference or policy readback failures.
+/// # Panics
+/// Detect an absent control, a short acquisition or the wrong paid floor.
+fn check_conflict_poll(
+    conflict: bool,
+    owners: (&'static WorkerSlot, &'static ProcessAdmission),
+) -> Result<(), Failure> {
+    use super::{
+        HistoryMappingLease, HistoryMappingOwner, PassCalculation, PassProbe, RefreshTrial,
+        ReturnTrial, pass_leases,
+    };
+    use crate::nts_ke_experiment::managed_preview::CatalogueRead;
+    use time_core::FixtureOperatorFaultBudget::NoFaults;
+    let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+        operator_catalogue([44, 22, 33])?;
+    let clock: Arc<HistoryClock> = history_clock()?;
+    let start: Instant = Instant::now();
+    let cutoff: Instant = start
+        .checked_add(super::super::WAIT)
+        .ok_or(Failure::Deadline)?;
+    // Both principals send BACKWARD_PULSE. Give each its own ranked
+    // transmit bound. Only the renewal can receive the conflicting reply.
+    let at: Instant = start.checked_add(AGE / 2).ok_or(Failure::Deadline)?;
+    let ranked = |missing: Option<GapCase>| -> PassTrial {
+        PassTrial::Opening {
+            at,
+            expired: &[],
+            last_valid: None,
+            missing,
+            request: OpeningRequest::Ranked(PassCalculation::Supported(NoFaults)),
+        }
+    };
+    let trial: PassTrial = ranked(conflict.then_some(GapCase::LeapRenewal(0)));
+    let mut leases: Vec<Option<HistoryMappingLease>> =
+        pass_leases(&positions, &clock, start..cutoff, ranked(None))?;
+    let original: Vec<Arc<HistoryMappingOwner>> = expiry::issuers(&leases);
+    leases.extend(pass_leases(&positions, &clock, start..cutoff, trial)?);
+    let mut probe: PassProbe<'_> = PassProbe::new(
+        &authority,
+        &positions,
+        &original,
+        trial,
+        PassDecision::Compare(2),
+        cutoff,
+    );
+    probe.principal_pulse = Some(2);
+    probe.boundary = super::PassBoundary::PollTerminal;
+    probe.frequency = true;
+    let mut closed_count: usize = 0;
+    let mut sample: Option<Instant> = None;
+    let (pair, submitted): (crate::ManagedProtectedCataloguePairReport, usize) = probe.run(
+        owners,
+        Some(ReturnTrial::Refresh(RefreshTrial::Unanimous)),
+        leases,
+        None,
+        &mut |edge: CatalogueRead| -> Instant {
+            // Close one tick after the final history write, independent of
+            // host scheduling. The conflict is always on the first turn.
+            if edge == CatalogueRead::Projection && closed_count == 3 {
+                sample = authority
+                    .history_slot(&positions[2])
+                    .ok()
+                    .and_then(
+                        |slot: std::sync::MutexGuard<
+                            '_,
+                            crate::nts_ke_experiment::SourceHistory,
+                        >|
+                         -> Option<Instant> { slot.floor() },
+                    )
+                    .and_then(|at: Instant| -> Option<Instant> {
+                        at.checked_add(Duration::from_nanos(1))
+                    });
+                assert!(sample.is_some());
+            }
+            closed_count += usize::from(edge == CatalogueRead::Closing);
+            sample.unwrap_or_else(Instant::now)
+        },
+        &mut |_: Option<&time_core::FixtureConditionedCombination>,
+              _: Option<&time_core::FixtureOperatorSupport>|
+         -> () {},
+    )?;
+    assert_eq!(
+        submitted,
+        6,
+        "conflict {conflict}, closes {closed_count}, opening {:?}, interruption {:?}, renewal {:?}",
+        pair.first().operator_decision(),
+        pair.first().interruption(),
+        pair.second()
+            .and_then(ManagedProtectedCatalogueReport::interruption)
+    );
+    assert_eq!(closed_count, 4);
+    let second: &ManagedProtectedCatalogueReport = pair.second().ok_or(Failure::Control)?;
+    super::check_collected_series(pair.first(), &positions, PassTrial::Complete, None, None)?;
+    super::check_collected_series(
+        second,
+        &positions,
+        PassTrial::Complete,
+        None,
+        conflict.then_some((0, GapCase::LeapRenewal(0))),
+    )?;
+    check_paid_floor(&authority, second, conflict)
+}
+
+/// Read back the original debit and compare it to the independent source
+/// schedule after the final measured principal has earned quorum.
+/// # Errors
+/// Reject an incomplete decision or an unavailable principal.
+/// # Panics
+/// Require agreement and the exact new source and endpoint schedules.
+fn check_paid_floor(
+    authority: &SourcePolicyAuthority,
+    second: &ManagedProtectedCatalogueReport,
+    conflict: bool,
+) -> Result<(), Failure> {
+    let closed: crate::ProtectedOperatorObservation = second
+        .operator_decision()
+        .and_then(Result::ok)
+        .ok_or(Failure::Control)?;
+    assert_eq!(
+        closed.comparison().threshold().working(),
+        if conflict { 2 } else { 3 }
+    );
+    assert_eq!(closed.agreement_kind(), ProtectedAgreementKind::Witnessed);
+    assert_eq!(
+        closed
+            .reference_update()
+            .ok_or(Failure::Control)?
+            .principal_position(),
+        Some(2)
+    );
+    assert_eq!(
+        second.series()[0].unmeasured_admission(),
+        conflict.then_some(Ok(()))
+    );
+    let ManagedProtectedTerminal::Ordinary(receipt) = second.series()[2].terminal() else {
+        return Err(Failure::Control);
+    };
+    let sent: Instant = receipt.application_clock_captures()[0].monotonic_after();
+    let received: Instant = receipt.application_clock_captures()[2].monotonic_after();
+    assert_eq!(sent.checked_add(Duration::from_nanos(1)), Some(received));
+    assert_eq!(
+        sent.checked_add(Duration::from_nanos(3)),
+        Some(receipt.committed_at())
+    );
+    assert_eq!(
+        sent.checked_add(Duration::from_nanos(4)),
+        Some(closed.checked_at())
+    );
+    let policy: SourcePolicySnapshot = authority
+        .source(2)
+        .map_err(Failure::SourcePolicy)?
+        .policy_snapshot(receipt.peer_endpoint())
+        .map_err(Failure::SourcePolicy)?;
+    let ordinary: Duration = Duration::from_millis(2);
+    let later: Instant = sent
+        .checked_add(Duration::from_millis(4))
+        .ok_or(Failure::Deadline)?;
+    assert!(closed.checked_at() < later);
+    assert_eq!(policy.endpoint().floor(), sent.checked_add(ordinary));
+    assert_eq!(
+        policy.source().floor(),
+        if conflict {
+            sent.checked_add(ordinary)
+        } else {
+            Some(later)
+        }
+    );
+    Ok(())
+}
+
+/// Keep quorum, shortage and late withdrawal distinct on the same sealed input.
+/// # Errors
+/// Preserve the first failed original acquisition or comparison check.
+#[test]
+fn history_worker_isolates_scored_leap_conflict() -> Result<(), Failure> {
+    const CASES: [(usize, u8, bool); 4] =
+        [(0, 3, false), (4, 3, false), (2, 4, false), (0, 3, true)];
+    static SLOTS: [WorkerSlot; CASES.len()] = [const { WorkerSlot::new() }; CASES.len()];
+    static CLAIMS: [ProcessAdmission; CASES.len()] =
+        [const { ProcessAdmission::new() }; CASES.len()];
+    static POLL: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static PAID: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
+    for (case, owners) in CASES.into_iter().zip(SLOTS.iter().zip(&CLAIMS)) {
+        scored_conflict(case, owners)?;
+    }
+    for (conflict, owners) in [false, true].into_iter().zip(POLL.iter().zip(&PAID)) {
+        check_conflict_poll(conflict, owners)?;
     }
     Ok(())
 }

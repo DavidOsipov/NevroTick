@@ -3,13 +3,11 @@
 //!
 //! Link the normal Engine and Tokio artifacts from the admitted Root graph.
 //! The supervisor admits this v3 image and owns its process/output custody.
-//! Exactly one closed mode selects an Engine operation. The managed successor
-//! modes obtain canonical IPv4 loopback endpoints from the private harness
-//! environment and install them with a fixed TLS identity. The pair and catalogue
-//! use two installed positions under one cutoff. A single catalogue takes six
-//! authenticated unmapped receipts. The explicit catalogue pair takes twelve
-//! through one owner. Only the quorum case requests a grouped decision, with
-//! both endpoints representing one declared laboratory operator.
+//! Each mode selects one operation. Protected modes install private harness
+//! IPv4 loopback endpoints with a fixed TLS identity. One catalogue collects
+//! six unmapped receipts, a pair twelve. Quorum and refresh request a grouped
+//! decision with one declared operator. Missing mapping blocks renewal.
+//! A cadence claim selects one source. A saved change may claim it again.
 //! Missing arguments reach admission refusal. Valid fixed loopback arguments
 //! under an entered current-thread runtime reach caller-context refusal before
 //! Engine preparation. The EOF mode owns one loopback listener and presents no
@@ -65,7 +63,7 @@ compile_error!("This production-facade consumer is exclusively for x64 Windows."
 
 use std::{
     env,
-    ffi::{OsStr, OsString},
+    ffi::OsString,
     io::{self, Read, Write},
     net::{Ipv4Addr, Shutdown, SocketAddr, SocketAddrV4, TcpListener, TcpStream, UdpSocket},
     num::{NonZeroU16, NonZeroU64},
@@ -74,117 +72,147 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
+use SetupFailure::{
+    ManagedCadence, ManagedCatalogue, ManagedDeadline, ManagedOutcome, ManagedPairOrder,
+    ManagedPairOutcome, ManagedPolicy, ManagedStale, ManagedSuccessorHistory,
+    ManagedSuccessorPeers, ManagedSuccessorTiming, PeerStart, PeerWitness,
+};
+use nevrotick_engine::cadence::{
+    CadenceChange, CadenceEvidence, CadencePolicyIssuer, CadenceRefusal, CadenceRoundOutcome,
+    CadenceRoundReceipt, CadenceStatus, CadenceTiming, CadenceTrigger, CadenceUpdate,
+    ControlledCadence, ControlledCadenceClock, FixtureCombinationParameters,
+    FixtureConditionedCombinationParameters, FixturePrincipalParameters, FixtureRootDistanceLimit,
+};
 use nevrotick_engine::{
-    CertificateTimeProvenance, ConfiguredQuorum, DeclaredOperator, ExperimentalReferenceNs,
-    KePreviewTarget, ManagedPowerObservation, ManagedProtectedCataloguePairReport,
-    ManagedProtectedCatalogueReport, ManagedProtectedPairReport, ManagedProtectedPlan,
-    ManagedProtectedReceipt, ManagedProtectedReport, ManagedProtectedRestriction,
-    ManagedProtectedSeriesReport, ManagedProtectedTerminal, MonotonicDurationNs, MonotonicNs,
-    ProtectedAgreementKind, ProtectedHistoryError, ProtectedNativeCaptureSpan,
-    ProtectedNativeClockObservation, ProtectedNativeJobCaptureRefusal, ProtectedNativePairRefusal,
-    ProtectedReceiptAdmission, SoftwareClock, SourceAddressSet, SourceConfigurationSnapshot,
-    SourceHandle, SourcePolicyAuthority, SourcePolicyError, SourcePolicyLimits,
-    SourcePolicySnapshot, SourceProtectedProbeFailure, SourceScale,
+    CertificateTimeProvenance, ConfiguredQuorum, ControlSchedule, DeclaredOperator,
+    ExperimentalReferenceNs, KePreviewTarget, ManagedPowerObservation,
+    ManagedProtectedCataloguePairReport, ManagedProtectedCatalogueReport,
+    ManagedProtectedPairReport, ManagedProtectedPlan, ManagedProtectedReceipt,
+    ManagedProtectedReport, ManagedProtectedRestriction, ManagedProtectedSeriesReport,
+    ManagedProtectedTerminal, MonotonicDurationNs, MonotonicNs, ProtectedAgreementKind,
+    ProtectedHistoryError, ProtectedNativeCaptureSpan, ProtectedNativeClockObservation,
+    ProtectedNativeJobCaptureRefusal, ProtectedNativePairRefusal, ProtectedReceiptAdmission,
+    SoftwareClock, SourceAddressSet, SourceConfigurationSnapshot, SourceHandle,
+    SourcePolicyAuthority, SourcePolicyError, SourcePolicyLimits, SourcePolicySnapshot,
+    SourceProtectedProbeFailure, SourceScale,
 };
 
-/// Fixed program atom consumed by the Engine's actual CLI entrypoint.
+/// Engine CLI program name.
 const PROGRAM: &str = "engine-facade-consumer";
 
-/// Maximum TLS record payload accepted from the actual client.
+/// TLS payload limit.
 const PEER_BYTES: usize = 4096;
-/// One cumulative deadline covers accept, `ClientHello` and peer shutdown.
+/// One peer deadline through EOF.
 const PEER_WINDOW: Duration = Duration::from_secs(8);
-/// Keep an idle nonblocking socket within the same finite peer window.
+/// Bound idle polls by the peer deadline.
 const PEER_POLL: Duration = Duration::from_millis(2);
 
-/// The private harness supplies only the owned numeric TCP endpoint here.
+/// Harness TCP endpoint for KE.
 const SUCCESSOR_KE_PEER: &str = "NV_NTS_SUCCESSOR_KE_PEER";
-/// The private harness supplies only the owned numeric UDP endpoint here.
+/// Harness UDP endpoint for NTS.
 const SUCCESSOR_UDP_PEER: &str = "NV_NTS_SUCCESSOR_UDP_PEER";
-/// Separate owned TCP endpoint for the second job in the pair.
+/// Second KE listener.
 const PAIR_SECOND_KE_PEER: &str = "NV_NTS_PAIR_SECOND_KE_PEER";
-/// Separate owned UDP endpoint for the second job in the pair.
+/// Second UDP endpoint.
 const PAIR_SECOND_UDP_PEER: &str = "NV_NTS_PAIR_SECOND_UDP_PEER";
-/// One deadline for all selected jobs, within the standalone peers' lifetime.
+/// All jobs must finish before the peers retire.
 const PAIR_WINDOW: Duration = Duration::from_secs(45);
-/// The identity verified by the Engine against the owned KE peer's certificate.
+/// Certificate identity of the controlled peer.
 const SUCCESSOR_TLS_IDENTITY: &str = "ke-a7e40ec4eade477dbaba6ca9e9f975a4.invalid";
-/// The complete fixed address and delimiter preceding a canonical port.
+/// Loopback host and port delimiter.
 const SUCCESSOR_PEER_PREFIX: &str = "127.0.0.1:";
-/// Bound the original environment bytes by the prefix and five port digits.
+/// Prefix plus five decimal digits.
 const SUCCESSOR_PEER_BYTES: usize = SUCCESSOR_PEER_PREFIX.len() + 5;
 
-/// Closed setup failures, distinct from Engine refusal exits one and two.
+/// Setup exits distinct from Engine refusals.
 enum SetupFailure {
-    /// Missing, unknown or extra consumer mode; no Engine call is permitted.
+    /// Invalid mode before dispatch.
     Arguments,
-    /// The current-thread runtime could not be built; no Engine call occurred.
+    /// Runtime creation failed.
     Runtime,
-    /// The owned listener or peer thread could not start; no Engine call occurred.
+    /// Listener or peer start failed.
     PeerStart,
-    /// The joined peer refused the required accept, read, half-close or drain.
+    /// Peer protocol failed after start.
     Peer(PeerFailure),
-    /// The peer thread terminated abnormally.
+    /// Abnormal peer join.
     PeerPanic,
-    /// The joined peer's bounded witness could not be written.
+    /// Peer evidence could not be written.
     PeerWitness,
-    /// The real managed source definition could not be installed or replaced.
+    /// Installation or policy refusal.
     ManagedPolicy,
-    /// An obsolete definition did not refuse before spending the invocation.
+    /// A stale revision reached the invocation.
     ManagedStale,
-    /// The original elapsed cutoff did not refuse as preparation.
+    /// The expired cutoff failed to refuse.
     ManagedDeadline,
-    /// The actual managed failure or independent cleanup differed from EOF.
+    /// Wrong outcome or cleanup.
     ManagedOutcome,
-    /// A protected or fallback UDP datagram reached the owned endpoint.
+    /// Unexpected UDP traffic during refusal.
     ManagedDatagram,
-    /// A required private successor endpoint did not pass admission.
+    /// Invalid private peer address.
     ManagedSuccessorPeers,
-    /// Successor history did not retain the original revision or chronological order.
+    /// Wrong revision or receipt chronology.
     ManagedSuccessorHistory,
-    /// The timing witness did not receive an intact ordinary two-leg exchange.
+    /// Incomplete two-leg timing.
     ManagedSuccessorTiming,
-    /// The joined receiver reported an original FILETIME contradiction.
+    /// Original FILETIME refusal.
     ManagedSuccessorFiletime(timing_rows::FiletimeRefusal),
-    /// The pair did not return two joined ordinary outcomes with original work.
+    /// Missing ordinary jobs or wrong work.
     ManagedPairOutcome,
-    /// The receipts or their adjacent application captures are inconsistent.
+    /// Inconsistent receipt or capture order.
     ManagedPairOrder,
-    /// The pair's single observer retirement returned a native error.
+    /// The shared observer failed to close.
     ManagedPairClose,
-    /// A catalogue pass did not retain two distinct, complete, unmapped jobs.
+    /// Incomplete, mapped or repeated job.
     ManagedCatalogue,
-    /// An operation failed before returning the entire catalogue. Preserve
-    /// any secondary cleanup failures without exposing the operating system code.
+    /// Interrupted pass with independent cleanup facts.
     ManagedCatalogueInterrupted {
-        /// A required Stop after failed collection could not be requested.
+        /// Stop failed after collection refusal.
         stop_failed: bool,
-        /// The one shared observer could not be unregistered.
+        /// Observer close failed.
         close_failed: bool,
     },
-    /// The original catalogue observer or job did not retire cleanly.
+    /// Unconfirmed retirement.
     ManagedCatalogueClose,
+    /// Missing claim or mismatched triplet.
+    ManagedCadence,
+    /// Cadence interruption with cleanup facts.
+    ManagedCadenceInterrupted {
+        /// Stop failed after collection refusal.
+        stop_failed: bool,
+        /// Observer close failed.
+        close_failed: bool,
+    },
 }
 
-/// Closed peer refusal facts. Neither socket addresses nor bytes enter diagnostics.
+/// Redacted loopback peer failures.
 enum PeerFailure {
-    /// The expected loopback stream was not admitted.
+    /// No expected stream.
     Accept,
-    /// Its TLS record did not contain one complete `ClientHello`.
+    /// Incomplete TLS client hello.
     ClientHello,
-    /// The peer could not signal ordinary EOF to the Engine.
+    /// Could not signal EOF.
     HalfClose,
-    /// The Engine stream did not close within the bounded read.
+    /// No bounded client close.
     Drain,
 }
 
 impl SetupFailure {
-    /// Classify one or two ordered passes before examining their receipts.
-    /// Each interruption retains its own Stop result. Observer close is shared.
-    ///
+    /// Merge both jobs' cleanup facts before checking for a second series.
     /// # Errors
-    /// Preserve an interrupted attempt even if the first pass also reports the
-    /// common close failure. Missing, empty and partial passes cannot succeed.
+    /// Preserve a failed Stop and any shared close failure independently.
+    fn cadence_completion(stop: Option<bool>, close_failed: bool) -> Result<(), Self> {
+        if stop.is_some() || close_failed {
+            return Err(Self::ManagedCadenceInterrupted {
+                stop_failed: stop.unwrap_or(false),
+                close_failed,
+            });
+        }
+        Ok(())
+    }
+
+    /// Classify one or two passes with independent Stop and shared close facts.
+    /// # Errors
+    /// Reject interruption before close failure, then incomplete pairs.
     fn catalogue_completion<const PASSES: usize>(
         lengths: [Option<usize>; PASSES],
         interrupted: [Option<bool>; PASSES],
@@ -205,13 +233,12 @@ impl SetupFailure {
         Ok(())
     }
 
-    /// Attempt one bounded fixed diagnostic and preserve its distinct setup exit.
-    /// Diagnostic failure never replaces the original setup classification.
+    /// Keep the original exit even if the fixed diagnostic fails.
     fn report(self) -> ExitCode {
         self.report_to(&mut io::stderr().lock())
     }
 
-    /// Write only fixed diagnostics and preserve the original exit if writing fails.
+    /// Write fixed diagnostics without changing the exit.
     fn report_to(self, sink: &mut impl Write) -> ExitCode {
         let (stage, code): (&str, u8) = match self {
             Self::Arguments => ("arguments", 126),
@@ -240,10 +267,17 @@ impl SetupFailure {
                 ("managed-catalogue", 124)
             }
             Self::ManagedCatalogueClose => ("managed-catalogue-close", 124),
+            Self::ManagedCadence | Self::ManagedCadenceInterrupted { .. } => {
+                ("managed-cadence", 124)
+            }
         };
         let stage_result: io::Result<()> = writeln!(sink, "facade-consumer-stage={stage}");
         if stage_result.is_ok()
             && let Self::ManagedCatalogueInterrupted {
+                stop_failed,
+                close_failed,
+            }
+            | Self::ManagedCadenceInterrupted {
                 stop_failed,
                 close_failed,
             } = self
@@ -269,87 +303,114 @@ impl SetupFailure {
     }
 }
 
-/// Closed calls to the normal production facade with mode-specific fixture custody.
+/// Closed calls to the production facade.
 enum Mode {
-    /// Supply only a program atom, leaving required Engine arguments absent.
+    /// Omit required Engine arguments.
     Arguments,
-    /// Supply valid fixed arguments while a current-thread runtime is entered.
+    /// Call inside the current-thread runtime.
     EnteredRuntime,
-    /// Observe one real `ClientHello`, then signal EOF without providing TLS material.
+    /// End TLS after one client hello.
     LoopbackEof,
-    /// Refuse a stale managed definition, then observe one current managed EOF.
+    /// Check stale refusal before managed EOF.
     ManagedProtectedEof,
-    /// Observe one explicit managed protected invocation with a fixed request limit.
+    /// Run the selected request limit.
     ManagedProtected(ManagedWitness),
-    /// Observe two managed protected invocations in the same acquisition owner.
+    /// Acquire only the second position.
+    ManagedMaintenance,
+    /// Two jobs under one owner.
     ManagedProtectedPair,
-    /// Repeat the two-position pass through the same catalogue owner.
+    /// Repeat both catalogue positions.
     ManagedProtectedCataloguePair,
-    /// Collect two three-reply histories with the selected decision request.
+    /// Two triplets with a fixed comparison.
     ManagedProtectedCatalogue(CatalogueRequest),
 }
 
-/// Fixed comparison policy for the same bounded two-position pass.
+/// Decision on two installed positions.
 #[derive(Clone, Copy)]
 enum CatalogueRequest {
-    /// Keep the original positional request without a quorum.
+    /// Collect without voting.
     Collect,
-    /// Request two operators while declaring both peers as one laboratory group.
+    /// Require two groups from one declared group.
     Quorum,
+    /// Require missing mapping to block renewal.
+    Refresh,
 }
 
-/// Select the request count and output for one managed job.
+/// Fixed managed requests.
 #[derive(Clone, Copy)]
 enum ManagedWitness {
-    /// Require one healthy ordinary reply and no Core publication.
+    /// Claim one scheduled triplet.
+    Cadence,
+    /// Two revisions under one observer.
+    Change,
+    /// One unmapped ordinary reply.
     Single,
-    /// Write the ordinary joined summary.
+    /// Joined summary.
     Summary,
-    /// Also export the original native coordinates of a healthy two-leg exchange.
+    /// Also export both native triplets.
     Timing,
 }
 
 impl Mode {
-    /// Read at most two consumer atoms and admit exactly one closed mode.
-    /// No input text is decoded, logged or forwarded to the Engine.
+    /// Accept one exact raw mode without logging it.
     /// # Errors
-    /// Refuse missing, unknown and extra modes before runtime or Engine work.
+    /// Reject missing, unknown or extra arguments before dispatch.
     fn from_arguments() -> Result<Self, SetupFailure> {
         let mut arguments = env::args_os().skip(1);
-        let mode = match arguments.next().as_deref() {
-            Some(value) if value == OsStr::new("arguments") => Self::Arguments,
-            Some(value) if value == OsStr::new("entered-runtime") => Self::EnteredRuntime,
-            Some(value) if value == OsStr::new("loopback-eof") => Self::LoopbackEof,
-            Some(value) if value == OsStr::new("managed-protected-eof") => {
-                Self::ManagedProtectedEof
-            }
-            Some(value) if value == OsStr::new("managed-protected-single") => {
-                Self::ManagedProtected(ManagedWitness::Single)
-            }
-            Some(value) if value == OsStr::new("managed-protected-successor") => {
-                Self::ManagedProtected(ManagedWitness::Summary)
-            }
-            Some(value) if value == OsStr::new("managed-protected-successor-timing") => {
-                Self::ManagedProtected(ManagedWitness::Timing)
-            }
-            Some(value) if value == OsStr::new("managed-protected-pair") => {
-                Self::ManagedProtectedPair
-            }
-            Some(value) if value == OsStr::new("managed-protected-catalogue") => {
-                Self::ManagedProtectedCatalogue(CatalogueRequest::Collect)
-            }
-            Some(value) if value == OsStr::new("managed-protected-catalogue-pair") => {
-                Self::ManagedProtectedCataloguePair
-            }
-            Some(value) if value == OsStr::new("managed-protected-quorum") => {
-                Self::ManagedProtectedCatalogue(CatalogueRequest::Quorum)
-            }
-            _ => return Err(SetupFailure::Arguments),
-        };
+        let argument: OsString = arguments.next().ok_or(SetupFailure::Arguments)?;
         if arguments.next().is_some() {
             return Err(SetupFailure::Arguments);
         }
-        Ok(mode)
+        let modes: [(&[u8], Self); 15] = [
+            (b"arguments", Self::Arguments),
+            (b"entered-runtime", Self::EnteredRuntime),
+            (b"loopback-eof", Self::LoopbackEof),
+            (b"managed-protected-eof", Self::ManagedProtectedEof),
+            (
+                b"managed-protected-single",
+                Self::ManagedProtected(ManagedWitness::Single),
+            ),
+            (
+                b"managed-protected-cadence",
+                Self::ManagedProtected(ManagedWitness::Cadence),
+            ),
+            (
+                b"managed-protected-change",
+                Self::ManagedProtected(ManagedWitness::Change),
+            ),
+            (b"managed-protected-maintenance", Self::ManagedMaintenance),
+            (
+                b"managed-protected-successor",
+                Self::ManagedProtected(ManagedWitness::Summary),
+            ),
+            (
+                b"managed-protected-successor-timing",
+                Self::ManagedProtected(ManagedWitness::Timing),
+            ),
+            (b"managed-protected-pair", Self::ManagedProtectedPair),
+            (
+                b"managed-protected-catalogue",
+                Self::ManagedProtectedCatalogue(CatalogueRequest::Collect),
+            ),
+            (
+                b"managed-protected-catalogue-pair",
+                Self::ManagedProtectedCataloguePair,
+            ),
+            (
+                b"managed-protected-quorum",
+                Self::ManagedProtectedCatalogue(CatalogueRequest::Quorum),
+            ),
+            (
+                b"managed-protected-refresh",
+                Self::ManagedProtectedCatalogue(CatalogueRequest::Refresh),
+            ),
+        ];
+        modes
+            .into_iter()
+            .find_map(|(name, mode): (&[u8], Self)| {
+                (argument.as_encoded_bytes() == name).then_some(mode)
+            })
+            .ok_or(SetupFailure::Arguments)
     }
 }
 
@@ -448,18 +509,14 @@ fn observe_peer(listener: TcpListener, deadline: Instant) -> Result<(), PeerFail
 /// # Errors
 /// Distinguish fixture setup or completion refusal from the actual Engine exit.
 fn loopback_eof() -> Result<ExitCode, SetupFailure> {
-    let listener: TcpListener = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0))
-        .map_err(|_| SetupFailure::PeerStart)?;
-    listener
-        .set_nonblocking(true)
-        .map_err(|_| SetupFailure::PeerStart)?;
-    let address: SocketAddr = listener.local_addr().map_err(|_| SetupFailure::PeerStart)?;
-    let deadline: Instant = Instant::now()
-        .checked_add(PEER_WINDOW)
-        .ok_or(SetupFailure::PeerStart)?;
+    let listener: TcpListener =
+        TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0)).map_err(|_| PeerStart)?;
+    listener.set_nonblocking(true).map_err(|_| PeerStart)?;
+    let address: SocketAddr = listener.local_addr().map_err(|_| PeerStart)?;
+    let deadline: Instant = Instant::now().checked_add(PEER_WINDOW).ok_or(PeerStart)?;
     let peer: thread::JoinHandle<Result<(), PeerFailure>> = thread::Builder::new()
         .spawn(move || observe_peer(listener, deadline))
-        .map_err(|_| SetupFailure::PeerStart)?;
+        .map_err(|_| PeerStart)?;
     let code: ExitCode = nevrotick_engine::experimental_nts_ke_probe([
         OsString::from(PROGRAM),
         OsString::from(address.to_string()),
@@ -468,8 +525,7 @@ fn loopback_eof() -> Result<ExitCode, SetupFailure> {
     peer.join()
         .map_err(|_| SetupFailure::PeerPanic)?
         .map_err(SetupFailure::Peer)?;
-    writeln!(io::stderr().lock(), "facade-peer=clienthello-eof-joined")
-        .map_err(|_| SetupFailure::PeerWitness)?;
+    writeln!(io::stderr().lock(), "facade-peer=clienthello-eof-joined").map_err(|_| PeerWitness)?;
     Ok(code)
 }
 
@@ -479,9 +535,9 @@ fn loopback_eof() -> Result<ExitCode, SetupFailure> {
 fn managed_eof_failure(
     result: Result<ManagedProtectedReport, SourceProtectedProbeFailure>,
 ) -> Result<&'static str, SetupFailure> {
-    let report: ManagedProtectedReport = result.map_err(|_| SetupFailure::ManagedOutcome)?;
+    let report: ManagedProtectedReport = result.map_err(|_| ManagedOutcome)?;
     let ManagedProtectedTerminal::Refused(failure) = report.terminal() else {
-        return Err(SetupFailure::ManagedOutcome);
+        return Err(ManagedOutcome);
     };
     if report.first().is_some()
         || report.first_nak_at().is_some()
@@ -500,12 +556,12 @@ fn managed_eof_failure(
         || failure.power_stop_failed()
         || failure.power_unregistration_error().is_some()
     {
-        return Err(SetupFailure::ManagedOutcome);
+        return Err(ManagedOutcome);
     }
     match failure.cleanup_labels() {
         None => Ok("none"),
         Some(("response", "unexpected-eof")) => Ok("response/unexpected-eof"),
-        Some(_) => Err(SetupFailure::ManagedOutcome),
+        Some(_) => Err(ManagedOutcome),
     }
 }
 
@@ -533,17 +589,12 @@ fn managed_definition_inputs(
         endpoints,
         Duration::from_millis(1),
         Duration::from_millis(4),
-    )
-    .map_err(|_| SetupFailure::ManagedPolicy)?;
-    let authority: SourcePolicyAuthority =
-        SourcePolicyAuthority::install(limits).map_err(|_| SetupFailure::ManagedPolicy)?;
-    let source: SourceHandle = authority
-        .source(0)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
-    let addresses: SourceAddressSet =
-        SourceAddressSet::new(&[udp_address]).map_err(|_| SetupFailure::ManagedPolicy)?;
+    )?;
+    let authority: SourcePolicyAuthority = SourcePolicyAuthority::install(limits)?;
+    let source: SourceHandle = authority.source(0)?;
+    let addresses: SourceAddressSet = SourceAddressSet::new(&[udp_address])?;
     let target: KePreviewTarget = KePreviewTarget::for_catalogue(address, tls_identity, operator)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
+        .map_err(|_| ManagedPolicy)?;
     Ok((authority, source, addresses, target))
 }
 
@@ -560,16 +611,14 @@ fn managed_definition(
         SourceAddressSet,
         KePreviewTarget,
     ) = managed_definition_inputs(address, udp_address, "localhost", 1, 1, None)?;
-    let stale: SourceConfigurationSnapshot = authority
-        .install_ke_preview_configuration(&source, addresses.clone(), target.clone())
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
-    let current: SourceConfigurationSnapshot = authority
-        .replace_ke_preview_configuration(&stale, addresses, target)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
+    let stale: SourceConfigurationSnapshot =
+        authority.install_ke_preview_configuration(&source, addresses.clone(), target.clone())?;
+    let current: SourceConfigurationSnapshot =
+        authority.replace_ke_preview_configuration(&stale, addresses, target)?;
     let stale_failure: SourceProtectedProbeFailure = authority
         .probe_nts_protected(&stale)
         .err()
-        .ok_or(SetupFailure::ManagedStale)?;
+        .ok_or(ManagedStale)?;
     if stale.same_configuration(&current)
         || stale_failure.source_policy_error() != Some(SourcePolicyError::ConfigurationChanged)
         || stale_failure.labels() != ("source-policy", "refused")
@@ -580,7 +629,7 @@ fn managed_definition(
         || stale_failure.power_unregistration_error().is_some()
         || stale_failure.retained_configuration().is_some()
     {
-        return Err(SetupFailure::ManagedStale);
+        return Err(ManagedStale);
     }
     Ok((authority, current))
 }
@@ -600,7 +649,7 @@ fn reject_elapsed_managed_cutoff(
             cutoff,
         )
         .err()
-        .ok_or(SetupFailure::ManagedDeadline)?;
+        .ok_or(ManagedDeadline)?;
     if failure.labels() != ("currentness", "deadline")
         || failure.primary_labels() != Some(("currentness", "deadline"))
         || failure.cleanup_labels().is_some()
@@ -609,7 +658,7 @@ fn reject_elapsed_managed_cutoff(
         || failure.power_unregistration_error().is_some()
         || failure.retained_configuration().is_some()
     {
-        return Err(SetupFailure::ManagedDeadline);
+        return Err(ManagedDeadline);
     }
     Ok(())
 }
@@ -619,29 +668,24 @@ fn reject_elapsed_managed_cutoff(
 /// # Errors
 /// Preserve source setup, peer retirement, managed EOF and UDP-observation failures.
 fn managed_protected_eof() -> Result<ExitCode, SetupFailure> {
-    let listener: TcpListener = TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0))
-        .map_err(|_| SetupFailure::PeerStart)?;
-    listener
-        .set_nonblocking(true)
-        .map_err(|_| SetupFailure::PeerStart)?;
-    let address: SocketAddr = listener.local_addr().map_err(|_| SetupFailure::PeerStart)?;
-    let udp: UdpSocket = UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0))
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
-    udp.set_nonblocking(true)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
-    let udp_address: SocketAddr = udp.local_addr().map_err(|_| SetupFailure::ManagedPolicy)?;
+    let listener: TcpListener =
+        TcpListener::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0)).map_err(|_| PeerStart)?;
+    listener.set_nonblocking(true).map_err(|_| PeerStart)?;
+    let address: SocketAddr = listener.local_addr().map_err(|_| PeerStart)?;
+    let udp: UdpSocket =
+        UdpSocket::bind(SocketAddrV4::new(Ipv4Addr::LOCALHOST, 0)).map_err(|_| ManagedPolicy)?;
+    udp.set_nonblocking(true).map_err(|_| ManagedPolicy)?;
+    let udp_address: SocketAddr = udp.local_addr().map_err(|_| ManagedPolicy)?;
     let (authority, current): (SourcePolicyAuthority, SourceConfigurationSnapshot) =
         managed_definition(address, udp_address)?;
     reject_elapsed_managed_cutoff(&authority, &current)?;
     if !matches!(listener.accept(), Err(error) if error.kind() == io::ErrorKind::WouldBlock) {
-        return Err(SetupFailure::ManagedStale);
+        return Err(ManagedStale);
     }
-    let deadline: Instant = Instant::now()
-        .checked_add(PEER_WINDOW)
-        .ok_or(SetupFailure::PeerStart)?;
+    let deadline: Instant = Instant::now().checked_add(PEER_WINDOW).ok_or(PeerStart)?;
     let peer: thread::JoinHandle<Result<(), PeerFailure>> = thread::Builder::new()
         .spawn(move || observe_peer(listener, deadline))
-        .map_err(|_| SetupFailure::PeerStart)?;
+        .map_err(|_| PeerStart)?;
     let result: Result<ManagedProtectedReport, SourceProtectedProbeFailure> = authority
         .invoke_nts_protected_before(
             &current,
@@ -659,7 +703,7 @@ fn managed_protected_eof() -> Result<ExitCode, SetupFailure> {
     }
     writeln!(io::stderr().lock(),
         "scope=managed-protected-native eligible=0 fresh_sync=0 stale=configuration-changed current=handshake/unexpected-eof cleanup={cleanup} admission=none retained=none power_stop_failed=0 observer_close_error=none peer_joined=1 owned_udp_received=0")
-        .map_err(|_| SetupFailure::PeerWitness)?;
+        .map_err(|_| PeerWitness)?;
     Ok(ExitCode::SUCCESS)
 }
 
@@ -667,20 +711,18 @@ fn managed_protected_eof() -> Result<ExitCode, SetupFailure> {
 /// # Errors
 /// Refuse missing, oversized or noncanonical input before any source setup.
 fn successor_peer(variable: &'static str) -> Result<SocketAddr, SetupFailure> {
-    let raw: OsString = env::var_os(variable).ok_or(SetupFailure::ManagedSuccessorPeers)?;
+    let raw: OsString = env::var_os(variable).ok_or(ManagedSuccessorPeers)?;
     if raw.as_encoded_bytes().len() > SUCCESSOR_PEER_BYTES {
-        return Err(SetupFailure::ManagedSuccessorPeers);
+        return Err(ManagedSuccessorPeers);
     }
     let port_text: &str = raw
         .to_str()
         .and_then(|value: &str| value.strip_prefix(SUCCESSOR_PEER_PREFIX))
-        .ok_or(SetupFailure::ManagedSuccessorPeers)?;
+        .ok_or(ManagedSuccessorPeers)?;
     if port_text.starts_with('0') || !port_text.bytes().all(|byte: u8| byte.is_ascii_digit()) {
-        return Err(SetupFailure::ManagedSuccessorPeers);
+        return Err(ManagedSuccessorPeers);
     }
-    let port: NonZeroU16 = port_text
-        .parse()
-        .map_err(|_| SetupFailure::ManagedSuccessorPeers)?;
+    let port: NonZeroU16 = port_text.parse().map_err(|_| ManagedSuccessorPeers)?;
     Ok(SocketAddr::V4(SocketAddrV4::new(
         Ipv4Addr::LOCALHOST,
         port.get(),
@@ -768,7 +810,7 @@ fn check_successor_failure(
             },
         )
     {
-        return Err(SetupFailure::ManagedSuccessorHistory);
+        return Err(ManagedSuccessorHistory);
     }
     Ok(())
 }
@@ -782,16 +824,12 @@ fn check_successor_restriction(
     alias: &SourceHandle,
     remote: SocketAddr,
 ) -> Result<(), SetupFailure> {
-    let actual: SourcePolicySnapshot = source
-        .policy_snapshot(remote)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
-    let shared: SourcePolicySnapshot = alias
-        .policy_snapshot(remote)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
+    let actual: SourcePolicySnapshot = source.policy_snapshot(remote)?;
+    let shared: SourcePolicySnapshot = alias.policy_snapshot(remote)?;
     let (refused, interval): (bool, Duration) = match restriction.code() {
         "RATE" => (false, Duration::from_millis(2)),
         "DENY" | "RSTR" => (true, Duration::from_millis(1)),
-        _ => return Err(SetupFailure::ManagedSuccessorHistory),
+        _ => return Err(ManagedSuccessorHistory),
     };
     if restriction.remote() != remote
         || [actual.source(), actual.endpoint(), shared.endpoint()]
@@ -809,7 +847,7 @@ fn check_successor_restriction(
         || shared.endpoint().revision() != actual.endpoint().revision()
         || shared.endpoint().floor() != actual.endpoint().floor()
     {
-        return Err(SetupFailure::ManagedSuccessorHistory);
+        return Err(ManagedSuccessorHistory);
     }
     Ok(())
 }
@@ -826,7 +864,7 @@ fn check_successor_report(
     if report.plan() != ManagedProtectedPlan::OneAuthenticatedSuccessor
         || report.evidence().is_some()
     {
-        return Err(SetupFailure::ManagedSuccessorHistory);
+        return Err(ManagedSuccessorHistory);
     }
     let first: Option<&ManagedProtectedReceipt> = report.first();
     let first_commit: Option<Instant> = first.map(ManagedProtectedReceipt::committed_at);
@@ -836,7 +874,7 @@ fn check_successor_report(
     }) || nak.is_some_and(|observed: Instant| {
         first_commit.is_none_or(|committed: Instant| observed < committed)
     }) {
-        return Err(SetupFailure::ManagedSuccessorHistory);
+        return Err(ManagedSuccessorHistory);
     }
     let successor_terminal_at: Option<Instant> = match report.terminal() {
         ManagedProtectedTerminal::Ordinary(receipt)
@@ -856,7 +894,7 @@ fn check_successor_report(
                     None
                 }
                 2 => Some(restriction.decided_at()),
-                _ => return Err(SetupFailure::ManagedSuccessorHistory),
+                _ => return Err(ManagedSuccessorHistory),
             }
         }
         ManagedProtectedTerminal::Refused(failure) => {
@@ -864,14 +902,14 @@ fn check_successor_report(
             None
         }
         ManagedProtectedTerminal::Ordinary(_) | ManagedProtectedTerminal::Restriction(_) => {
-            return Err(SetupFailure::ManagedSuccessorHistory);
+            return Err(ManagedSuccessorHistory);
         }
     };
     if successor_terminal_at.is_some_and(|observed: Instant| {
         first_commit.is_none_or(|committed: Instant| observed < committed)
             || nak.is_some_and(|received: Instant| observed < received)
     }) {
-        return Err(SetupFailure::ManagedSuccessorHistory);
+        return Err(ManagedSuccessorHistory);
     }
     Ok(())
 }
@@ -1028,30 +1066,23 @@ fn successor_timing_ports(
         || peer.ip() != Ipv4Addr::LOCALHOST
         || peer != expected_peer
     {
-        return Err(SetupFailure::ManagedSuccessorTiming);
+        return Err(ManagedSuccessorTiming);
     }
-    let client_port: NonZeroU16 =
-        NonZeroU16::new(local.port()).ok_or(SetupFailure::ManagedSuccessorTiming)?;
-    let peer_port: NonZeroU16 =
-        NonZeroU16::new(peer.port()).ok_or(SetupFailure::ManagedSuccessorTiming)?;
+    let client_port: NonZeroU16 = NonZeroU16::new(local.port()).ok_or(ManagedSuccessorTiming)?;
+    let peer_port: NonZeroU16 = NonZeroU16::new(peer.port()).ok_or(ManagedSuccessorTiming)?;
     Ok((client_port, peer_port))
 }
 
-/// Export both original native triplets and their loopback tuples from the joined job.
-///
-/// The six rows carry loopback ports and application-boundary coordinates for the lab reader.
-/// They grant no calibrated mapping, sample eligibility or clock authority.
-///
+/// Export six original capture rows and loopback ports for the lab only.
+/// No measurement or clock authority follows.
 /// # Errors
-/// Refuse incomplete or mismatched TLS history, a missing or refused joined comparison,
-/// missing or incompatible timing observations, a wrong endpoint, or a failed write.
+/// Refuse mismatched TLS or peers, incomplete native order or failed output.
 fn write_successor_timing(
     report: &ManagedProtectedReport,
     expected_peer: SocketAddr,
 ) -> Result<(), SetupFailure> {
     let ([first, successor], timing): ([&ManagedProtectedReceipt; 2], timing_rows::JobTiming) =
-        timing_rows::JobTiming::from_report(report, None)
-            .ok_or(SetupFailure::ManagedSuccessorTiming)?;
+        timing_rows::JobTiming::from_report(report, None).ok_or(ManagedSuccessorTiming)?;
     if !first.same_invocation(successor)
         || !first.same_ke_association(successor)
         || first.same_exchange(successor)
@@ -1065,7 +1096,7 @@ fn write_successor_timing(
         || report.power_unregistration_error().is_some()
         || (report.attempted_sends(), report.fully_submitted_sends()) != (2, 2)
     {
-        return Err(SetupFailure::ManagedSuccessorTiming);
+        return Err(ManagedSuccessorTiming);
     }
     timing_rows::write(
         report.native_capture_pair(),
@@ -1086,12 +1117,12 @@ fn successor_timing_legs(
 ) -> Result<[timing_rows::Leg; 2], SetupFailure> {
     report
         .check_timing_observations()
-        .map_err(|_| SetupFailure::ManagedSuccessorTiming)?;
+        .map_err(|_| ManagedSuccessorTiming)?;
     let first_ports: (NonZeroU16, NonZeroU16) = successor_timing_ports(first, expected_peer)?;
     let next_ports: (NonZeroU16, NonZeroU16) = successor_timing_ports(successor, expected_peer)?;
     let [first_span, next_span]: [&ProtectedNativeCaptureSpan; 2] = report
         .joined_native_capture_spans()
-        .ok_or(SetupFailure::ManagedSuccessorTiming)?;
+        .ok_or(ManagedSuccessorTiming)?;
     Ok([
         timing_rows::Leg::from_span(first_ports, first_span),
         timing_rows::Leg::from_span(next_ports, next_span),
@@ -1632,6 +1663,19 @@ mod timing_rows {
         /// Report an interrupted catalogue incorrectly admitted as a complete pair.
         #[test]
         fn catalogue_interruption_preserves_independent_cleanup() -> std::io::Result<()> {
+            assert!(SetupFailure::cadence_completion(None, false).is_ok());
+            for stop in [None, Some(false), Some(true)] {
+                let failure: SetupFailure = SetupFailure::cadence_completion(stop, true)
+                    .err()
+                    .ok_or_else(|| std::io::Error::other("first close lost"))?;
+                let mut diagnostic: Vec<u8> = Vec::new();
+                assert_eq!(failure.report_to(&mut diagnostic), ExitCode::from(124));
+                let bit: u8 = u8::from(stop == Some(true));
+                let expected: String = format!(
+                    "facade-consumer-stage=managed-cadence\nfacade-consumer-cleanup power_stop_failed={bit} observer_close_error=1\n"
+                );
+                assert_eq!(diagnostic, expected.as_bytes());
+            }
             for short in [None, Some(0), Some(1), Some(3)] {
                 for lengths in [[short, Some(2)], [Some(2), short]] {
                     assert!(matches!(
@@ -1987,17 +2031,16 @@ mod timing_rows {
     }
 }
 
-/// Check the single-datagram peer's exact receipt and debits before emitting
-/// a fixed diagnostic. A missing mapping confers no vote or fresh model.
+/// Check the sole unmapped receipt and its charges.
 /// # Errors
-/// Refuse a different operation, incomplete chronology or any publication.
+/// Refuse chronology errors, publication or failed output.
 fn check_single_report(
     report: &ManagedProtectedReport,
     expected: &SourceConfigurationSnapshot,
     peer: SocketAddr,
 ) -> Result<ExitCode, SetupFailure> {
     let ManagedProtectedTerminal::Ordinary(receipt) = report.terminal() else {
-        return Err(SetupFailure::ManagedSuccessorHistory);
+        return Err(ManagedSuccessorHistory);
     };
     let [send, ..]: [SoftwareClock; 3] = receipt.application_clock_captures();
     if report.plan() != ManagedProtectedPlan::OneAuthenticatedExchange
@@ -2019,23 +2062,266 @@ fn check_single_report(
             .full_authentication_bracket()
             .is_none_or(|[start, end]| start > end || end > send.monotonic())
     {
-        return Err(SetupFailure::ManagedSuccessorHistory);
+        return Err(ManagedSuccessorHistory);
     }
+    let original_native: &str = if receipt.original_native_observed() {
+        "complete"
+    } else {
+        "unavailable"
+    };
     writeln!(
         io::stderr().lock(),
         "scope=managed-protected-single-native attempted_sends=1 fully_submitted_sends=1 \
-         measurement=mapping-unavailable history_rows=0 eligible=0 fresh_sync=0 observer_close_error=none"
+         original_native={original_native} measurement=mapping-unavailable history_rows=0 \
+         eligible=0 fresh_sync=0 observer_close_error=none"
     )
-    .map_err(|_| SetupFailure::PeerWitness)?;
+    .map_err(|_| PeerWitness)?;
     Ok(ExitCode::SUCCESS)
 }
 
-/// Invoke the managed protected facade once with both admitted peers.
-/// A joined observation exits zero, including a typed terminal refusal. An outer
-/// refusal exits with the managed setup code after its separate typed witness.
-/// The timing selector additionally requires a healthy ordinary exchange.
+impl From<CadenceRefusal> for SetupFailure {
+    /// Keep policy and clock failures in the fixed schedule diagnostic.
+    fn from(_: CadenceRefusal) -> Self {
+        Self::ManagedCadence
+    }
+}
+
+impl From<SourcePolicyError> for SetupFailure {
+    /// Do not expose policy details in a fixture setup refusal.
+    fn from(_: SourcePolicyError) -> Self {
+        Self::ManagedPolicy
+    }
+}
+
+/// Install one fixture revision and recover its original receipt, even
+/// when a successor displaced it during the call.
 /// # Errors
-/// Preserve endpoint admission, installation, witness continuity and output refusals.
+/// Reject failed activation, an unspent claim, receipt loss or replay.
+fn scheduled_outcome(
+    source: &SourceHandle,
+    expected: &SourceConfigurationSnapshot,
+    due: Instant,
+    cutoff: Instant,
+    trigger: impl FnOnce(
+        &mut ControlledCadence<'_>,
+        &mut ControlledCadenceClock,
+        &mut CadencePolicyIssuer,
+    ) -> Result<(CadenceTrigger, Option<CadenceRoundReceipt>), SetupFailure>,
+) -> Result<CadenceRoundOutcome, SetupFailure> {
+    let period: Duration = Duration::from_secs(120);
+    let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, due);
+    let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let controls: ControlSchedule = ControlSchedule::new(None, None).map_err(|_| ManagedCadence)?;
+    let mut driver: ControlledCadence<'_> =
+        ControlledCadence::new(&mut issuer, &clock, source, expected, &controls)?;
+    let timing: CadenceTiming = CadenceTiming::new(&clock, period, due, cutoff)?;
+    let update: CadenceUpdate = issuer.issue(&clock, None, NonZeroU64::MIN, timing)?;
+    driver.observe(&issuer.observe(&update, CadenceEvidence::Saved)?, &clock)?;
+    let (installed, prior): (CadenceStatus, Option<CadenceRoundReceipt>) =
+        driver.activate(&update, &clock)?.into_parts();
+    if prior.is_some()
+        || installed.claimed
+        || installed.installed != Some(NonZeroU64::MIN)
+        || installed.interval != Some(period)
+        || installed.due != Some(due)
+        || installed.cutoff != Some(cutoff)
+    {
+        return Err(ManagedCadence);
+    }
+    let (claim, previous): (CadenceTrigger, Option<CadenceRoundReceipt>) =
+        trigger(&mut driver, &mut clock, &mut issuer)?;
+    if claim != CadenceTrigger::Claimed
+        || (previous.is_none() && !driver.readback(&update, &clock)?.claimed)
+    {
+        return Err(ManagedCadence);
+    }
+    let receipt: CadenceRoundReceipt = previous
+        .or_else(|| driver.take_round_receipt())
+        .ok_or(ManagedCadence)?;
+    if !receipt.matches_claim(update.claim_identity())
+        || !receipt.matches_frame(&clock.frame_identity())
+        || receipt.revision() != NonZeroU64::MIN
+        || receipt.due() != due
+        || receipt.claim_reading() != due
+        || receipt.cutoff() != cutoff
+        || driver.take_round_receipt().is_some()
+    {
+        return Err(ManagedCadence);
+    }
+    Ok(receipt.into_outcome())
+}
+
+/// Inspect both original jobs before any missing receipt or cutoff refusal.
+/// # Errors
+/// Keep the close from A even if B never submitted. B can also require Stop.
+fn cadence_cleanup(outcomes: [Option<&CadenceRoundOutcome>; 2]) -> Result<(), SetupFailure> {
+    let mut close: bool = false;
+    let mut stop: Option<bool> = None;
+    for outcome in outcomes.into_iter().flatten() {
+        let CadenceRoundOutcome::ProtectedSeries(result) = outcome else {
+            continue;
+        };
+        let failure: &SourceProtectedProbeFailure = match result.as_ref() {
+            Err(error) => error,
+            Ok(report) => {
+                close |= report.power_unregistration_error().is_some();
+                let ManagedProtectedTerminal::Refused(error) = report.terminal() else {
+                    continue;
+                };
+                error
+            }
+        };
+        close |= failure.power_unregistration_error().is_some();
+        stop = Some(stop.unwrap_or(false) || failure.power_stop_failed());
+    }
+    SetupFailure::cadence_completion(stop, close)
+}
+
+/// Consume only a normally retired series.
+/// # Errors
+/// Preserve worker, terminal and independent unregistration refusals.
+fn cadence_report(
+    outcome: CadenceRoundOutcome,
+) -> Result<ManagedProtectedSeriesReport, SetupFailure> {
+    cadence_cleanup([Some(&outcome), None])?;
+    let CadenceRoundOutcome::ProtectedSeries(result) = outcome else {
+        return Err(ManagedCadence);
+    };
+    (*result).map_err(|_| ManagedCadence)
+}
+
+/// Save a different interval after the first join. Read both cleanup
+/// observations before checking either receipt's metadata.
+/// # Errors
+/// Refuse a missing edit or claim, changed identity, failed job or lost close.
+fn change_series(
+    driver: &mut ControlledCadence<'_>,
+    clock: &mut ControlledCadenceClock,
+    issuer: &mut CadencePolicyIssuer,
+    authority: &SourcePolicyAuthority,
+    cutoff: Instant,
+    next: &mut Option<ManagedProtectedSeriesReport>,
+) -> Result<(CadenceTrigger, Option<CadenceRoundReceipt>), SetupFailure> {
+    let revision: NonZeroU64 = NonZeroU64::MIN.checked_add(1).ok_or(ManagedCadence)?;
+    let period: Duration = Duration::from_secs(180);
+    let update: std::cell::OnceCell<CadenceUpdate> = std::cell::OnceCell::new();
+    let change: CadenceChange =
+        driver.trigger_nts_protected_change(clock, authority, |at: &mut ControlledCadenceClock| {
+            let due: Instant = Instant::now();
+            at.advance_to(due)?;
+            let timing: CadenceTiming = CadenceTiming::new(at, period, due, cutoff)?;
+            update
+                .set(issuer.issue(at, Some(NonZeroU64::MIN), revision, timing)?)
+                .map_err(|_| CadenceRefusal::PendingUpdate)?;
+            let saved: &CadenceUpdate = update.get().ok_or(CadenceRefusal::Observation)?;
+            Ok((saved, issuer.observe(saved, CadenceEvidence::Saved)?))
+        });
+    let CadenceChange::Activated {
+        activation,
+        trigger,
+    } = change
+    else {
+        if let Some(first) = driver.take_round_receipt() {
+            drop(cadence_report(first.into_outcome())?);
+        }
+        return Err(ManagedCadence);
+    };
+    let (status, first): (CadenceStatus, Option<CadenceRoundReceipt>) = activation.into_parts();
+    let receipt: Option<CadenceRoundReceipt> = driver.take_round_receipt();
+    cadence_cleanup([
+        first.as_ref().map(CadenceRoundReceipt::outcome),
+        receipt.as_ref().map(CadenceRoundReceipt::outcome),
+    ])?;
+    let current: CadenceUpdate = update.into_inner().ok_or(ManagedCadence)?;
+    let receipt: CadenceRoundReceipt = receipt.ok_or(ManagedCadence)?;
+    if trigger != CadenceTrigger::Claimed
+        || first.is_none()
+        || status.claimed
+        || status.installed != Some(revision)
+        || status.interval != Some(period)
+        || status.due != Some(receipt.due())
+        || receipt.due() != receipt.claim_reading()
+        || receipt.cutoff() != cutoff
+        || receipt.revision() != revision
+        || !receipt.matches_frame(&clock.frame_identity())
+        || !receipt.matches_claim(current.claim_identity())
+        || !driver.readback(&current, clock)?.claimed
+    {
+        return Err(ManagedCadence);
+    }
+    *next = Some(cadence_report(receipt.into_outcome())?);
+    Ok((CadenceTrigger::Claimed, first))
+}
+
+/// Check one scheduled request against the exact KE and UDP installation.
+/// # Errors
+/// Refuse a missing, replaced, mapped or unordered series and failed output.
+fn managed_cadence(
+    authority: &SourcePolicyAuthority,
+    source: &SourceHandle,
+    roster: &[SourceConfigurationSnapshot],
+    peer: SocketAddr,
+    change: bool,
+) -> Result<ExitCode, SetupFailure> {
+    let (anchor, expected): (&SourceConfigurationSnapshot, &SourceConfigurationSnapshot) =
+        match roster {
+            [only] => (only, only),
+            [first, next] if !change => (first, next),
+            _ => return Err(ManagedPolicy),
+        };
+    let due: Instant = Instant::now();
+    let window: Duration = if change {
+        PAIR_WINDOW
+    } else {
+        Duration::from_secs(15)
+    };
+    let cutoff: Instant = due.checked_add(window).ok_or(ManagedDeadline)?;
+    let mut next: Option<ManagedProtectedSeriesReport> = None;
+    let outcome: CadenceRoundOutcome = scheduled_outcome(
+        source,
+        anchor,
+        due,
+        cutoff,
+        |driver: &mut ControlledCadence<'_>,
+         clock: &mut ControlledCadenceClock,
+         issuer: &mut CadencePolicyIssuer| {
+            if change {
+                return change_series(driver, clock, issuer, authority, cutoff, &mut next);
+            }
+            let claim: CadenceTrigger = if roster.len() == 2 {
+                driver.trigger_nts_protected_maintenance(clock, authority, roster, expected)
+            } else {
+                driver.trigger_nts_protected_series(clock, authority)
+            };
+            Ok((claim, None))
+        },
+    )?;
+    let first: ManagedProtectedSeriesReport = cadence_report(outcome)?;
+    check_ordered_series(
+        std::iter::once(&first)
+            .chain(&next)
+            .map(|job: &ManagedProtectedSeriesReport| ((job, expected), peer)),
+        due,
+        cutoff,
+    )
+    .map_err(|_| ManagedCadence)?;
+    let summary: &str = if change {
+        "scope=managed-protected-change claims=2 authenticated_replies=6 \
+         measurement=mapping-unavailable history_rows=0 eligible=0 fresh_sync=0 observer_close_error=none"
+    } else if roster.len() == 2 {
+        "scope=managed-protected-maintenance position=2 authenticated_replies=3 \
+         measurement=mapping-unavailable eligible=0 fresh_sync=0 observer_close_error=none"
+    } else {
+        "scope=managed-protected-cadence claimed=1 authenticated_replies=3 \
+         measurement=mapping-unavailable history_rows=0 eligible=0 fresh_sync=0 observer_close_error=none"
+    };
+    writeln!(io::stderr().lock(), "{summary}").map_err(|_| PeerWitness)?;
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Invoke the installed loopback mode once and report the joined result.
+/// # Errors
+/// Preserve setup and witness failures. Timing also needs a healthy pair.
 fn managed_protected(witness: ManagedWitness) -> Result<ExitCode, SetupFailure> {
     let ke_peer: SocketAddr = successor_peer(SUCCESSOR_KE_PEER)?;
     let udp_peer: SocketAddr = successor_peer(SUCCESSOR_UDP_PEER)?;
@@ -2045,13 +2331,20 @@ fn managed_protected(witness: ManagedWitness) -> Result<ExitCode, SetupFailure> 
         SourceAddressSet,
         KePreviewTarget,
     ) = managed_definition_inputs(ke_peer, udp_peer, SUCCESSOR_TLS_IDENTITY, 2, 1, None)?;
-    let alias: SourceHandle = authority
-        .source(1)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
-    let mut expected: SourceConfigurationSnapshot = authority
-        .install_ke_preview_configuration(&source, addresses, target)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
+    let alias: SourceHandle = authority.source(1)?;
+    let mut expected: SourceConfigurationSnapshot =
+        authority.install_ke_preview_configuration(&source, addresses, target)?;
     let plan: ManagedProtectedPlan = match witness {
+        ManagedWitness::Cadence | ManagedWitness::Change => {
+            declare_loopback_utc(&mut authority, &mut expected, None)?;
+            return managed_cadence(
+                &authority,
+                &source,
+                std::slice::from_ref(&expected),
+                udp_peer,
+                matches!(witness, ManagedWitness::Change),
+            );
+        }
         ManagedWitness::Single => {
             declare_loopback_utc(&mut authority, &mut expected, None)?;
             ManagedProtectedPlan::OneAuthenticatedExchange
@@ -2063,9 +2356,8 @@ fn managed_protected(witness: ManagedWitness) -> Result<ExitCode, SetupFailure> 
     let outcome: Result<ManagedProtectedReport, SourceProtectedProbeFailure> =
         authority.invoke_nts_protected(&expected, plan);
     if matches!(witness, ManagedWitness::Single) {
-        let report: &ManagedProtectedReport = outcome
-            .as_ref()
-            .map_err(|_| SetupFailure::ManagedSuccessorHistory)?;
+        let report: &ManagedProtectedReport =
+            outcome.as_ref().map_err(|_| ManagedSuccessorHistory)?;
         return check_single_report(report, &expected, udp_peer);
     }
     let code: ExitCode = match outcome.as_ref() {
@@ -2081,12 +2373,10 @@ fn managed_protected(witness: ManagedWitness) -> Result<ExitCode, SetupFailure> 
             ExitCode::from(124)
         }
     };
-    write_successor_report(&mut io::stderr().lock(), outcome.as_ref())
-        .map_err(|_| SetupFailure::PeerWitness)?;
+    write_successor_report(&mut io::stderr().lock(), outcome.as_ref()).map_err(|_| PeerWitness)?;
     if matches!(witness, ManagedWitness::Timing) {
-        let report: &ManagedProtectedReport = outcome
-            .as_ref()
-            .map_err(|_| SetupFailure::ManagedSuccessorTiming)?;
+        let report: &ManagedProtectedReport =
+            outcome.as_ref().map_err(|_| ManagedSuccessorTiming)?;
         write_successor_timing(report, udp_peer)?;
     }
     Ok(code)
@@ -2141,10 +2431,9 @@ fn checked_pair_receipts<'a>(
 ) -> Result<CheckedPairJob<'a>, SetupFailure> {
     report
         .check_timing_observations()
-        .map_err(|_| SetupFailure::ManagedPairOrder)?;
+        .map_err(|_| ManagedPairOrder)?;
     let ([first, successor], timing): ([&ManagedProtectedReceipt; 2], timing_rows::JobTiming) =
-        timing_rows::JobTiming::from_report(report, previous_join)
-            .ok_or(SetupFailure::ManagedPairOutcome)?;
+        timing_rows::JobTiming::from_report(report, previous_join).ok_or(ManagedPairOutcome)?;
     if !first.same_invocation(successor)
         || !first.same_ke_association(successor)
         || first.same_exchange(successor)
@@ -2159,9 +2448,9 @@ fn checked_pair_receipts<'a>(
                 !paired_receipt_matches(receipt, expected, expected_peer)
             })
     {
-        return Err(SetupFailure::ManagedPairOutcome);
+        return Err(ManagedPairOutcome);
     }
-    let joined_at: Instant = timing.joined_at().ok_or(SetupFailure::ManagedPairOrder)?;
+    let joined_at: Instant = timing.joined_at().ok_or(ManagedPairOrder)?;
     Ok(CheckedPairJob {
         receipts: [first, successor],
         joined_at,
@@ -2184,18 +2473,16 @@ struct ManagedSources {
     peers: [SocketAddr; 2],
 }
 
-/// Install both owned endpoints with unknown scale and the same optional
-/// declaration. An endpoint or TLS name never supplies an operator label.
-///
+/// Install distinct loopback peers with unknown scale and explicit grouping.
 /// # Errors
-/// Refuse malformed or crossed endpoints or policy installation failure before acquisition.
+/// Refuse invalid endpoints or policy before acquisition.
 fn managed_sources(operator: Option<DeclaredOperator>) -> Result<ManagedSources, SetupFailure> {
     let first_ke: SocketAddr = successor_peer(SUCCESSOR_KE_PEER)?;
     let first_udp: SocketAddr = successor_peer(SUCCESSOR_UDP_PEER)?;
     let second_ke: SocketAddr = successor_peer(PAIR_SECOND_KE_PEER)?;
     let second_udp: SocketAddr = successor_peer(PAIR_SECOND_UDP_PEER)?;
     if first_ke == second_ke || first_udp == second_udp {
-        return Err(SetupFailure::ManagedSuccessorPeers);
+        return Err(ManagedSuccessorPeers);
     }
 
     let (mut authority, first, addresses, target): (
@@ -2204,20 +2491,15 @@ fn managed_sources(operator: Option<DeclaredOperator>) -> Result<ManagedSources,
         SourceAddressSet,
         KePreviewTarget,
     ) = managed_definition_inputs(first_ke, first_udp, SUCCESSOR_TLS_IDENTITY, 2, 2, operator)?;
-    let first_expected: SourceConfigurationSnapshot = authority
-        .install_ke_preview_configuration(&first, addresses, target)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
-    let second: SourceHandle = authority
-        .source(1)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
-    let second_addresses: SourceAddressSet =
-        SourceAddressSet::new(&[second_udp]).map_err(|_| SetupFailure::ManagedPolicy)?;
+    let first_expected: SourceConfigurationSnapshot =
+        authority.install_ke_preview_configuration(&first, addresses, target)?;
+    let second: SourceHandle = authority.source(1)?;
+    let second_addresses: SourceAddressSet = SourceAddressSet::new(&[second_udp])?;
     let second_target: KePreviewTarget =
         KePreviewTarget::for_catalogue(second_ke, SUCCESSOR_TLS_IDENTITY, operator)
-            .map_err(|_| SetupFailure::ManagedPolicy)?;
-    let second_expected: SourceConfigurationSnapshot = authority
-        .install_ke_preview_configuration(&second, second_addresses, second_target)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
+            .map_err(|_| ManagedPolicy)?;
+    let second_expected: SourceConfigurationSnapshot =
+        authority.install_ke_preview_configuration(&second, second_addresses, second_target)?;
     Ok(ManagedSources {
         authority,
         expected: [first_expected, second_expected],
@@ -2225,11 +2507,9 @@ fn managed_sources(operator: Option<DeclaredOperator>) -> Result<ManagedSources,
     })
 }
 
-/// Run the two separately installed sources through one managed pair and cutoff.
-///
+/// Run both sources under one cutoff.
 /// # Errors
-/// Refuse malformed or crossed endpoints, incomplete joined custody, inconsistent
-/// original captures, missing or inconsistent pair ages, or failed observer retirement.
+/// Require matching endpoints, captures, joined ages and observer close.
 fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
     let ManagedSources {
         authority,
@@ -2238,14 +2518,14 @@ fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
     } = managed_sources(None)?;
     let cutoff: Instant = Instant::now()
         .checked_add(PAIR_WINDOW)
-        .ok_or(SetupFailure::ManagedDeadline)?;
+        .ok_or(ManagedDeadline)?;
     let pair: ManagedProtectedPairReport = authority
         .invoke_nts_protected_pair_before(&first_expected, &second_expected, cutoff)
-        .map_err(|_| SetupFailure::ManagedPairOutcome)?;
+        .map_err(|_| ManagedPairOutcome)?;
     let second_report: &ManagedProtectedReport = pair
         .second()
-        .ok_or(SetupFailure::ManagedPairOutcome)?
-        .map_err(|_| SetupFailure::ManagedPairOutcome)?;
+        .ok_or(ManagedPairOutcome)?
+        .map_err(|_| ManagedPairOutcome)?;
     let first_job: CheckedPairJob<'_> =
         checked_pair_receipts(pair.first(), &first_expected, first_udp, None)?;
     let second_job: CheckedPairJob<'_> = checked_pair_receipts(
@@ -2260,8 +2540,8 @@ fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
 
     let references: [[ExperimentalReferenceNs; 2]; 2] = pair
         .nominal_references()
-        .map_err(|_| SetupFailure::ManagedPairOrder)?
-        .ok_or(SetupFailure::ManagedPairOrder)?;
+        .map_err(|_| ManagedPairOrder)?
+        .ok_or(ManagedPairOrder)?;
     if pair.power_observation_between_jobs() != Some(ManagedPowerObservation::NoEventObserved)
         || pair.native_capture_order() != Some(Ok(()))
         || pair.clock_observations_between_jobs() != Some(Ok(()))
@@ -2282,15 +2562,14 @@ fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
             })
             .is_sorted()
     {
-        return Err(SetupFailure::ManagedPairOrder);
+        return Err(ManagedPairOrder);
     }
-    let [first_ages, second_ages]: [[Duration; 2]; 2] = pair
-        .receive_ages_at_pair_join()
-        .ok_or(SetupFailure::ManagedPairOrder)?;
+    let [first_ages, second_ages]: [[Duration; 2]; 2] =
+        pair.receive_ages_at_pair_join().ok_or(ManagedPairOrder)?;
     if !first_job.receive_ages_end_at(first_ages, second_job.joined_at)
         || !second_job.receive_ages_end_at(second_ages, second_job.joined_at)
     {
-        return Err(SetupFailure::ManagedPairOrder);
+        return Err(ManagedPairOrder);
     }
     if pair.power_unregistration_error().is_some() {
         return Err(SetupFailure::ManagedPairClose);
@@ -2301,15 +2580,13 @@ fn managed_protected_pair() -> Result<ExitCode, SetupFailure> {
          jobs=2 configuration=original receipt_order=valid authenticated=1 attempted_sends=4 \
          fully_submitted_sends=4 observer_close_error=none"
     )
-    .map_err(|_| SetupFailure::PeerWitness)?;
+    .map_err(|_| PeerWitness)?;
     Ok(ExitCode::SUCCESS)
 }
 
-/// Borrow all ordinary packet originals, including the terminal one, only from
-/// a completed job with the expected charged work and no historical estimate.
-///
+/// Borrow one unmapped triplet with its exact charges.
 /// # Errors
-/// Keep observer failure distinct from a missing or incomplete series.
+/// Distinguish close failure from a missing receipt.
 fn catalogue_receipts<'a>(
     job: &'a ManagedProtectedSeriesReport,
     expected: &SourceConfigurationSnapshot,
@@ -2320,7 +2597,7 @@ fn catalogue_receipts<'a>(
     let (Some(first), Some(middle), ManagedProtectedTerminal::Ordinary(last)) =
         (job.first(), job.middle(), job.terminal())
     else {
-        return Err(SetupFailure::ManagedCatalogue);
+        return Err(ManagedCatalogue);
     };
     if !job.configuration().same_configuration(expected)
         || expected.declared_scale() != SourceScale::UnsmearedUtc
@@ -2335,7 +2612,7 @@ fn catalogue_receipts<'a>(
         || middle.same_exchange(last)
         || first.same_exchange(last)
     {
-        return Err(SetupFailure::ManagedCatalogue);
+        return Err(ManagedCatalogue);
     }
     Ok([first, middle, last])
 }
@@ -2348,12 +2625,9 @@ fn catalogue_interruption(failure: &SourceProtectedProbeFailure) -> SetupFailure
     }
 }
 
-/// Read every available pass and joined refusal before accepting shared cleanup.
-/// A series can fail at its terminal without interrupting the catalogue itself.
-///
+/// Inspect pass and terminal refusals before shared cleanup.
 /// # Errors
-/// Refuse interrupted or short passes, an observer failure, an idle event,
-/// or a decision effect outside the selected bare or unmapped quorum requests.
+/// Reject partial jobs, idle events, close failure or decision effects.
 fn check_catalogue_completion<const PASSES: usize>(
     reports: [Option<&ManagedProtectedCatalogueReport>; PASSES],
 ) -> Result<(), SetupFailure> {
@@ -2398,19 +2672,15 @@ fn check_catalogue_completion<const PASSES: usize>(
             || report.initial_principal().is_some()
             || report.combined_estimate().is_some()
         {
-            return Err(SetupFailure::ManagedCatalogue);
+            return Err(ManagedCatalogue);
         }
     }
     Ok(())
 }
 
-/// Inspect both positions in every requested pass in order. Each job needs
-/// a fresh handshake, association and processing reads. Retain the previous
-/// application's span and processing floor across the pass boundary.
-///
+/// Check fresh handshakes and carry capture and processing order across passes.
 /// # Errors
-/// Refuse a short or interrupted pass, borrowed identity mismatch, reversal
-/// or late read. A close failure never earns a success record.
+/// Reject interruptions, identity errors, reversals, late reads or failed close.
 fn check_catalogue<const PASSES: usize>(
     reports: [Option<&ManagedProtectedCatalogueReport>; PASSES],
     sources: &ManagedSources,
@@ -2418,10 +2688,6 @@ fn check_catalogue<const PASSES: usize>(
     cutoff: Instant,
 ) -> Result<Instant, SetupFailure> {
     check_catalogue_completion(reports)?;
-    let mut floor: Instant = start;
-    let mut previous: Option<&ManagedProtectedReceipt> = None;
-    let mut prior_span: Option<ProtectedNativeCaptureSpan> = None;
-    let mut originals: [Option<&ManagedProtectedReceipt>; 4] = [None; 4];
     let jobs =
         reports
             .into_iter()
@@ -2433,12 +2699,35 @@ fn check_catalogue<const PASSES: usize>(
                     .zip(&sources.expected)
                     .zip(sources.peers)
             });
+    check_ordered_series(jobs, start, cutoff)
+}
+
+/// Check native order and charges on original unmapped jobs.
+/// # Errors
+/// Reject wrong counts, substitutions or inconsistent reads.
+fn check_ordered_series<'a>(
+    jobs: impl Iterator<
+        Item = (
+            (
+                &'a ManagedProtectedSeriesReport,
+                &'a SourceConfigurationSnapshot,
+            ),
+            SocketAddr,
+        ),
+    >,
+    start: Instant,
+    cutoff: Instant,
+) -> Result<Instant, SetupFailure> {
+    let mut floor: Instant = start;
+    let mut previous: Option<&ManagedProtectedReceipt> = None;
+    let mut prior_span: Option<ProtectedNativeCaptureSpan> = None;
+    let mut originals: [Option<&ManagedProtectedReceipt>; 4] = [None; 4];
     for (index, ((job, expected), peer)) in jobs.enumerate() {
         let receipts: [&ManagedProtectedReceipt; 3] = catalogue_receipts(job, expected)?;
         let [first, _, last]: [&ManagedProtectedReceipt; 3] = receipts;
         let [opening, authenticated]: [Instant; 2] = first
             .full_authentication_bracket()
-            .ok_or(SetupFailure::ManagedCatalogue)?;
+            .ok_or(ManagedCatalogue)?;
         if opening < floor
             || opening > authenticated
             || originals
@@ -2448,17 +2737,15 @@ fn check_catalogue<const PASSES: usize>(
                     prior.same_invocation(first) || prior.same_ke_association(first)
                 })
         {
-            return Err(SetupFailure::ManagedCatalogue);
+            return Err(ManagedCatalogue);
         }
-        *originals
-            .get_mut(index)
-            .ok_or(SetupFailure::ManagedCatalogue)? = Some(first);
+        *originals.get_mut(index).ok_or(ManagedCatalogue)? = Some(first);
         floor = last.committed_at();
         for receipt in receipts {
             let [before_send, ..]: [SoftwareClock; 3] = receipt.application_clock_captures();
             let span: ProtectedNativeCaptureSpan = receipt
                 .native_capture_span()
-                .map_err(|_| SetupFailure::ManagedCatalogue)?;
+                .map_err(|_| ManagedCatalogue)?;
             if !paired_receipt_matches(receipt, expected, peer)
                 || receipt.initial_cookie_population() != (1, 12)
                 || receipt.peer_stratum() != 2
@@ -2481,7 +2768,7 @@ fn check_catalogue<const PASSES: usize>(
                                 > span.captures()[0].filetime_100ns()
                     })
             {
-                return Err(SetupFailure::ManagedCatalogue);
+                return Err(ManagedCatalogue);
             }
             floor = timing_rows::series_read(
                 job.native_acquisition_order(),
@@ -2492,20 +2779,17 @@ fn check_catalogue<const PASSES: usize>(
                 floor,
                 cutoff,
             )
-            .ok_or(SetupFailure::ManagedCatalogue)?;
+            .ok_or(ManagedCatalogue)?;
             previous = Some(receipt);
             prior_span = Some(span);
         }
     }
-    Ok(floor)
+    previous.map(|_| floor).ok_or(ManagedCatalogue)
 }
 
-/// Select the fixed diagnostic only for the original request and exact outcome.
-/// Call after checking every receipt and the observer's retirement.
-///
+/// Classify a checked and retired pass.
 /// # Errors
-/// An unknown availability label alone also covers an absent decision, a
-/// missed deadline or interrupted power observation. Refuse each of those.
+/// Unknown availability alone cannot establish a mapping refusal.
 fn catalogue_outcome(
     request: CatalogueRequest,
     report: &ManagedProtectedCatalogueReport,
@@ -2513,34 +2797,35 @@ fn catalogue_outcome(
     match (request, report.quorum_status(), report.operator_decision()) {
         (CatalogueRequest::Collect, None, None) => Ok("unrequested"),
         (
-            CatalogueRequest::Quorum,
+            CatalogueRequest::Quorum | CatalogueRequest::Refresh,
             Some((minimum, ProtectedAgreementKind::AvailabilityUnknown)),
             Some(Err(ProtectedHistoryError::MappingUnavailable)),
-        ) if minimum.value() == 2 => Ok("2 agreement=availability-unknown"),
-        _ => Err(SetupFailure::ManagedCatalogue),
+        ) if minimum.value() == 2 => Ok(if matches!(request, CatalogueRequest::Refresh) {
+            "2 agreement=availability-unknown refresh=blocked"
+        } else {
+            "2 agreement=availability-unknown"
+        }),
+        _ => Err(ManagedCatalogue),
     }
 }
 
-/// Declare the fixed peer's laboratory scale before testing mapping availability.
-/// Preserve the operator and require a fresh revision. This grants no timing authority.
-///
+/// Declare lab UTC without changing operator or granting timing authority.
 /// # Errors
-/// Refuse a stale or inconsistent replacement before invoking the worker.
+/// Reject a stale or inconsistent replacement.
 fn declare_loopback_utc(
     authority: &mut SourcePolicyAuthority,
     original: &mut SourceConfigurationSnapshot,
     operator: Option<DeclaredOperator>,
 ) -> Result<(), SetupFailure> {
-    let replacement: SourceConfigurationSnapshot = authority
-        .replace_source_scale(original, SourceScale::UnsmearedUtc)
-        .map_err(|_| SetupFailure::ManagedPolicy)?;
+    let replacement: SourceConfigurationSnapshot =
+        authority.replace_source_scale(original, SourceScale::UnsmearedUtc)?;
     if original.same_configuration(&replacement) {
-        return Err(SetupFailure::ManagedStale);
+        return Err(ManagedStale);
     }
     if replacement.declared_operator() != operator
         || replacement.declared_scale() != SourceScale::UnsmearedUtc
     {
-        return Err(SetupFailure::ManagedPolicy);
+        return Err(ManagedPolicy);
     }
     *original = replacement;
     Ok(())
@@ -2565,37 +2850,81 @@ fn catalogue_sources(operator: Option<DeclaredOperator>) -> Result<ManagedSource
 fn managed_protected_catalogue(request: CatalogueRequest) -> Result<ExitCode, SetupFailure> {
     let operator: Option<DeclaredOperator> = match request {
         CatalogueRequest::Collect => None,
-        CatalogueRequest::Quorum => Some(DeclaredOperator::new(
-            NonZeroU64::new(44).ok_or(SetupFailure::ManagedPolicy)?,
+        CatalogueRequest::Quorum | CatalogueRequest::Refresh => Some(DeclaredOperator::new(
+            NonZeroU64::new(44).ok_or(ManagedPolicy)?,
         )),
     };
     let sources: ManagedSources = catalogue_sources(operator)?;
     let start: Instant = Instant::now();
-    let cutoff: Instant = start
-        .checked_add(PAIR_WINDOW)
-        .ok_or(SetupFailure::ManagedDeadline)?;
-    let report: ManagedProtectedCatalogueReport = match request {
-        CatalogueRequest::Collect => sources
-            .authority
-            .invoke_nts_protected_catalogue_before(&sources.expected, cutoff),
-        CatalogueRequest::Quorum => {
-            // Match the controlled projection horizon, independent of transport time.
-            let horizon: MonotonicDurationNs = MonotonicNs::new(2_000_000_000)
-                .duration_since(MonotonicNs::new(0))
-                .map_err(|_| SetupFailure::ManagedDeadline)?;
-            let quorum: ConfiguredQuorum =
-                ConfiguredQuorum::new(2).map_err(|_| SetupFailure::ManagedPolicy)?;
-            sources.authority.invoke_nts_protected_quorum_before(
-                &sources.expected,
-                cutoff,
-                horizon,
-                quorum,
-            )
+    let cutoff: Instant = start.checked_add(PAIR_WINDOW).ok_or(ManagedDeadline)?;
+    let authority: &SourcePolicyAuthority = &sources.authority;
+    let expected: &[SourceConfigurationSnapshot] = &sources.expected;
+    let refused = |e: SourceProtectedProbeFailure| catalogue_interruption(&e);
+    let single: ManagedProtectedCatalogueReport;
+    let pair: ManagedProtectedCataloguePairReport;
+    let report: &ManagedProtectedCatalogueReport = if matches!(request, CatalogueRequest::Collect) {
+        single = authority
+            .invoke_nts_protected_catalogue_before(expected, cutoff)
+            .map_err(refused)?;
+        &single
+    } else {
+        let horizon: MonotonicDurationNs = MonotonicNs::new(2_000_000_000)
+            .duration_since(MonotonicNs::new(0))
+            .map_err(|_| ManagedDeadline)?;
+        let quorum: ConfiguredQuorum = ConfiguredQuorum::new(2).map_err(|_| ManagedPolicy)?;
+        let source: SourceHandle = authority.source(0)?;
+        // The one-second fixture ceiling never authorizes an unmapped measurement.
+        let refresh: Option<(
+            FixtureConditionedCombinationParameters,
+            FixtureRootDistanceLimit,
+        )> = if matches!(request, CatalogueRequest::Refresh) {
+            let rank: FixturePrincipalParameters =
+                FixturePrincipalParameters::new(1.0, 1.0).map_err(|_| ManagedPolicy)?;
+            let filter: FixtureCombinationParameters =
+                FixtureCombinationParameters::new(2.0, 0.0).map_err(|_| ManagedPolicy)?;
+            Some((
+                FixtureConditionedCombinationParameters::new(rank, filter, 1.0)
+                    .map_err(|_| ManagedPolicy)?,
+                FixtureRootDistanceLimit::new(1.0).map_err(|_| ManagedPolicy)?,
+            ))
+        } else {
+            None
+        };
+        let outcome: CadenceRoundOutcome = scheduled_outcome(
+            &source,
+            &sources.expected[0],
+            start,
+            cutoff,
+            |driver: &mut ControlledCadence<'_>,
+             clock: &mut ControlledCadenceClock,
+             _: &mut CadencePolicyIssuer| {
+                let claim: CadenceTrigger = match refresh {
+                    Some(settings) => driver.trigger_nts_protected_refresh(
+                        clock, authority, expected, horizon, quorum, settings,
+                    ),
+                    None => driver
+                        .trigger_nts_protected_quorum(clock, authority, expected, horizon, quorum),
+                };
+                Ok((claim, None))
+            },
+        )?;
+        match (request, outcome) {
+            (CatalogueRequest::Quorum, CadenceRoundOutcome::ProtectedQuorum(result)) => {
+                single = (*result).map_err(refused)?;
+                &single
+            }
+            (CatalogueRequest::Refresh, CadenceRoundOutcome::ProtectedRefresh(result)) => {
+                pair = (*result).map_err(refused)?;
+                if pair.second().is_some() {
+                    return Err(ManagedCatalogue);
+                }
+                pair.first()
+            }
+            _ => return Err(ManagedCadence),
         }
-    }
-    .map_err(|failure: SourceProtectedProbeFailure| catalogue_interruption(&failure))?;
-    check_catalogue([Some(&report)], &sources, start, cutoff)?;
-    let outcome: &str = catalogue_outcome(request, &report)?;
+    };
+    check_catalogue([Some(report)], &sources, start, cutoff)?;
+    let outcome: &str = catalogue_outcome(request, report)?;
     writeln!(
         io::stderr().lock(),
         "scope=managed-protected-catalogue-native jobs=2 receipts=6 associations=2 \
@@ -2603,16 +2932,13 @@ fn managed_protected_catalogue(request: CatalogueRequest) -> Result<ExitCode, Se
          measurement=mapping-unavailable eligible=0 quorum={outcome} fresh_sync=0 \
          observer_close_error=none"
     )
-    .map_err(|_| SetupFailure::PeerWitness)?;
+    .map_err(|_| PeerWitness)?;
     Ok(ExitCode::SUCCESS)
 }
 
-/// Inspect both original policy records after the final joined processing read.
-/// Six ordinary attempted sends must advance each record from one to seven.
-/// Only the last pre-send bracket anchors its one-millisecond spacing floor.
-///
+/// Check six sends per position after processing, from revision one to seven.
 /// # Errors
-/// Refuse a missing, late, reset or inconsistent record without changing the debit.
+/// Reject late or missing records and a wrong final one-millisecond floor.
 fn check_catalogue_debits(
     sources: &ManagedSources,
     last: &ManagedProtectedCatalogueReport,
@@ -2621,21 +2947,20 @@ fn check_catalogue_debits(
 ) -> Result<(), SetupFailure> {
     for (position, (job, peer)) in last.series().iter().zip(sources.peers).enumerate() {
         let ManagedProtectedTerminal::Ordinary(receipt) = job.terminal() else {
-            return Err(SetupFailure::ManagedCatalogue);
+            return Err(ManagedCatalogue);
         };
         let [sent, ..]: [SoftwareClock; 3] = receipt.application_clock_captures();
         let interval: Duration = Duration::from_millis(1);
         let due: Instant = sent
             .monotonic_after()
             .checked_add(interval)
-            .ok_or(SetupFailure::ManagedDeadline)?;
+            .ok_or(ManagedDeadline)?;
         let snapshot: SourcePolicySnapshot = sources
             .authority
             .source(position)
-            .and_then(|source: SourceHandle| source.policy_snapshot(peer))
-            .map_err(|_| SetupFailure::ManagedPolicy)?;
+            .and_then(|source: SourceHandle| source.policy_snapshot(peer))?;
         if snapshot.captured_at() < processed || snapshot.captured_at() >= cutoff {
-            return Err(SetupFailure::ManagedDeadline);
+            return Err(ManagedDeadline);
         }
         for record in [snapshot.source(), snapshot.endpoint()] {
             if record.revision() != 7
@@ -2645,35 +2970,29 @@ fn check_catalogue_debits(
                 || record.unavailable()
                 || record.refused()
             {
-                return Err(SetupFailure::ManagedPolicy);
+                return Err(ManagedPolicy);
             }
         }
     }
     Ok(())
 }
 
-/// Acquire both positions twice using one Engine owner and no quorum.
-/// Both rounds must retain complete, authenticated but unmapped histories.
-///
+/// Collect two unmapped passes without a vote or retry.
 /// # Errors
-/// Preserve initial or later interruption and shared retirement before any
-/// success record. A missing second pass never starts a replacement request.
+/// Reject incomplete histories, interruptions or failed observer close.
 fn managed_protected_catalogue_pair() -> Result<ExitCode, SetupFailure> {
     let sources: ManagedSources = catalogue_sources(None)?;
     let start: Instant = Instant::now();
-    let cutoff: Instant = start
-        .checked_add(PAIR_WINDOW)
-        .ok_or(SetupFailure::ManagedDeadline)?;
+    let cutoff: Instant = start.checked_add(PAIR_WINDOW).ok_or(ManagedDeadline)?;
     let pair: ManagedProtectedCataloguePairReport = sources
         .authority
         .invoke_nts_protected_catalogue_pair_before(&sources.expected, cutoff)
         .map_err(|failure: SourceProtectedProbeFailure| catalogue_interruption(&failure))?;
     let processed: Instant =
         check_catalogue([Some(pair.first()), pair.second()], &sources, start, cutoff)?;
-    let second: &ManagedProtectedCatalogueReport =
-        pair.second().ok_or(SetupFailure::ManagedCatalogue)?;
+    let second: &ManagedProtectedCatalogueReport = pair.second().ok_or(ManagedCatalogue)?;
     if pair.intermediate_decision(1).is_some() || pair.intermediate_members(1).is_some() {
-        return Err(SetupFailure::ManagedCatalogue);
+        return Err(ManagedCatalogue);
     }
     for report in [pair.first(), second] {
         catalogue_outcome(CatalogueRequest::Collect, report)?;
@@ -2686,7 +3005,7 @@ fn managed_protected_catalogue_pair() -> Result<ExitCode, SetupFailure> {
          policy_debits=retained measurement=mapping-unavailable eligible=0 quorum=unrequested \
          fresh_sync=0 observer_close_error=none"
     )
-    .map_err(|_| SetupFailure::PeerWitness)?;
+    .map_err(|_| PeerWitness)?;
     Ok(ExitCode::SUCCESS)
 }
 
@@ -2715,6 +3034,17 @@ fn run(mode: &Mode) -> Result<ExitCode, SetupFailure> {
         Mode::LoopbackEof => loopback_eof(),
         Mode::ManagedProtectedEof => managed_protected_eof(),
         Mode::ManagedProtected(witness) => managed_protected(*witness),
+        Mode::ManagedMaintenance => {
+            let pair: ManagedSources = catalogue_sources(None)?;
+            let anchor: SourceHandle = pair.authority.source(0)?;
+            managed_cadence(
+                &pair.authority,
+                &anchor,
+                &pair.expected,
+                pair.peers[1],
+                false,
+            )
+        }
         Mode::ManagedProtectedPair => managed_protected_pair(),
         Mode::ManagedProtectedCataloguePair => managed_protected_catalogue_pair(),
         Mode::ManagedProtectedCatalogue(request) => managed_protected_catalogue(*request),

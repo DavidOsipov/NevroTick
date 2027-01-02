@@ -66,18 +66,30 @@ fn assert_publication<'a>(
     expected: (usize, usize),
     original_expiry: Instant,
 ) -> Result<(), Failure> {
-    assert_eq!(candidate.cookies.len(), expected.0);
+    assert_eq!(candidate.material.cookies.len(), expected.0);
     assert_eq!(
         candidate
+            .material
             .cookies
             .iter()
             .map(|body| body.len())
             .sum::<usize>(),
         expected.1
     );
-    let vector_address = candidate.cookies.as_ptr();
-    let body_addresses: Vec<_> = candidate.cookies.iter().map(|body| body.as_ptr()).collect();
-    let association = AssociationOwner::receive(config, control, provider, candidate)?;
+    let vector_address: *const Zeroizing<Vec<u8>> = candidate.material.cookies.as_ptr();
+    let body_addresses: Vec<*const u8> = candidate
+        .material
+        .cookies
+        .iter()
+        .map(|body| body.as_ptr())
+        .collect();
+    assert!(control.origin_ke.profile.get().is_none());
+    let association: AssociationOwner<'_> =
+        AssociationOwner::receive(config, control, provider, candidate)?;
+    assert!(std::ptr::eq(
+        association.publication.profile,
+        control.origin_ke.profile.get().ok_or(Failure::Control)?,
+    ));
     assert_eq!(association.cookie_population()?, expected);
     assert_eq!(
         association.receiving_population(control)?.counts(),
@@ -379,7 +391,7 @@ fn receiving_boundary_accepts_aggregate_and_endpoint_neighbors() -> Result<(), F
         for port in [1, 123, 65_535] {
             let control = Control::new(origin)?;
             let mut candidate = component(&config, &control, &provider, cookies());
-            candidate.udp.set_port(port);
+            candidate.material.udp.set_port(port);
             assert_publication(
                 &config,
                 &control,
@@ -412,7 +424,7 @@ fn rejected_endpoint_preserves_atomic_publication() -> Result<(), Failure> {
             let control = Control::new(origin)?;
             let original_expiry = control.expiry;
             let mut candidate = component(&config, &control, &provider, cookies());
-            candidate.udp = udp;
+            candidate.material.udp = udp;
             assert!(matches!(
                 AssociationOwner::receive(&config, &control, &provider, candidate),
                 Err(Failure::Endpoint)
@@ -452,7 +464,7 @@ fn rejected_expiry_binding_preserves_atomic_publication() -> Result<(), Failure>
         let control = Control::new(origin)?;
         let original_expiry = control.expiry;
         let mut candidate = component(&config, &control, &provider, cookies());
-        candidate.expiry = if later {
+        candidate.material.expiry = if later {
             original_expiry.checked_add(Duration::from_nanos(1))
         } else {
             original_expiry.checked_sub(Duration::from_nanos(1))

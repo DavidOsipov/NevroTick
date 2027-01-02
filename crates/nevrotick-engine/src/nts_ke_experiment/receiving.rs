@@ -26,6 +26,7 @@ use crate::{
 use crate::{SourcePolicyError, SourceScale};
 
 pub(super) mod history;
+pub(crate) use history::mapping::CalendarBarrier;
 pub(super) use history::mapping::HistoryClock;
 pub(super) use history::mapping::HistoryMappingLease;
 #[cfg(test)]
@@ -119,7 +120,7 @@ pub enum ProtectedReceiptAdmission {
     /// The original association or invocation already consumed its history opportunity.
     HistoryDuplicate,
     /// A contributor or delay donor still covered the first send.
-    /// A nonvoting position cannot displace even a single live historical row.
+    /// A missing timestamp cannot displace a live historical row.
     HistoryPresent,
     /// This original committed one historical row in the source's actual Core history.
     /// The retained report grants no current eligibility or permission to correct the clock.
@@ -500,8 +501,8 @@ pub(super) struct AcquisitionBoundary {
 pub(super) struct ManagedReceivingContext {
     /// Exact definition as issued before the job entered the worker.
     definition: ConfiguredKePreview,
-    /// Original association identity to which the committed facts must belong.
-    association: Arc<()>,
+    /// Retain this job's original full authentication until the decision.
+    origin_ke: Arc<super::KeOrigin>,
     /// Actual stop authority shared with the current observer and worker.
     scope: Arc<StopScope>,
     /// Full-job exclusive cutoff, already clamped to the owner's original cutoff.
@@ -520,6 +521,9 @@ pub(super) struct ManagedReceivingContext {
     /// Controlled challenge to original issuer identity at the closing check.
     #[cfg(test)]
     history_closing_mapping: Option<HistoryMappingLease>,
+    /// A controlled collector can watch the actual provider without keeping it alive.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) provider_witness: Option<std::sync::Weak<()>>,
     /// Controlled issuer bound before acquisition. This input has no native route.
     #[cfg(test)]
     fixture: Option<fixture::FixtureMappingLease>,
@@ -791,6 +795,13 @@ struct ReceivingGuards<'a> {
 }
 
 impl ManagedReceivingContext {
+    /// Isolate post-retirement custody faults in the controlled collector.
+    /// This grants no access to the worker or any public diagnostic.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(super) fn fixture_origin_ke(&mut self) -> &mut Arc<super::KeOrigin> {
+        &mut self.origin_ke
+    }
+
     /// Retain original receiving authority while the checked job is still owned.
     pub(super) fn from_prepared(
         definition: &ConfiguredKePreview,
@@ -799,7 +810,7 @@ impl ManagedReceivingContext {
     ) -> Self {
         Self {
             definition: definition.receiving_definition(),
-            association: Arc::clone(&control.first_receipt_identity),
+            origin_ke: Arc::clone(&control.origin_ke),
             scope: Arc::clone(&control.stop_scope),
             deadline: control.expiry,
             history_mapping,
@@ -810,6 +821,8 @@ impl ManagedReceivingContext {
             history_publication_reads: None,
             #[cfg(test)]
             history_closing_mapping: None,
+            #[cfg(all(test, any(windows, target_os = "linux")))]
+            provider_witness: None,
             #[cfg(test)]
             fixture: None,
             #[cfg(test)]
@@ -837,7 +850,11 @@ impl ManagedReceivingContext {
             Result<AcquisitionBoundary, ProtectedReceiptAdmission>,
         >,
     ) -> Result<Self, ProtectedReceiptAdmission> {
-        attempt.bind_original(self.definition.snapshot(), &self.association, self.origin)?;
+        attempt.bind_original(
+            self.definition.snapshot(),
+            &self.origin_ke.identity,
+            self.origin,
+        )?;
         Ok(Self {
             #[cfg(any(windows, all(test, target_os = "linux")))]
             preceding_capture,
@@ -1033,7 +1050,9 @@ impl ManagedReceivingContext {
 
     /// Check the original facts and current ownership under both retained gates.
     /// # Errors
-    /// Refuse closed control, foreign receipt, or changed source or endpoint policy.
+    /// Refuse closed control, foreign receipt, changed source or endpoint
+    /// policy, or detached authentication. An unavailable native observation
+    /// remains an unavailable observation, never a new TLS decision.
     fn check_current(
         &self,
         guards: &ReceivingGuards<'_>,
@@ -1045,7 +1064,7 @@ impl ManagedReceivingContext {
             return Err(ProtectedReceiptAdmission::ControlUnavailable);
         }
         let history: &ProtectedHistory = original.history();
-        if !history.belongs_to_association(&self.association)
+        if !history.belongs_to_association(&self.origin_ke.identity)
             || !original
                 .configuration()
                 .same_configuration(self.definition.snapshot())
@@ -1058,7 +1077,16 @@ impl ManagedReceivingContext {
         guards
             .policy
             .check_receipt(history.endpoints().1, policy)
-            .map_err(ProtectedReceiptAdmission::SourcePolicy)
+            .map_err(ProtectedReceiptAdmission::SourcePolicy)?;
+        let original: &super::profile::StrictProfile = self
+            .origin_ke
+            .profile
+            .get()
+            .ok_or(ProtectedReceiptAdmission::ForeignReceipt)?;
+        if history.authentication() != original.history() {
+            return Err(ProtectedReceiptAdmission::ForeignReceipt);
+        }
+        Ok(())
     }
 }
 

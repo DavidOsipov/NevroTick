@@ -68,7 +68,9 @@ mod reached {
     };
     use crate::nts_ke_experiment::job::{NormalOperation, ProtectedRequests, ReceivingOutcome};
     use crate::nts_ke_experiment::power_target::ActivePower;
-    use crate::nts_ke_experiment::profile::{CertificateTimeProvenance, FullAuthenticationBracket};
+    use crate::nts_ke_experiment::profile::{
+        AuthenticationHistory, CertificateTimeProvenance, FullAuthenticationBracket,
+    };
     #[cfg(any(windows, all(test, target_os = "linux")))]
     use crate::nts_ke_experiment::receiving::AcquisitionBoundary;
     use crate::nts_ke_experiment::receiving::{
@@ -318,6 +320,9 @@ mod reached {
         pub(super) identity: Arc<()>,
         /// Exact before/after software captures and expected complete packet length.
         pub(super) send: Option<(ProtectedClockCapture, ProtectedClockCapture, usize)>,
+        /// Only an explicitly controlled loopback peer can supply the fixture wall.
+        #[cfg(test)]
+        pub(super) fixture_wall: Option<std::time::SystemTime>,
     }
 
     /// Bind the reported local endpoint to the original ephemeral bind request.
@@ -366,10 +371,12 @@ mod reached {
                 remote,
                 identity: Arc::new(()),
                 send: None,
+                #[cfg(test)]
+                fixture_wall: None,
             })
         }
 
-        /// Select a sealed read for a single scripted restriction. The observer
+        /// Select a sealed read for a single scripted response. The observer
         /// reports consumption without sampling or moving the ledger's guard.
         #[cfg(test)]
         fn control_stage_clock(&self) -> (InstantRead, Option<ReadCount>) {
@@ -431,8 +438,17 @@ mod reached {
             association.invoke_guarded(ticket, sender)
         }
 
-        /// Capture the original send boundary using the selected actual adapter.
-        fn capture_send_clock(&self) -> ProtectedClockCapture {
+        /// Capture each actual socket boundary. A controlled wall supplies
+        /// only a software bracket and never claims a native observation.
+        fn capture_clock(&self) -> ProtectedClockCapture {
+            #[cfg(test)]
+            if let Some(utc) = self.fixture_wall {
+                return ProtectedClockCapture::software_only(SoftwareClock {
+                    mono: Instant::now(),
+                    utc,
+                    mono_after: Instant::now(),
+                });
+            }
             match &self.io {
                 #[cfg(any(windows, all(test, target_os = "linux")))]
                 Io::Native(_) => ProtectedClockCapture::capture(),
@@ -447,7 +463,7 @@ mod reached {
                 #[cfg(any(windows, all(test, target_os = "linux")))]
                 Io::Native(socket) => {
                     let result = socket.try_recv_from(buffer);
-                    let observed: ProtectedClockCapture = ProtectedClockCapture::capture();
+                    let observed: ProtectedClockCapture = self.capture_clock();
                     (classify_read(result), observed)
                 }
                 #[cfg(test)]
@@ -576,7 +592,7 @@ mod reached {
             if remote != backend.remote || backend.send.is_some() {
                 return Err(Failure::Endpoint);
             }
-            let before: ProtectedClockCapture = backend.capture_send_clock();
+            let before: ProtectedClockCapture = backend.capture_clock();
             #[cfg(test)]
             let before: ProtectedClockCapture = match &backend.io {
                 #[cfg(any(windows, all(test, target_os = "linux")))]
@@ -625,7 +641,7 @@ mod reached {
                 #[cfg(any(windows, all(test, target_os = "linux")))]
                 Io::Native(socket) => {
                     let result: io::Result<usize> = socket.try_send_to(packet, remote);
-                    let after: ProtectedClockCapture = ProtectedClockCapture::capture();
+                    let after: ProtectedClockCapture = backend.capture_clock();
                     let outcome: SendOutcome = match result {
                         Ok(length) => SendOutcome::Completed(length),
                         Err(error) => SendOutcome::Failed(error.kind()),
@@ -646,7 +662,7 @@ mod reached {
             }
             // The scripted backend keeps its original capture after send accounting.
             let after: ProtectedClockCapture =
-                native_after.unwrap_or_else(|| backend.capture_send_clock());
+                native_after.unwrap_or_else(|| backend.capture_clock());
             let control: &Control = guard.control.control;
             drop(guard);
             backend.send = Some((before, after, packet.len()));
@@ -729,6 +745,9 @@ mod reached {
 
     /// Raw operation result. Only the retiring wrapper can issue a protected completion.
     pub(super) struct OperationCompletion<'control> {
+        /// Test clock only. Never turn the observer into a commit decision.
+        #[cfg(test)]
+        terminal_at: Option<Instant>,
         /// Original packet admission, even if final acceptance later fails.
         pub(super) history: OperationHistory<'control>,
         /// Private preallocated pool transfer, unavailable to a raw history observer.
@@ -885,10 +904,8 @@ mod reached {
         configuration: Option<SourceConfigurationSnapshot>,
         /// Original policy epochs from the actual correlated submission.
         policy: Option<ProtectedReceiptPolicy>,
-        /// The actual publishing association's original accepted KE provenance.
-        certificate_time_provenance: CertificateTimeProvenance,
-        /// The same association's original checked handshake readings.
-        full_authentication_bracket: Option<FullAuthenticationBracket>,
+        /// The publishing association's original historical authentication.
+        authentication: AuthenticationHistory,
     }
 
     /// Genuine first-leg commit that left the original invocation published.
@@ -934,10 +951,8 @@ mod reached {
         receipt: Receipt,
         /// Historical identity of the exact Control that published this association.
         ke_association_identity: Arc<()>,
-        /// Original KE verifier and time input, with no current trust or date claim.
-        certificate_time_provenance: CertificateTimeProvenance,
-        /// The original handshake bracket, independent of UDP receipt and commit times.
-        full_authentication_bracket: Option<FullAuthenticationBracket>,
+        /// Redacted packet facts to match against the original at collection.
+        authentication: AuthenticationHistory,
         /// The guarded terminal decision, separate from the receipt age reference.
         committed_at: Instant,
         /// Checked historical pool entries/bytes, including duplicate entries.
@@ -1631,18 +1646,23 @@ mod reached {
             )
         }
 
+        /// Borrow no issuer or certificate when projecting the historical facts.
+        pub(in super::super) const fn authentication(&self) -> AuthenticationHistory {
+            self.authentication
+        }
+
         /// Return the original KE provenance retained at the protected commit.
         pub(in super::super) const fn certificate_time_provenance(
             &self,
         ) -> CertificateTimeProvenance {
-            self.certificate_time_provenance
+            self.authentication().provenance()
         }
 
         /// Return the original KE bracket retained at the protected commit.
         pub(in super::super) const fn full_authentication_bracket(
             &self,
         ) -> Option<FullAuthenticationBracket> {
-            self.full_authentication_bracket
+            self.authentication().bracket()
         }
 
         /// Borrow only the unchanged CLI count projection of this owning history.
@@ -1779,8 +1799,7 @@ mod reached {
                 committed_at,
                 configuration,
                 policy,
-                certificate_time_provenance: association.certificate_time_provenance(),
-                full_authentication_bracket: association.full_authentication_bracket(),
+                authentication: association.authentication_history(),
             }))
         }
 
@@ -1806,6 +1825,10 @@ mod reached {
             self,
             association: &mut AssociationOwner<'_>,
         ) -> Result<CommittedProtected<'control>, Failure> {
+            #[cfg(test)]
+            if let Some(at) = self.operation.terminal_at {
+                return self.commit_observing(association, || -> Instant { at });
+            }
             self.commit_observing(association, Instant::now)
         }
 
@@ -1838,7 +1861,7 @@ mod reached {
             receiving.historical_context(control)?;
             if !Arc::ptr_eq(
                 &first.history.ke_association_identity,
-                &control.first_receipt_identity,
+                &control.origin_ke.identity,
             ) || first.history.receipt != association.previous_history_receipt()?
             {
                 return Err(Failure::Control);
@@ -1884,13 +1907,14 @@ mod reached {
                 committed_at,
                 configuration,
                 policy,
-                certificate_time_provenance: association.certificate_time_provenance(),
-                full_authentication_bracket: association.full_authentication_bracket(),
+                authentication: association.authentication_history(),
             })
         }
         /// Only completed socket/runtime retirement permits making the ledger transfer.
         fn into_retired(self) -> RetiredOperation<'control> {
             let OperationCompletion {
+                #[cfg(test)]
+                    terminal_at: _,
                 history,
                 replacement,
                 submission,
@@ -2021,9 +2045,8 @@ mod reached {
                     transmitted: true,
                 },
                 receipt,
-                ke_association_identity: Arc::clone(&control.first_receipt_identity),
-                certificate_time_provenance: self.certificate_time_provenance,
-                full_authentication_bracket: self.full_authentication_bracket,
+                ke_association_identity: Arc::clone(&control.origin_ke.identity),
+                authentication: self.authentication,
                 committed_at: self.committed_at,
                 population: (cookies, cookie_bytes),
                 send_before,
@@ -2283,6 +2306,12 @@ mod reached {
             };
         let (cookies, cookie_bytes): (usize, usize) = replacement.population();
         Ok(Some(SelectedOperation::Ordinary(OperationCompletion {
+            #[cfg(test)]
+            terminal_at: match &reply.backend.io {
+                #[cfg(any(windows, target_os = "linux"))]
+                Io::Native(_) => None,
+                Io::Script(script) => script.terminal_at,
+            },
             history: OperationHistory {
                 control,
                 receipt,

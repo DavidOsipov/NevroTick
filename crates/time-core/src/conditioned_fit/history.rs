@@ -1965,6 +1965,30 @@ pub(crate) mod agreement {
             self.measured.is_none()
         }
 
+        /// Replace this position's declaration only. The acquisition owner
+        /// verifies all receipts and supplies the original leading send.
+        /// Refuse a different identity or policy, reused association, late
+        /// projection or a send outside the interval since the previous close.
+        pub(crate) fn replace_unmeasured(
+            &self,
+            declaration: FixtureSeriesDeclaration,
+            sent: MonotonicNs,
+            floor: MonotonicNs,
+            anchor: &FixtureConditionedView<'_>,
+        ) -> Option<Self> {
+            if sent < floor
+                || sent > anchor.fit.projected_at()
+                || declaration.operator != self.declaration.operator
+                || declaration.horizon != self.declaration.horizon
+                || !declaration
+                    .chart
+                    .advances_association_of(self.declaration.chart)
+            {
+                return None;
+            }
+            Self::unmeasured(declaration, self.declaration.chart.logical_source(), anchor)
+        }
+
         /// Equality at the earliest original cutoff is still live.
         pub(crate) fn expired_at(&self, at: MonotonicNs) -> bool {
             at > self.declaration.through

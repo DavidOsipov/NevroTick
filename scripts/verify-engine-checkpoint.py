@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import fcntl
 import hashlib
+import json
 import os
 from pathlib import Path
 import pwd
@@ -20,7 +21,7 @@ import signal
 import stat
 import sys
 import time
-from typing import NamedTuple
+from typing import Callable, NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 SECONDS = {"preflight": 120, "run": 750}
@@ -95,17 +96,43 @@ def _debit(left: Balance, action: str, candidate: str) -> Balance:
     return after
 
 
-def _receipt(slot: Path, action: str, result: str) -> str:
-    """Bind success to all original outputs. Recompute on status and before any subsequent debit."""
+def _outputs(action: str) -> list[str]:
+    """Return the closed roster in the original successful receipt order."""
     files = ["candidate", "launch", "boundary-control", "limits", "reader-list"]
     if action == "run":
         files.extend(f"reader-{n}" for n in range(1, 8))
         files.extend(("format", "clippy", "list", "test"))
+    return [stem + ".json" for stem in files]
+
+
+def _receipt(slot: Path, action: str, result: str, owed: dict[str, bytes] | None = None) -> str:
+    """Seal the original outputs and recompute before status or another debit.
+
+    Only a failure permits partial output. Include each name as well as its
+    digest so equal bytes in different phases cannot substitute for one another.
+    """
     seal = hashlib.sha256((action + " " + result).encode())
-    for stem in files:
-        # Successful responses are small. Refuse oversized serialized logs even after a zero exit.
-        raw = _read(slot / (stem + ".json"), 16 * 1024**2)
-        seal.update(hashlib.sha256(raw.encode("ascii")).digest())
+    files = _outputs(action)
+    if result == "failed":
+        present: set[str] = set()
+        with os.scandir(slot) as entries:
+            for entry in entries:
+                if entry.name in ("failure", "result"):
+                    continue
+                if entry.name not in files:
+                    raise Refused("unexpected failure evidence")
+                present.add(entry.name)
+        files = ["failure", *sorted(present)]
+    if owed is not None and owed.keys() != set(files):
+        raise Refused("incomplete output inventory")
+    for name in files:
+        raw = _read(slot / name, 512 if name == "failure" else 16 * 1024**2)
+        digest = hashlib.sha256(raw.encode("ascii")).digest()
+        if owed is not None and owed[name] != digest:
+            raise Refused("changed output before sealing")
+        if result == "failed":
+            seal.update(name.encode("ascii") + b"\0")
+        seal.update(digest)
     return result + " " + seal.hexdigest()
 
 
@@ -148,7 +175,8 @@ def _balance(directory: Path, grant: str) -> tuple[Balance, int, str]:
         result = receipt.partition(" ")[0]
         success = result == "complete" if action == "run" else (
             re.fullmatch(DIGEST, result) and candidate in ("-", result))
-        if receipt != "failed" and (not success or receipt != _receipt(slot, action, result)):
+        failure = re.fullmatch("failed " + DIGEST, receipt)
+        if not (success or failure) or receipt != _receipt(slot, action, result):
             raise Refused("invalid status or changed evidence")
         left = left._replace(last=result)
     return left, count, candidate
@@ -190,23 +218,39 @@ def checkpoint(directory: Path, action: str) -> int:
                         and _read(directory / "budget") == grant
                         and _read(reservation) == action + " " + grant)
 
+            owed: dict[str, bytes] = {}
+
+            def capture(path: Path) -> Callable[[dict], None]:
+                """Register the original response before dispatch and return its single writer."""
+                if path.parent != slot or path.name not in _outputs(action) or path.name in owed:
+                    raise Refused("unexpected worker output")
+                owed[path.name] = b""
+
+                def publish(value: dict) -> None:
+                    """Only a complete durable write may satisfy this output obligation."""
+                    payload = json.dumps(value, indent=2)
+                    digest = hashlib.sha256(payload.encode("ascii")).digest()
+                    _write(path, payload, held)
+                    owed[path.name] = digest
+
+                return publish
+
             print(f"reserved={SECONDS[action]}s attempt={slot.name} remaining={left[:3]}", flush=True)
             deadline = started + SECONDS[action]
             previous = signal.signal(signal.SIGALRM, _timeout)
+            returned = False
+            worker: dict = {}
             try:
                 signal.setitimer(signal.ITIMER_REAL, max(0.001, deadline - time.monotonic() - 10))
                 worker = runpy.run_path(str(ROOT / "scripts/engine_checkpoint.py"))
-                result = worker["verify"](slot, action, expected, deadline - 15, current)
+                result = worker["verify"](slot, action, expected, deadline - 15, current, capture)
                 if not current() or time.monotonic() >= deadline:
                     raise Refused("campaign changed or expired")
                 if not re.fullmatch(DIGEST, result) or expected not in ("-", result):
                     raise Refused("candidate result differs")
-                receipt = _receipt(slot, action, "complete" if action == "run" else result)
+                returned = True
+                receipt = _receipt(slot, action, "complete" if action == "run" else result, owed)
             except Exception as error:
-                # The worker writes this marker before acquiring disposable resources.
-                # An unknown cleanup state is deliberately left without a terminal record.
-                if current() and not _unresolved(slot):
-                    _write(slot / "result", "failed", held)
                 # Give a stable call site without echoing untrusted paths, raw inputs or credentials.
                 frames = []
                 frame = error.__traceback__
@@ -215,7 +259,21 @@ def checkpoint(directory: Path, action: str) -> int:
                     if name in ("engine_checkpoint.py", "verify-engine-checkpoint.py"):
                         frames.append(f"{name}:{frame.tb_lineno}")
                     frame = frame.tb_next
-                print(f"incomplete: {type(error).__name__} at {' '.join(frames[-3:])}", file=sys.stderr)
+                kind = type(error).__name__
+                if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,63}", kind):
+                    kind = "Error"
+                diagnostic = f"incomplete: {kind} at {' '.join(frames[-3:])}"
+                print(diagnostic, file=sys.stderr)
+                # An incomplete write, lost output, failed success readback or
+                # uncertain retirement leaves the original charge unresolved.
+                if (current() and not _unresolved(slot)
+                        and not isinstance(error, worker.get("UnconfirmedRetirement", ()))):
+                    _write(slot / "failure", diagnostic, held)
+                    if not returned and all(owed.values()):
+                        owed["failure"] = hashlib.sha256(diagnostic.encode("ascii")).digest()
+                        failure = _receipt(slot, action, "failed", owed)
+                        if current() and not _unresolved(slot) and time.monotonic() < deadline:
+                            _write(slot / "result", failure, held)
                 return 1
             finally:
                 signal.setitimer(signal.ITIMER_REAL, 0)
