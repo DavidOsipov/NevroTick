@@ -11,11 +11,12 @@ use crate::{
     SoftwareClock, SourceAddressSet, SourceConfigurationSnapshot, SourceHandle,
     SourcePolicyAuthority, SourcePolicyError, SourcePolicyLimits, Status,
     cadence::{
-        CadenceActivation, CadenceActivity, CadenceClaimIdentity, CadenceEvidence,
-        CadenceFrameIdentity, CadenceObservation, CadencePolicyIssuer, CadenceRefusal,
+        CadenceActivation, CadenceActivity, CadenceClaimIdentity, CadenceDeferral, CadenceEvidence,
+        CadenceFrameIdentity, CadenceHold, CadenceObservation, CadencePolicyIssuer, CadenceRefusal,
         CadenceRoundCompletion, CadenceRoundOutcome, CadenceRoundReceipt, CadenceRoundStart,
-        CadenceRoundWork, CadenceStatus, CadenceTiming, CadenceTrigger, CadenceUpdate,
-        ControlledCadence, ControlledCadenceClock,
+        CadenceRoundWork, CadenceStatus, CadenceTiming,
+        CadenceTrigger::{self, RoundInFlight},
+        CadenceUpdate, ControlledCadence, ControlledCadenceClock,
     },
     series::TestFinalGuardEvent,
 };
@@ -475,6 +476,7 @@ fn no_commit_retains_unspent_and_spent_a() -> Check<()> {
                 CadenceTrigger::Claimed
             );
         }
+        let hold: CadenceHold = driver.defer(&issuer, &a, &clock, CadenceDeferral::Pause)?;
         let previous: CadenceStatus = driver.status(&clock)?;
         let candidate: NonZeroU64 = NonZeroU64::new(2).ok_or(PilotError::InternalState)?;
         let b: CadenceUpdate = issuer.issue(
@@ -497,6 +499,14 @@ fn no_commit_retains_unspent_and_spent_a() -> Check<()> {
         assert_eq!(uncertain.activity, CadenceActivity::Indeterminate);
         assert_eq!(uncertain.saved, previous.saved);
         assert_eq!(
+            driver.resume(&issuer, &a, &clock, &hold),
+            Err(CadenceRefusal::Observation)
+        );
+        assert!(matches!(
+            driver.defer(&issuer, &a, &clock, CadenceDeferral::Pause),
+            Err(CadenceRefusal::Observation)
+        ));
+        assert_eq!(
             driver.trigger_with_entropy(&clock, checked_config(&[next])?, count_entropy(&calls)),
             CadenceTrigger::Unreconciled
         );
@@ -508,6 +518,7 @@ fn no_commit_retains_unspent_and_spent_a() -> Check<()> {
         assert_eq!(calls.get(), u8::from(spent_a));
         driver.observe(&issuer.observe(&b, CadenceEvidence::NotCommitted)?, &clock)?;
         assert_eq!(driver.readback(&a, &clock)?, previous);
+        driver.resume(&issuer, &a, &clock, &hold)?;
         assert_eq!(
             driver.observe(&delayed, &clock),
             Err(CadenceRefusal::Observation)
@@ -603,7 +614,14 @@ fn foreign_and_withdrawn_frames_do_not_bind() -> Check<()> {
     );
     let prior_timing: CadenceTiming =
         CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?;
-    clock.withdraw();
+    withdraw_paused_owner(
+        &mut driver,
+        &issuer,
+        &foreign_issuer,
+        &a,
+        &mut clock,
+        &foreign_clock,
+    )?;
     let revision: NonZeroU64 = NonZeroU64::new(2).ok_or(PilotError::InternalState)?;
     assert!(matches!(
         issuer.issue(&clock, Some(NonZeroU64::MIN), revision, prior_timing),
@@ -623,6 +641,47 @@ fn foreign_and_withdrawn_frames_do_not_bind() -> Check<()> {
     assert!(!driver.status(&clock)?.claimed);
     fixture.assert_untouched(first, first_peer)?;
     fixture.assert_untouched(next, next_peer)?;
+    Ok(())
+}
+
+/// Withhold the exact frame after attempting to transfer a pause to
+/// another authority with identical labels.
+/// # Errors
+/// Preserve refusal of the valid pause or the original installed readback.
+/// # Panics
+/// Reject a foreign change or release after frame withdrawal.
+fn withdraw_paused_owner(
+    driver: &mut ControlledCadence<'_>,
+    issuer: &CadencePolicyIssuer,
+    foreign_issuer: &CadencePolicyIssuer,
+    update: &CadenceUpdate,
+    clock: &mut ControlledCadenceClock,
+    foreign_clock: &ControlledCadenceClock,
+) -> Check<()> {
+    let installed: CadenceStatus = driver.readback(update, clock)?;
+    assert!(matches!(
+        driver.defer(foreign_issuer, update, clock, CadenceDeferral::Pause),
+        Err(CadenceRefusal::PolicyIssuer)
+    ));
+    assert_eq!(driver.readback(update, clock)?, installed);
+    let hold: CadenceHold = driver.defer(issuer, update, clock, CadenceDeferral::Pause)?;
+    assert_eq!(
+        driver.resume(foreign_issuer, update, clock, &hold),
+        Err(CadenceRefusal::PolicyIssuer)
+    );
+    assert_eq!(
+        driver.resume(issuer, update, foreign_clock, &hold),
+        Err(CadenceRefusal::ClockFrame)
+    );
+    assert_eq!(
+        driver.readback(update, clock)?.deferral,
+        Some(CadenceDeferral::Pause)
+    );
+    clock.withdraw();
+    assert_eq!(
+        driver.resume(issuer, update, clock, &hold),
+        Err(CadenceRefusal::ClockFrame)
+    );
     Ok(())
 }
 
@@ -913,6 +972,70 @@ fn check_address_edges() -> Check<()> {
     Ok(())
 }
 
+/// Neither expiry nor early release may move a future due time. A replayed
+/// release must name the exact hold even for two identical manual pauses.
+/// # Errors
+/// Preserve setup, policy and observation failures.
+/// # Panics
+/// Reject unexpected admission, debit, timing changes or lost deferral.
+fn check_deferral_before_due() -> Check<()> {
+    let fixture: Fixture = Fixture::new()?;
+    let (now, expiry, cutoff): (Instant, Instant, Instant) = window()?;
+    let due: Instant = tick_after(tick_after(expiry)?)?;
+    let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, now);
+    let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
+    let update: CadenceUpdate = install_a(
+        &mut issuer,
+        &clock,
+        &mut driver,
+        CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
+    )?;
+    let original: CadenceStatus = driver.readback(&update, &clock)?;
+    let request: CadenceDeferral = CadenceDeferral::PostponeUntil(expiry);
+    let first: CadenceHold = driver.defer(&issuer, &update, &clock, request)?;
+    clock.advance_to(expiry)?;
+    for elapsed in [now, expiry] {
+        assert!(matches!(
+            driver.defer(
+                &issuer,
+                &update,
+                &clock,
+                CadenceDeferral::PostponeUntil(elapsed)
+            ),
+            Err(CadenceRefusal::Timing)
+        ));
+    }
+    clock.advance_to(tick_after(expiry)?)?;
+    require_fenced(&fixture, &mut driver, &clock, CadenceTrigger::Early)?;
+    assert_eq!(driver.readback(&update, &clock)?, original);
+    let old: CadenceHold = driver.defer(&issuer, &update, &clock, CadenceDeferral::Pause)?;
+    let recovered: CadenceHold = driver.defer(&issuer, &update, &clock, CadenceDeferral::Pause)?;
+    driver.resume(&issuer, &update, &clock, &recovered)?;
+    let hold: CadenceHold = driver.defer(&issuer, &update, &clock, CadenceDeferral::Pause)?;
+    for stale in [&first, &old] {
+        assert_eq!(
+            driver.resume(&issuer, &update, &clock, stale),
+            Err(CadenceRefusal::Deferral)
+        );
+    }
+    let future: CadenceDeferral = CadenceDeferral::PostponeUntil(cutoff);
+    assert!(matches!(
+        driver.defer(&issuer, &update, &clock, future),
+        Err(CadenceRefusal::Deferral)
+    ));
+    assert_eq!(
+        driver.readback(&update, &clock)?.deferral,
+        Some(CadenceDeferral::Pause)
+    );
+    driver.resume(&issuer, &update, &clock, &hold)?;
+    let delayed: CadenceHold = driver.defer(&issuer, &update, &clock, future)?;
+    driver.resume(&issuer, &update, &clock, &delayed)?;
+    require_fenced(&fixture, &mut driver, &clock, CadenceTrigger::Early)?;
+    assert_eq!(driver.readback(&update, &clock)?, original);
+    Ok(())
+}
+
 /// A same-frame cutoff reading latches expiry before the real-time work clock reaches it.
 /// # Errors
 /// Preserve fixture setup, clock, policy or socket observation failures.
@@ -921,6 +1044,7 @@ fn check_address_edges() -> Check<()> {
 #[test]
 fn same_frame_cutoff_consumes_without_binding() -> Check<()> {
     check_address_edges()?;
+    check_deferral_before_due()?;
     let fixture: Fixture = Fixture::new()?;
     let (early, due, cutoff): (Instant, Instant, Instant) = window()?;
     let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, early);
@@ -932,7 +1056,15 @@ fn same_frame_cutoff_consumes_without_binding() -> Check<()> {
         &mut driver,
         CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
     )?;
+    let hold: CadenceHold =
+        driver.defer(&issuer, &a, &clock, CadenceDeferral::PostponeUntil(cutoff))?;
+    clock.advance_to(due)?;
+    require_fenced(&fixture, &mut driver, &clock, CadenceTrigger::Deferred)?;
     clock.advance_to(cutoff)?;
+    assert_eq!(
+        driver.resume(&issuer, &a, &clock, &hold),
+        Err(CadenceRefusal::Deferral)
+    );
     assert!(Instant::now() < cutoff);
     let calls: Cell<u8> = Cell::new(0);
     assert_eq!(
@@ -1032,15 +1164,16 @@ fn start_work<'a>(
     prepared(driver.start_round(clock, config))
 }
 
-/// Challenge both public synchronous triggering and separate work admission while capacity is owned.
+/// Challenge both public synchronous triggering and separate work admission against an expected fence.
 /// # Errors
 /// Preserve policy snapshot, configuration, clock and socket observation failures.
 /// # Panics
 /// Reject a consumed claim, endpoint publication, preparation fill, or UDP effect.
-fn require_busy_without_effect(
+fn require_fenced(
     fixture: &Fixture,
     driver: &mut ControlledCadence<'_>,
     clock: &ControlledCadenceClock,
+    expected: CadenceTrigger,
 ) -> Check<()> {
     let [_, next]: [SocketAddr; 2] = fixture.peers;
     let [_, next_socket]: &[UdpSocket; 2] = &fixture.sockets;
@@ -1049,18 +1182,18 @@ fn require_busy_without_effect(
     #[cfg(feature = "ke-association-prototype")]
     assert_eq!(
         driver.trigger_series_for_test(clock, &fixture.authority, |_, _, _| {
-            std::panic::resume_unwind(Box::new("busy frame reached protected acquisition"))
+            std::panic::resume_unwind(Box::new("fenced claim reached protected acquisition"))
         }),
-        CadenceTrigger::RoundInFlight
+        expected
     );
     assert!(matches!(
         driver.start_round(clock, checked_config(&[next])?),
-        CadenceRoundStart::Disposition(CadenceTrigger::RoundInFlight)
+        CadenceRoundStart::Disposition(actual) if actual == expected
     ));
     let calls: Cell<u8> = Cell::new(0);
     assert_eq!(
         driver.trigger_with_entropy(clock, checked_config(&[next])?, count_entropy(&calls)),
-        CadenceTrigger::RoundInFlight
+        expected
     );
     assert_eq!(calls.get(), 0);
     fixture.assert_untouched(next, next_socket)?;
@@ -1332,6 +1465,7 @@ fn activation_transfers_unread_reply_and_current_receipt_is_taken_once() -> Chec
         installed: Some(b_revision),
         frame: NonZeroU64::MIN,
         activity: CadenceActivity::Effective,
+        deferral: None,
         interval: Some(b_interval),
         due: Some(b_due),
         cutoff: Some(b_cutoff),
@@ -1510,6 +1644,7 @@ fn in_flight_activation_fences_due_b_until_a_retires() -> Check<()> {
     let a_claim_reading: Instant = tick_after(due)?;
     clock.advance_to(a_claim_reading)?;
     let a_work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, first)?;
+    let hold: CadenceHold = driver.defer(&issuer, &a, &clock, CadenceDeferral::Pause)?;
     let b_due: Instant = tick_after(a_claim_reading)?;
     let b_cutoff: Instant = cutoff
         .checked_add(Duration::from_secs(1))
@@ -1518,7 +1653,7 @@ fn in_flight_activation_fences_due_b_until_a_retires() -> Check<()> {
         complete_with_held_reply(a_work, first_socket, || {
             let b: CadenceUpdate = activate_b(&mut driver, &mut issuer, &clock, b_due, b_cutoff)?;
             clock.advance_to(b_due)?;
-            require_busy_without_effect(&fixture, &mut driver, &clock)?;
+            require_fenced(&fixture, &mut driver, &clock, RoundInFlight)?;
             assert!(driver.round_outcome().is_none());
             Ok(b)
         })?;
@@ -1537,6 +1672,13 @@ fn in_flight_activation_fences_due_b_until_a_retires() -> Check<()> {
     assert_eq!(history.claim_reading(), a_claim_reading);
     assert_eq!(driver.readback(&b, &clock)?, before_settle);
     assert!(driver.round_outcome().is_none());
+    assert_eq!(before_settle.deferral, Some(CadenceDeferral::Pause));
+    assert_eq!(
+        driver.resume(&issuer, &a, &clock, &hold),
+        Err(CadenceRefusal::Observation)
+    );
+    require_fenced(&fixture, &mut driver, &clock, CadenceTrigger::Deferred)?;
+    driver.resume(&issuer, &b, &clock, &hold)?;
     let b_work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, next)?;
     let b_return: CadenceRoundCompletion = complete_with_reply(b_work, next_socket)?;
     settle_current(&mut driver, b_return);
@@ -1579,7 +1721,7 @@ fn in_flight_committed_a_stays_historical_after_b_activates() -> Check<()> {
     let work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, first)?;
     let a_return: CadenceRoundCompletion = complete_with_reply(work, first_socket)?;
     let b: CadenceUpdate = activate_b(&mut driver, &mut issuer, &clock, due, cutoff)?;
-    require_busy_without_effect(&fixture, &mut driver, &clock)?;
+    require_fenced(&fixture, &mut driver, &clock, RoundInFlight)?;
     let before_settle: CadenceStatus = driver.readback(&b, &clock)?;
     let history: CadenceRoundReceipt = check_a_history(
         &mut driver,
@@ -1898,14 +2040,14 @@ fn in_flight_shared_frame_requires_exact_return_before_other_issuer_can_claim() 
     )?;
     assert!(driver.readback(&a, &clock)?.claimed);
     assert!(driver.round_outcome().is_none());
-    require_busy_without_effect(&fixture, &mut other_driver, &clock)?;
+    require_fenced(&fixture, &mut other_driver, &clock, RoundInFlight)?;
     let a_return: CadenceRoundCompletion = complete_with_reply(a_work, first_socket)?;
     let Err(exact_a): Result<Option<CadenceRoundReceipt>, CadenceRoundCompletion> =
         other_driver.settle_round(a_return)
     else {
         return Err(io::Error::other("another owner on A's frame accepted A's return").into());
     };
-    require_busy_without_effect(&fixture, &mut other_driver, &clock)?;
+    require_fenced(&fixture, &mut other_driver, &clock, RoundInFlight)?;
     settle_current(&mut driver, exact_a);
     let a_receipt: CadenceRoundReceipt = driver
         .take_round_receipt()
@@ -1991,7 +2133,7 @@ fn in_flight_dropped_work_or_return_leaves_capacity_fenced() -> Check<()> {
         }
         let b: CadenceUpdate = activate_b(&mut driver, &mut issuer, &clock, due, cutoff)?;
         let installed: CadenceStatus = driver.readback(&b, &clock)?;
-        require_busy_without_effect(&fixture, &mut driver, &clock)?;
+        require_fenced(&fixture, &mut driver, &clock, RoundInFlight)?;
         assert_eq!(driver.readback(&b, &clock)?, installed);
         assert!(driver.round_outcome().is_none());
         fixture.assert_untouched(next, next_socket)?;
@@ -2022,7 +2164,7 @@ fn in_flight_unstarted_a_retires_without_sending_after_b_activation() -> Check<(
     let a_work: CadenceRoundWork<'_> = start_work(&mut driver, &clock, first)?;
     let b: CadenceUpdate = activate_b(&mut driver, &mut issuer, &clock, due, cutoff)?;
     let installed: CadenceStatus = driver.readback(&b, &clock)?;
-    require_busy_without_effect(&fixture, &mut driver, &clock)?;
+    require_fenced(&fixture, &mut driver, &clock, RoundInFlight)?;
     let Ok(Some(history)): Result<Option<CadenceRoundReceipt>, CadenceRoundCompletion> =
         driver.settle_round(a_work.run())
     else {

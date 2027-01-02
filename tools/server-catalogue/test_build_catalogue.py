@@ -377,8 +377,8 @@ class DocumentTests(Case):
         self.sources = json.loads(self.manifest_path.read_bytes())
         self.sources["sources"][0]["origin"]["related"] = [self.ref]
 
-    def selection(self) -> tuple[list[str], dict]:
-        """Obtain a real CLI candidate before choosing the second address."""
+    def selection(self, endpoint_index: int = 1) -> tuple[list[str], dict]:
+        """Obtain a real CLI candidate before choosing the requested address."""
         self.manifest_path.write_bytes(dump(self.sources))
         candidate: Path = self.fresh()
         status, _, _ = self.invoke(["collect", "--manifest", str(self.manifest_path),
@@ -388,7 +388,7 @@ class DocumentTests(Case):
         data: dict = json.loads(wire)
         claim: str = data["sources"][0]["records"][0]["claim_id"]
         return (["review", "--manifest", str(self.manifest_path), "--candidate-sha256", sha(wire),
-                 "--claim-id", claim, "--endpoint-index", "1", "--document", str(self.document),
+                 "--claim-id", claim, "--endpoint-index", str(endpoint_index), "--document", str(self.document),
                  "--document-sha256", sha(self.document.read_bytes())], data)
 
     def refused_review(self, args: list[str], code: str) -> None:
@@ -407,7 +407,8 @@ class DocumentTests(Case):
         raw: bytes = output.read_bytes()
         packet: dict = json.loads(raw)
         self.assertEqual(packet["applicability"], "unassessed")
-        self.assertEqual(packet["schema"], "nevrotick-r-document-v1")
+        self.assertEqual(packet["schema"], "nevrotick-r-document-v2")
+        self.assertEqual([r["claim_id"] for r in packet["same_key_claims"]], [args[6]])
         self.assertEqual(packet["authority"], "unapproved-publisher-evidence")
         self.assertEqual(packet["candidate"]["sha256"], args[4])
         self.assertEqual(packet["claim_id"], args[6])
@@ -439,6 +440,53 @@ class DocumentTests(Case):
         self.assertEqual(other["endpoint"]["transport"], "tcp")
         self.assertEqual(other["endpoint"]["effective_port"], 2002)
         self.assertIsNone(other["overlap"])
+        self.assertEqual(other["same_key_claims"], packet["same_key_claims"])
+
+    def test_shared_key_is_visible_across_profiles_without_lending_a_citation(self) -> None:
+        row: dict = rough_row()
+        alias: dict = rough_row("Elsewhere", "else.invalid:2002")
+        alias["version"] = "IETF-Roughtime"
+        alias["addresses"].insert(0, {"protocol": "tcp", "address": "else.invalid:2002"})
+        other: dict = {**rough_row("Experiment"), "version": "ml-dsa-44",
+                       "publicKeyType": "ml-dsa-44"}
+        self.manifest_path = self.manifest([
+            ("rival", C.ROUGH, dump({"servers": [alias, alias, other]})),
+            ("alpha", C.ROUGH, dump({"servers": [row]})),
+        ])
+        self.sources = json.loads(self.manifest_path.read_bytes())
+        self.sources["sources"][1]["origin"]["related"] = [self.ref]
+        args, data = self.selection(endpoint_index=0)
+        output: Path = self.fresh()
+        self.assertEqual(self.invoke([*args, "--output", str(output)])[0], 0)
+        packet: dict = json.loads(output.read_bytes())
+        first, second, experiment = data["sources"][1]["records"]
+        # Same bytes under a different algorithm share the endpoint only.
+        self.assertEqual(packet["overlap"]["claim_ids"], sorted([args[6], experiment["claim_id"]]))
+        claims: list[dict] = packet["same_key_claims"]
+        self.assertEqual([r["claim_id"] for r in claims],
+                         [args[6], first["claim_id"], second["claim_id"]])
+        self.assertEqual([(r["source_id"], r["locator"]["pointer"]) for r in claims],
+                         [("alpha", "/servers/0"), ("rival", "/servers/0"), ("rival", "/servers/1")])
+        self.assertEqual([r["profile"]["declaration"] for r in claims],
+                         [1, "IETF-Roughtime", "IETF-Roughtime"])
+        for claim in claims[1:]:
+            self.assertEqual(claim["disposition"], "unresolved-profile")
+            self.assertEqual([(a["host"]["value"], a["transport"], a["effective_port"])
+                              for a in claim["endpoints"]],
+                             [("else.invalid.", "tcp", 2002), ("else.invalid.", "udp", 2002)])
+        args[6] = first["claim_id"]
+        self.refused_review(args, "document-citation")
+
+    def test_keyless_document_does_not_group_unrelated_servers(self) -> None:
+        self.manifest_path = self.manifest([("alpha", C.NTS, self.fixture("nts.md"))])
+        self.sources = json.loads(self.manifest_path.read_bytes())
+        self.sources["sources"][0]["origin"]["related"] = [self.ref]
+        args, _ = self.selection(endpoint_index=0)
+        output: Path = self.fresh()
+        self.assertEqual(self.invoke([*args, "--output", str(output)])[0], 0)
+        packet: dict = json.loads(output.read_bytes())
+        self.assertIsNone(packet["key"])
+        self.assertIsNone(packet["same_key_claims"])
 
     def test_document_and_exact_claim_belong_to_the_same_source(self) -> None:
         args, data = self.selection()

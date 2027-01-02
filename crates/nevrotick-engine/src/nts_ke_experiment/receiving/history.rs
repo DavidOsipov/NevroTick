@@ -69,6 +69,15 @@ fn read_under_guards(
     Ok(now)
 }
 
+/// A withheld fit retains its original allocation identity without custody.
+/// Only a confirmed movement permits both numerical coordinates to change.
+enum RetiredChart {
+    /// The event advanced only the mapping revision.
+    Calendar(std::sync::Weak<HistoryClock>),
+    /// The measured chart issued the successor, possibly retired by one event.
+    Movement(std::sync::Weak<HistoryClock>),
+}
+
 /// The original, immutable numerical inputs from the preparation decision.
 struct Preparation<const N: usize> {
     /// Original policy and exchange allocations held through the final check.
@@ -86,8 +95,8 @@ struct Preparation<const N: usize> {
     declaration: HistoryDeclaration,
     /// Revision of the very lease which supplied all originals.
     mapping: HistoryMappingRevision,
-    /// Predecessor of the chart just admitted under the original policy lock.
-    retired: Option<std::sync::Weak<HistoryClock>>,
+    /// Verified predecessor of a potential nonvoter on this pass.
+    retired: Option<RetiredChart>,
 }
 
 impl<const N: usize> Preparation<N> {
@@ -247,8 +256,13 @@ fn prepare_inputs<const N: usize>(
     let mapping_guard: HistoryMappingGuard<'_> = lease.lock(guards.policy.retained())?;
     let mapping: &HistoryMapping = mapping_guard.evidence()?;
     let previous: Option<Arc<HistoryClock>> = attempt.previous_clock();
+    let barrier: Option<&mapping::CalendarBarrier> = guards
+        .policy
+        .retained()
+        .calendar()
+        .map_err(ProtectedReceiptAdmission::SourcePolicy)?;
     let prior: Option<std::sync::RwLockReadGuard<'_, ClockDisposition>> =
-        mapping_guard.predecessor(previous.as_ref())?;
+        mapping_guard.predecessor(previous.as_ref(), barrier)?;
     let chart = mapping.declaration().clock.read()?;
     let at: Instant = read_under_guards(context, attempt, PublicationRead::Preparation)?;
     let validity: [ReceiptValidity; N] =
@@ -277,12 +291,17 @@ fn prepare_inputs<const N: usize>(
         validity,
         declaration: mapping.declaration().clone(),
         mapping: mapping_guard.retain_revision(),
-        retired: guards
-            .policy
-            .retained()
-            .calendar()
-            .map_err(ProtectedReceiptAdmission::SourcePolicy)?
-            .map(|barrier: &mapping::CalendarBarrier| barrier.retired.clone()),
+        // The locked predecessor proved the exact issuance, including when
+        // the next calendar retired it before this position could measure.
+        retired: match (prior.as_deref(), previous.as_ref()) {
+            (Some(held), Some(original)) if held.issued_successor() => {
+                Some(RetiredChart::Movement(Arc::downgrade(original)))
+            }
+            (Some(_), _) => barrier.map(|event: &mapping::CalendarBarrier| {
+                RetiredChart::Calendar(event.retired.clone())
+            }),
+            (None, _) => None,
+        },
     };
     attempt.check_continuity(&inputs, &guards, at)?;
     drop(chart);
@@ -494,8 +513,13 @@ fn commit_originals<const N: usize>(
         return Err(ProtectedReceiptAdmission::ForeignMapping);
     }
     let previous: Option<Arc<HistoryClock>> = attempt.previous_clock();
+    let barrier: Option<&mapping::CalendarBarrier> = guards
+        .policy
+        .retained()
+        .calendar()
+        .map_err(ProtectedReceiptAdmission::SourcePolicy)?;
     let prior: Option<std::sync::RwLockReadGuard<'_, ClockDisposition>> =
-        mapping_guard.predecessor(previous.as_ref())?;
+        mapping_guard.predecessor(previous.as_ref(), barrier)?;
     let chart = inputs.declaration.clock.read()?;
     let closing: Instant = read_under_guards(context, attempt, PublicationRead::Closing)?;
     let validated: [ReceiptValidity; N] =

@@ -3279,7 +3279,13 @@ fn submit_selected_loopback(
             let first: &Weak<()> = provider_witness.get_or_init(|| Weak::clone(&current));
             assert!(Weak::ptr_eq(first, &current));
             assert_eq!(current.strong_count(), 1);
-            assert_eq!(control.expiry, cutoff);
+            // A schedule can outlive a single exchange. Check both limits
+            // independently of the production timeout constant.
+            let exchange_end: Option<Instant> = control.origin.checked_add(Duration::from_secs(60));
+            assert_eq!(
+                Some(control.expiry),
+                exchange_end.map(|end: Instant| cutoff.min(end))
+            );
             loopback_control_operation(
                 config,
                 provider,
@@ -17370,6 +17376,14 @@ mod history_worker {
                 assert!(member.evidence().is_none());
                 assert!(first.same_ke_association(last) && !middle.same_exchange(last));
                 gap.check_admissions([first, middle, last]);
+                if let GapCase::LeapLive { expected } = gap {
+                    assert_eq!(
+                        member.unmeasured_admission(),
+                        Some(expected),
+                        "withheld {index}, comparison {:?}",
+                        report.operator_decision().and_then(Result::err)
+                    );
+                }
                 continue;
             }
             assert_eq!(member.unmeasured_admission(), None);
@@ -17391,7 +17405,9 @@ mod history_worker {
             assert_eq!(
                 member.evidence().is_some(),
                 expected_admission == ProtectedReceiptAdmission::HistoryCommitted,
-                "committed inputs at {index}"
+                "committed inputs at {index}, admission {:?}, comparison {:?}",
+                last.admission(),
+                report.operator_decision().and_then(Result::err)
             );
             for receipt in [first, middle, last] {
                 assert_eq!(

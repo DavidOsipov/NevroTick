@@ -7437,3 +7437,546 @@ Twelve jobs retired (5,285 s requested, 1,364.42 s outer elapsed).
 correction within 13,660 s and 12:30 UTC. No retry or publication.
 Keep C552, trust, original Broker withdrawal, W11-W01, native, fuzz,
 OD-22, 90/95 and release gates open. OD-10 formal work stays post-V1.
+
+### C589-F5 Retain the worker until an installed cadence change is due — 2 January 2027
+
+**P2 · S2.1/S2.2 · TA-W02/04 · §8.6/12.2 · REQ-8 · BND-1/2 · AC-04/07 · CHECK-6/7/8/9/11/14/19/21/24/25/26/27.**
+I own the Engine, Windows caller and integration on `427afc62`. Remove
+the test editor’s pre-activation sleep. Add an explicit bounded wait
+after successful installation on the original driver. Keep the frame,
+worker, provider and observer. Hold no history or policy lock across the
+wait. Use actual monotonic time, the original cutoff and the existing
+claim and send guards. Exercise the same path from the Windows client.
+
+Expect the original future case to stop at Early without the fixture
+delay. Require two different claims, two joins, one observer retirement,
+no second submission before due, six authenticated replies and a renewed
+Core fit. Keep nonwaiting Early, immediate, late, power, close, unwind
+and duplicate controls. No recurring timer or production mapping.
+
+**§5.** Reuse C589 planning, Rust, contracts, security, lifecycle,
+integration, time, build and evidence QA. Two independent reviews.
+Carry C589’s spent limits and incomplete checks. David authorized this
+continuation only, up to twelve 120 s setups, four GNU and two MSVC
+units of 480 s, one 620 s link, two 430 s reviews and three corrections,
+5,800 s total. Target 11:56 UTC. No repeats of the failed checks,
+guest, signing or push. C552, W11-W01, Broker, 90/95, OD-22, native
+and release gates remain open.
+
+**Evidence.** Private `~/.local/share/nevrotick/installed-due.uBwpPVtD`
+holds the limit, exact commands and inputs. Independent `due_plan`
+reviewed the original path. Without the editor’s sleep (`localred`,
+`4d335b33c807…`), only the future case returned Early instead of
+Claimed (35/36). The first integrated library run then passed 897/898.
+The 90-second schedule exposed a fixture expecting the entire window
+for the first exchange. Step 5 retains the failure (`3caa513cf337…`).
+The fixture now checks the earlier of the original cutoff and 60 seconds
+from the job’s origin. Step 6 verified that only this helper changed.
+
+The corrected `bounded` and `plain` runs passed 937 KE and 357 default
+cases, eight cadence doctests and four Core leap cases per profile.
+Used 6/12 setups, 4/4 GNU, one review, two corrections. Hold Windows
+static checks and the link for the combined C592 candidate below.
+
+### C592 Reacquire the original operators across correction and a later calendar event — 2 January 2027
+
+**P2 · S2.1/S2.2 · TA-W02/04 · REQ-8 · BND-1/2 · AC-04/07 · leap §§4–5 · CHECK-6/7/8/9/11/14/19/21/24/25/26/27.**
+I own the joined supplier, history and catalogue path. On `427afc62`
+plus the F5 freeze `f44b4c7e6c22…`, check two newly reported cases.
+F8 requires the first pass after confirmed movement to keep four healthy
+positions and the configured minimum three. Withhold the contradictory
+observation and its prior vote. F9 requires fresh admission after another
+independently guarded event with retained measured positions. Preserve
+original settlement, timing, identity, accounting and refusal atomicity.
+Require exact original custody at the consumer. No production mapping.
+
+**§5.** Reuse the P2 implementation, leap, security and QA contracts
+above. Trace, reproduce both on the existing workers, repair confirmed
+causes together, freeze and check the aggregate. For these new cases
+only, eight 120 s setups, five 480 s GNU units including diagnostics,
+one 430 s plan review, up to four corrections within 3,790 s. Share
+C589-F5’s remaining two static checks, one link and one result review
+on the integrated candidate by 11:56 UTC. No extra F5 correction or
+GNU allowance. Preserve all prior failures, holds and publication limits.
+
+**Integrated result.** F5 keeps the worker, provider and observer through
+one bounded wait after installation. The second claim and TLS opening
+follow the due time within the original cutoff. The eager entry still
+returns Early. The Windows caller requests a 100 ms future due time.
+F8 retains the first operator’s fit and freshness without its vote.
+Three supporters and one dissenter remain, with three still required.
+Withdrawing that position’s mapping stops comparison. F9 retires the
+measured successor under the same policy and admits both positions on
+43/48. It preserves the settled debit and cannot reissue the controller.
+
+**Evidence.** In `~/.local/share/nevrotick/guarded-renewal.INhjFnjt`,
+`localred` exposed a two-position fixture assumption and an unlocalized
+refusal. After fixing the round expectation and reporting the actual
+admission, `localprobe` reproduced ForeignMapping and MappingWithdrawn
+respectively, both Stale (37/39). Step 4 retains both. Preparation
+and publication now check the original successor or the exact event
+retirement. Conflict validation rechecks both original coordinate pairs.
+Step 5 froze `077078ffe86e…`. Step 6 (`e6dd9e2694ec…`) verified all
+three witnesses among 937 GNU KE tests plus 357 default tests, four
+Core cases and eight cadence doctests per profile. Both used product
+`d741bee31145…` and input set `99d4ce9d87bc…`.
+
+**Shared gates.** C589-F5 steps 7–9 retained all 885 product files.
+Regenerating ten bindings changed six analysis inputs in the 1,126-file
+set `966dc2cdae87…` (diff `249ad71a0883…`). All 204 direct inputs matched,
+141+3 controls passed and regeneration was idempotent. Both MSVC profiles
+passed check, strict Clippy and docs. The KE forwarding example compiled
+and discarding its result failed for the expected reason.
+
+The x86-64-v3 debug client `b94368ddbdcd…` consumed Engine
+`6090f3d54ca9…`. Step 10 (`90528bc340f0…`) verified four PE/PDB pairs,
+30 direct imports and the 529-file SDK. The link job passed 110+34
+reader controls and five portable timing writer cases. The compile
+refusal covers the original forwarding wrapper. The new wait entry has
+a real linked caller. No Windows execution or replacement of C582’s
+paired images.
+
+**Independent review and limits.** Fresh plan reviewers `due_plan`
+and `lifecycle_592_authority` traced the original callers. The fresh
+integrated review `reacquisition_592_result` matched the source,
+rosters, controls and link. Its medium finding concerns a different
+recovery path. If a position misses 47 after conflict, its settled 23
+can block the entire fresh 48 pass. Reproduce on the five-position
+roster before admitting any additional transition.
+
+F5 used 11/12 setups including closeout, 4/4 GNU, 2/2 MSVC, 1/1 link,
+2/2 reviews and 2/3 corrections. C592 used 6/8 setups, 4/5 GNU, one
+review and 2/4 corrections. All eleven jobs retired (4,855 s requested,
+1,569 s outer elapsed rounded up). C589-F5 step 11 indexes both
+private roots. Keep the original C589 incomplete checks, C552,
+W11-W01, Broker, trust, fuzz, native, 90/95 and release holds.
+
+### C593 Restore an excluded operator after the roster crosses a second guard — 2 January 2027
+
+**P2 · S2.1/S2.2 · TA-W02/04 · REQ-8 · BND-1/2 · AC-04/07 · leap §§4–5 · CHECK-6/7/8/9/11/14/19/21/24/25/26/27.**
+New finding from C592 result review (`9d2469da2246…`, combined
+index `9f308780859e…`). I own restoration of a roster whose original
+positions now have **different** measured clocks. The earlier checks
+ended at the conflict and at a uniform 47. Preserve both results.
+From C592 `249ad71a0883…`, place the next guard before the excluded
+operator measures on 47. Require its fresh return on 48, all five
+positions, the original minimum three and no replay of settlement.
+Challenge the intervening owner with a foreign original. Retain
+all policy, time, controller, exclusion and charging checks.
+
+**§5.** Reuse unchanged P2 plan, authority and threat review, checked
+Rust, protocol and build security, dependency and QA contracts from
+C589-F5/C592. Trace the missing transition, reproduce on the original
+worker, enforce at both uses and verify the whole roster. Keep one
+host and Windows static candidate, one independent plan and one
+independent result review. Use the admitted runner and all prior
+failures and limits. For this additional recovery only, up to thirteen
+120 s setup/readbacks, five GNU and two MSVC units of 480 s, one
+620 s offline link and two 430 s reviews, 6,400 s total including
+at most four corrections, through 13:14 UTC. Preserve the 5 GiB
+source reserve. Check private tmpfs link space and lossless evidence
+retention before dispatch. No new F5 work, guest, clock, publication
+or gate changes.
+
+**Controlled result.** Before repair the fresh return refused slot zero
+with MappingWithdrawn and the comparison went Stale (38/39). The locked
+settled chart must now name the exact successor retired by the event.
+Preparation and publication both check that edge. A different genuine
+settlement with equal labels fails. The five original positions reach
+43/48 with four supporters and one dissenter, minimum three. Settlement
+6/41 and the spent controller survive. Each source and endpoint pays
+for three requests. C595 covers another contradictory warning at 48.
+
+**Evidence.** Private `~/.local/share/nevrotick/mixed-roster.s2hgDEHf`
+retains the exact commands and inputs. Independent `mixed_roster_scope`
+reviewed the plan. The first GNU unit stopped at the 5 GiB reserve.
+Step 3 records external retirement and cleanup. With David’s permission
+step 4 shared 142 read-only rlib/rmeta inputs between C589 and C592,
+retaining both paths and verifying all 149 inputs per build. Five
+matching executable libraries stayed separate. Net recovery 298,893,312
+bytes. `localprobe` preserved the product refusal. Steps 6–7 verified
+937 KE and 357 default cases, four Core cases and eight cadence doctests
+per profile on product `af9451e57bba…`. Rebinding six analysis inputs
+gave `d65b023f004d…` (diff `89bfab57b9cb…`). Step 8 exited 137 after
+90 cases. Step 9 passed the same 144 identities in isolated groups,
+all 204 direct bindings and idempotent regeneration.
+
+**Incomplete at 13:14 UTC.** No active jobs. The cutoff passed during
+interruption after 9/13 setup/readbacks, 4/5 GNU, 0/2 MSVC, 0/1 link,
+1/2 reviews and 3/4 corrections (3,430 s reserved). Resume only with
+time authority for the frozen Windows static and link checks, lossless
+retention and independent result review. Native, timing, original Broker,
+90/95 and release gates stay open.
+
+### C595 Keep a live quorum through consecutive calendar conflicts — 2 January 2027
+
+**P2 · S2.1/S2.2 · TA-W02/04 · REQ-8 · BND-1/2 · AC-04/07 · leap §§4–5 · CHECK-6/7/8/9/11/14/19/21/24/25/26/27.**
+C593 checked a measured return. Its plan review also identified an
+independent absence path. I own the complete sequence from the
+authenticated triplet through the checked absence and Core comparison.
+On `89bfab57b9cb…`, contradict again on 48 before the same position
+can measure on 47. Withhold its live fit, keep four other operators,
+the dissenter and minimum three, then require a fresh measured return.
+Keep immediate return, foreign settlement and withdrawal controls.
+No renewed freshness on conflict, unpaid sends or new controller loan.
+
+**§5.** Apply the P2 planning, threat, protocol, privacy, dependency,
+checked Rust and QA routes from C592–593. Reuse the original worker,
+compare real row and charge snapshots, reproduce before repair and
+check healthy and refused readings together. Fresh plan and result
+review. For this new behavior only, up to 12 setup/readbacks at 120 s,
+five GNU units at 480 s, two MSVC static units at 480 s and two reviews
+at 430 s. Up to four corrections within 5,660 s cumulative including
+setup and failures. Retain the 5 GiB floor. Keep the prior candidate
+and expired C593 allowance separate. No C593 rerun, link, guest, trust,
+clock, publication, metric or release authority.
+
+**Controlled result.** A second conflicting triplet on 48 no longer
+suppresses healthy votes. Retain the identity of the original measured
+chart through the checked correction and the event that retired its
+successor. An ordinary event still requires the same generation and
+one revision. Recheck that identity on the locked source at preparation
+and comparison. A missing timestamp gains no authority.
+
+Position zero kept the same live fit, age and association 2 at both
+closes. The others reached 4. Three supported and one dissented with
+three required. The second calendar reported unknown exchange events
+and offset. After a new silent triplet all five reached association 5.
+Source and endpoint paid for every send. Settlement 6/41 survived
+without another correction. Immediate return, foreign settlement
+and withdrawal remained distinct.
+
+**Evidence.** Private `~/.local/share/nevrotick/repeated-conflict.j2YVAQkD`
+retains the original inputs and commands. `localred` observed contributor
+2 followed by ForeignMapping and Policy(Stale) (38/39). `bounded` stopped
+at Clippy’s test length limit. After extracting the settlement read,
+`paired` and `plain` passed 937 KE and 357 default GNU cases, four Core
+and eight cadence doctests per profile. Product `02c17065e9e2…` stayed
+fixed through the ten-file rebind. Steps 5–7 matched all 204 direct
+bindings, 144 controls and both MSVC static profiles on union
+`2c0a72de227c…` (diff `b88ea6b3d4ee…`). Keep the six changed analysis
+inputs separate from the host inventory `f81dc4c034c4…`.
+
+**Disposition.** Fresh independent `consecutive_exclusion_scope` and
+`consecutive_exclusion_result` reviewed the plan and integrated source
+and receipts. No material finding. Withdrawal ran on 47 and the foreign
+guard on 48. The controller check observes ineligibility without a
+second request. Step 8 indexes the evidence. Used 8/12 setups, 4/5 GNU,
+2/2 MSVC, 2/2 reviews and 2/4 corrections (4,700 s reserved). All six
+jobs retired (2,580 s requested, 738 s monotonic, 13 backward UTC
+samples). No client link or native run. Preserve C593’s cutoff, C552,
+physical timing, original Broker, trust, 90/95 and release holds.
+
+### C596 Honor explicit recovery pauses and postponement before dispatch — 2 January 2027
+
+**P2 · S2.1/S2.2 · OD-02 §4.6 · architecture §§7.2.2/8.6/12.2 · TA-W02/04/08 · TA-C04/05/15/16 · AC-07/12/13/16/17 · CHECK-6/7/8/9/11/14/19/21/24/25/26/27.**
+I own one change from the controlled policy issuer through the existing
+cadence owner to address and protected acquisition. At `b88ea6b3d4ee…`,
+`claim_due` checks policy, frame, activity and time but has no recovery
+deferral. Require the original issuer, current installed operation and
+clock. Keep one manual pause or future monotonic postponement across a
+saved edit. Only the current authorized request naming that same hold,
+or its admitted deadline, may resume. Keep the period, due, cutoff, peer
+restrictions, prior debits and in-flight settlement intact.
+
+**§5.** Apply the C595 P2 plan, threat, checked Rust, protocol, privacy,
+dependency and QA routes. Use the existing state owner and explicit
+history checks. Compare before, at and after the deadline, unresolved,
+stale and foreign actions, withdrawal, settlement and repeated triggers.
+Observe no entropy, charge or worker entry while held, then one actual
+loopback fit, no duplicate. Independent plan and result reviews.
+No wire, parser, timing default, UI, persistence, guest or clock change.
+
+For this new behavior only, up to twelve setup/readbacks at 120 s,
+five GNU and two MSVC static units at 480 s, two independent reviews
+at 430 s and four corrections within 5,660 s including failed setup.
+Reuse the admitted runner, 5 GiB floor and exact rosters. No new C593
+attempt, link, signing or publication. Production authority, restart,
+native, 90/95, fuzz, OD-22 and release obligations stay open.
+
+**Controlled result.** `ControlledCadence` can pause new work or postpone
+it to an explicit monotonic instant. A saved edit keeps the hold. Only
+the original issuer with the current installation and exact hold can
+release early. Repeating the same request recovers that handle. A stale
+handle cannot clear an identical later pause. A was already prepared
+when paused. Its send completed and settled stale after B activated.
+B stayed unspent until authorized release, then reached its peer once.
+
+One tick before expiry, two protected triggers reached neither the
+adapter nor endpoint binding. At equality three authenticated loopback
+requests produced one Core fit and one receipt with the original cutoff.
+Earlier expiry did not advance the due time. Expiry at the cutoff
+consumed the claim without entropy or a send. Scope covers new claims
+on this driver. The protected refusal observed no binding or callback,
+without a separate aggregate debit read. FrameUnavailable cannot prove
+expiry or release.
+
+**Evidence.** Private `~/.local/share/nevrotick/cadence-deferral.h5ZPASTv`.
+`localpause` stopped before Engine execution at Clippy (similar bindings
+and two test lengths). Corrected test bindings and shared checks.
+`paired` and `plain` passed 937 KE and 357 default GNU cases with four
+Core and eight cadence doctests each. Product `da57be52f2ff…` stayed
+fixed across the ten-file rebind. Steps 5–7 separate GNU inputs
+`77c1d599f0b1…` from `295ac11a443a…` (diff `c317da0d336b…`). All 204
+bindings, 144 controls and both MSVC static profiles passed.
+
+**Disposition.** Fresh `cadence_deferral_scope` and `cadence_deferral_result`
+reviewed the plan, source and receipts. No material finding. Step 8
+indexes the evidence. Used 8/12 setup/readbacks, 3/5 GNU, 2/2 MSVC,
+2/2 reviews and 1/4 corrections (4,220 s reserved). All five jobs
+retired (2,150 s requested, 623 s monotonic rounded up, ten backward
+UTC samples). No link or native execution. Previous holds remain.
+The next controlled exit is a renewed fit on the same saved period.
+
+### C597 Reach a second protected round without a policy edit — 2 January 2027
+
+**P2 · S2.1/S2.2 · TA-W02/04/06 · OD-02 §4.6 · architecture §§7.2.2/8.6/12.2 · TA-C04/05/14/16/19 · AC-04/07/12/13/16/17 · CHECK-6/7/8/9/11/14/19/21/24/25/26/27.**
+At `c317da0d336b…` the paired worker requires a new saved revision
+to reach Core twice. I own an explicit request to use the same
+authorized period for one more protected triplet. Use the installed
+due as the controlled anchor. After actual join, select the first
+strictly future tick, skipping elapsed ticks in bounded arithmetic.
+Keep the original cutoff and independent 60 s wait bound. Require the original
+issuer and installed operation for the second claim. Preserve the
+exact policy, frame, worker, observer and source. Give each occurrence
+its own identity. Require two distinct receipts and KE associations,
+six paid sends and a renewed live fit. No automatic loop or new policy
+authority. Keep the current saved-change path and C596 holds.
+
+**§5.** Same P2 scope, plan/architecture, threat, protocol, privacy,
+dependency, Rust and checked contracts as C596. Use positive, negative,
+boundary, state, recovery, integration and static QA with the current
+paired and source fixtures. Distinguish missed ticks, tied and exhausted
+deadlines, stale or unresolved authorization, withdrawal, idle power,
+replay and shared close. Compare independently chosen coordinates
+and actual arrivals. Review plan and result independently.
+
+This new behavior allows twelve setup/readbacks at 120 s, five GNU and
+two MSVC static units at 480 s, two reviews at 430 s and four corrections
+within 5,660 s cumulative including failed setup. Reuse the same runner,
+exact rosters and 5 GiB floor. No guest, link, C593 restart, signing,
+publication, shipping period or physical timing claim. Retain the
+production, native, 90/95, OD-22, fuzz, installed and release holds.
+
+**Controlled result.** After the original triplet the authorized
+worker now stays with its observer until the next future tick of the
+same policy. Two elapsed ticks queued no work. A second KE association
+and three more authenticated UDP requests replaced the current Core fit.
+The receipts distinguish occurrences under one saved revision and the
+original cutoff. Foreign, pending or withdrawn authority, an excessive
+wait, cutoff equality and idle power loss left only the first triplet.
+This covers one explicit continuation. The Windows entry still has no
+qualified mapping.
+
+**Evidence.** Private `~/.local/share/nevrotick/same-period.K0n6grzb`.
+`localperiod` passed 39 focused Engine and four Core cases. To keep the
+next tick inside the peer timeout with margin, step 4 moved only the
+fixture anchor and expected wake. `paired` and `plain` passed 937 KE
+and 357 default GNU cases, four Core and eight cadence doctests each.
+Product `3be465ef145b…` stayed fixed. Steps 5–7 bind GNU inputs
+`9884a8bf793e…` to `987f0465d7d6…` after the ten policy and analysis
+updates (diff `d9efce3199c9…`). The 204 direct bindings, 144 controls
+and both MSVC static profiles passed.
+
+**Disposition.** Fresh `same_period_scope` and `same_period_result`
+reviewed the plan and result without a material finding. Step 8 indexes the receipts. Used 8/12
+setup/readbacks, 3/5 GNU, 2/2 MSVC, 2/2 reviews and 1/4 corrections
+(4,220 s reserved). All five jobs retired (2,150 s requested, 694 s
+monotonic rounded up, twelve backward UTC samples). The shared-close
+and unmapped controls and the forwarding example exercised the saved
+change. Direct external use of the new API, link and native remain open. The next controlled exit is an
+explicit fresh request ahead of the installed tick.
+
+### C598 Request a fresh protected check before the installed tick — 2 January 2027
+
+**P2 · F-05 · OD-02 §4.6 · S2.1/S2.2 · architecture §§5.3/7.2.2/8.6/12.2 · TA-W02/04/06 · TA-C04/05/14/15/16/19 · AC-04/07/12/13/16/17 · CHECK-2/3/6/7/8/9/11/14/19/21/24/25/26/27.**
+I own the Engine side of a bounded fresh request. At `d9efce3199c9…`
+the first trigger returns Early even with the original issuer and
+effective operation. Admit one earlier protected assessment only on their
+explicit request. Keep the installed grid, source, interval, work
+cutoff and all send limits. Repeated requests must buy no more work.
+Require a separate decision after join to retain the worker for the
+first future tick. Compare the original scheduled coordinate and
+actual claim and arrival readings. Expect two distinct associations,
+six paid requests and a renewed Core fit. Missing mapping cannot
+publish. Ordinary early triggers, stale authority and explicit
+deferrals must leave the worker and original claim available.
+
+**§5.** Same P2 planning, threat, Rust and checked contracts, protocol,
+privacy, dependency and QA as C597. Exercise the actual shared owner,
+paired worker, receipts and history. Include refusal and recovery,
+unmapped and replay controls. Independent plan and result reviews.
+One C597 runner with exact rosters, 5 GiB reserve, twelve setup/readbacks
+at 120 s, five GNU and two MSVC static units at 480 s, two reviews at
+430 s and at most four corrections within 5,660 s including failures.
+No UI, IPC, service, guest, link, C593 re-entry, shipping timing or
+clock authority. Retain native, physical, Broker, 90/95, OD-22, fuzz,
+installed and release holds.
+
+**Controlled result · F-05 / AC-06 Engine contribution.** An explicit
+request now spends the original occurrence before its due time. It
+keeps the installed grid, limits and cutoff. The first protected
+triplet reached the peer before the anchor. Separate approval after
+join retained the worker for that anchor. Two KE associations, six
+authenticated sends and two receipts renewed the Core fit. Timer,
+deferral and issuer refusals left the first claim available. Replaying
+the request could not spend the next claim. Denied continuation stopped
+after three sends. Missing mapping left history empty. The close
+failure remained visible. UI, IPC and ordinary-user acceptance stay open.
+
+**Evidence.** Private `~/.local/share/nevrotick/early-request.RhSOrmfZ`.
+Split the overlong fixture. `localrequest` then passed four Core cases
+before Clippy stopped on an ignored unit pattern, with zero Engine cases.
+The explicit unit pattern was the only repair after that stop.
+`localcheck` passed 39 focused Engine and four Core cases. `paired` and
+`plain` passed 937 KE and 357 default GNU cases, each with four Core
+and eight cadence doctests. Product `e5ee0f128817…` across the ten
+analysis binding updates, inputs `8e2276d07b14…` to `a8ce436ac088…`
+(diff `33f81bfdd344…`). All 204 direct bindings, 144 controls and both
+MSVC static profiles passed. The forwarding example exercised a saved
+change. External invocation of the new method and native remain open.
+
+**Disposition.** Independent `fresh_request_scope` and
+`fresh_request_result` accepted the controlled scope. A refusal after
+source admission still retains a spent result. Step 9 indexes the
+receipts. Used 9/12 setup/readbacks, 4/5 GNU, 2/2 static, 2/2 reviews
+and 2/4 corrections (4,820 s reserved). Six jobs retired (2,580 s
+requested, 758 s monotonic rounded up, eight backward UTC samples).
+Connect both same-policy entries to the external Windows client next.
+
+### C599 Call both protected continuations from the Windows client — 2 January 2027
+
+**P2 · F-05 · S2.1/S2.2 · TA-C04/05/14/15/16/19 · AC-04/06/07/12/13/16/17 · CHECK-2/3/6/7/8/9/11/14/19/21/24/25/26/27.**
+I own two fixed laboratory choices in the existing external caller.
+On one installed revision require a due triplet then the next period,
+or one early requested triplet then the original tick. Approve the
+continuation only after join before the expected tick. Check independent
+claim identities and readings, both retirements, ordered TLS and six
+unmapped replies inside the original window. Preserve the saved edit,
+single, maintenance and catalogue cases. Reuse the existing paired
+peer contract. No controller, guest, policy, shipping or clock change.
+
+**§5.** Apply C598’s P2 skills plus Windows metadata, Sandbox, build,
+artifact and WSL evidence guidance. Reuse unchanged Engine results only
+after comparing inputs. Admit the changed client separately through
+C592’s offline x86-64-v3 link, strict checks, 110+34 reader and five
+writer controls. Verify the normal library, PE/PDB pairs, SDK, imports
+and mode markers. Native behavior stays open. First exercise private
+Linux scratch and full user-only Windows archive readback. Keep failed
+outputs. Retire only fresh scratch after byte verification. Preserve
+5 GiB on root, 4 GiB on scratch, C593’s cutoff and C598’s holds.
+At most 14 setup/readbacks at 120 s, two link units at 620 s (one
+only after a correction), two independent reviews at 430 s, one
+host-only import inspection at 90 s and four corrections within
+3,870 s total including failures. No publication.
+
+**External result · F-05 / AC-06, static.** `managed-protected-period`
+and `managed-protected-request` now link against the normal Engine.
+Both require separate post-join approval before the five-second tick.
+The client checks that exact next tick, two claim identities, six
+unmapped replies and both retirements. This extends C598 to the Windows
+caller. It does not demonstrate Windows execution or Core admission.
+
+**Evidence.** `~/.local/share/nevrotick/external-cadence.vHBEQy7f`,
+archives in `%LOCALAPPDATA%\NevroTick\external-cadence.vHBEQy7f`.
+Step 1 stopped on parent permissions. Step 2 required an owned,
+non-writable-by-others parent and private child. First link passed but
+four command markers were missing at inspection. Restore the closed
+command table. Step 8 then exceeded the reader bound with its 34-byte
+drift control. Shorter imports fit both at step 9. Step 11 stopped
+before dispatch for an undetermined reason. Step 12 replayed the
+checks and launched the unchanged second build. Both links passed
+144 reader and five writer controls. Steps 7 and 13 preserve both
+2,191-entry builds and exact byte readbacks.
+
+**Candidate.** Diff `8df9242dcdc6…`, client `a0b1afa1265d…`,
+1,126 inputs `ec4599479512…`, C598 product and service unchanged.
+Corrected x86-64-v3 debug PE `2292b0a23952…`, PDB `cfbe6d8387a3…`.
+Verified 17 markers, four PE/PDB pairs, normal Engine, 529 SDK files
+and all 30 direct imports. Sandbox MCP lacked `vcruntime140.dll` in
+its baseline. Require native loader and behavior checks after C552,
+trust and matching-peer admission. No guest ran.
+
+**Disposition.** Independent `external_cadence_scope` and
+`external_cadence_result` accepted this scope. Preemption after
+approval can skip a tick. The client rejects that result after
+collection. Step 14 verified 288 hashes and retired all three
+scratch directories. Used
+14/14 setup/readbacks, 2/2 links, 2/2 reviews, 1/1 import check and
+3/4 repairs (3,870 s reserved). Both jobs retired, 1,110 s requested,
+230 s monotonic rounded up, three backward UTC samples. Next connect
+the explicit request to the ordered multi-source comparison.
+
+### C600 Renew the operator estimate on a bounded fresh request — 2 January 2027
+
+**P2 · F-05 · AC-06 · OD-02 §4.6 · S2.1/S2.2 · TA-W02/04/06 · TA-C04/05/14/15/16/19 · AC-04/07/12/13/16/17 · CHECK-2/3/6/7/8/9/11/14/19/21/24/25/26/27.**
+I own the installed schedule through catalogue acquisition and Core
+renewal. At C599 only a single source can start early. Allow the
+original issuer and installed update to spend one claim on an early
+refresh. Keep the configured roster and order, operator minimum, age,
+distance, cutoff, debits and observation. Require twelve actual
+loopback sends for two operators and two earned estimates. Verify the
+first send before the tick. Timer, foreign, deferred and duplicate
+calls cannot dispatch. A first refusal blocks renewal. Keep retirement
+failures and the original estimate on interruption. The Windows client
+must separately require unmapped refusal after six replies.
+
+**§5 and limits.** Apply C598–C599 P2 planning and threat, Rust and
+checked contracts, protocol, privacy, dependency, QA, WSL and Windows
+artifact skills together. Trace both request and timer to the shared
+claim, test the real worker and consumer, check caller and bindings,
+then freeze for GNU, MSVC static and client link. Two independent
+reviews. Reuse both supervised runners. Reserve 5 GiB root, 4 GiB
+scratch. At most 16 setup/readbacks at 120 s, five GNU and two static
+at 480 s, two links at 620 s (second only after correction), one host
+import check at 90 s, two reviews at 480 s and six corrections within
+7,570 s including failures and cleanup. Retain C593, C598 and C599
+holds. No service, UI, IPC, guest, publication or clock change.
+
+**Controlled result · F-05 / AC-06 Engine contribution.** The original
+issuer and installed update can now spend the scheduled occurrence
+on an early multi-source comparison. The first UDP packet arrived
+before the tick. Two ordered passes over operators 44 and 45 sent
+twelve protected datagrams. Core produced an estimate at the first
+comparison and another when the principal was replaced. Replacing
+the other position earned none. Both endpoint and source charges matched.
+
+The timer alone, foreign authority and pause could not enter the
+worker early. The original request recovered after resume. A stale
+occurrence and replay could not spend again. Minimum three, excessive
+distance or missing mapping stopped after six sends. Interruption
+preserved the first estimate. Uncertain retirement held the frame.
+This is the controlled two-operator setting. The default remains three.
+
+**Evidence.** `~/.local/share/nevrotick/catalogue-request.wtrwE8Vu`.
+Separated long helpers. `localfresh` passed four Core cases before
+Clippy rejected similar test names. The auxiliary read saw the error
+then failed on a list. Step 5 used C598’s typed reader, retained the
+failure and checked the sole rename. `localdebit` passed 39 focused.
+GNU passed 937 KE and 357 default, each with four Core cases and eight
+cadence doctests. Product `a613dc4dd511…`, caller `da8012563e25…`.
+Steps 6–7 checked 204 direct bindings, 144 controls and ten
+idempotent updates. Inputs `41ef9e1c951d…` to `ffda6872a928…`,
+final diff `c4dd66c55f16…`.
+
+**Windows static.** Both MSVC profiles passed. The normal client
+linked with 144 reader controls and five writer cases. Step 10 matched
+20 lanes, 529 SDK files, four PE/PDB pairs and 18 command markers.
+Client `6fc34c6e2fb3…` includes `managed-protected-refresh-now`.
+The private `%LOCALAPPDATA%\NevroTick\catalogue-request.wtrwE8Vu`
+archive retains the build (`87d86915e3e3…`). Sandbox MCP matched
+30 imports and predicted a missing VC++ runtime. Staging retired.
+No guest ran. Require re-pairing, loader and native behavior after
+C552, physical timing, trust and original Broker withdrawal. Keep
+OD-22, fuzz, 90/95, phase and release gates open.
+
+**Custody.** Scope and result reviews accepted this scope. The result
+review found C599’s input count was wrong. Recounted its preserved
+union at the same digest and corrected 1,059 to 1,126. Step 11
+checks links and both archives, retires scratch and retains
+`step11/evidence.sha256`. Used 11/16 setup/readbacks, 4/5 GNU,
+2/2 MSVC static, 1/2 links, 1/1 import check, 2/2 reviews and 3/6
+corrections. Reserved 5,870 s. Seven jobs retired, 3,135 s requested,
+868 s monotonic rounded up and 17 backward UTC samples.
+Next check route eligibility at connect during an early request
+and preserve useful maintenance of an eligible alternative.

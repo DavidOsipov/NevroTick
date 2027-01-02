@@ -287,18 +287,30 @@ in `NV_NTS_SUCCESSOR_KE_PEER` and `NV_NTS_SUCCESSOR_UDP_PEER` to
 and zero history rows. Only after reaping the original client may the
 controller publish `client-exited=1\n` in the sibling `peer.client-exited`.
 Require both child exits, complete output and the one-reply witness with
-zero extra datagrams. The TCP-only controller cannot run this mode.
+zero extra datagrams. The controller's `-ProtectedSingle` profile pins
+the historical C582 images and requires separate native admission.
 
 For a saved cadence change use one `--protected-series-pair-observe-exit`
 peer. Pass its two endpoints to `managed-protected-change` in the same
 two variables as `managed-protected-single`. The client installs the
-180-second interval after the first 120-second schedule has run. Both
-fixture claims are immediately due and share one 45-second deadline.
+180-second interval after the first 120-second schedule has run. The
+first claim is due immediately. The next is due 100 ms after the edit
+reading. The same worker and observer stay active through the wait.
+Both jobs share one 45-second deadline. The second TLS handshake must
+open at or after its claim.
 Expect six authenticated replies on two associations, unavailable
 mapping, zero history rows and `fresh_sync=0`. Require a clean observer
 close. Reap the original client before writing `client-exited=1\n` and
 check both exits within the peer’s original 60 seconds. This mode needs
 a controller that can verify both endpoints and client retirement.
+
+The same paired peer also serves two fixed, single-revision cases.
+`managed-protected-period` starts when due on a five-second interval.
+`managed-protected-request` starts early on a 120-second interval
+with the first tick five seconds ahead. Both require separate approval
+after the first join and before the five-second tick. The second claim
+must use that tick. Keep the same 45-second cutoff, six-reply and
+retirement checks. These laboratory modes grant no clock authority.
 
 The catalogue fixture appends `--protected-series-ordinary-observe-exit` to
 each of two independent peers in separate private directories. Each writes
@@ -316,6 +328,12 @@ replies. Only a checked `MappingUnavailable` result can print
 `quorum=2 agreement=availability-unknown`. A stale policy, a power event
 or a missed deadline fails the trial. The original collection
 mode expects `quorum=unrequested`. Both require `fresh_sync=0`.
+With those same peers, `managed-protected-refresh` spends the due
+claim. `managed-protected-refresh-now` requests it before a tick five
+seconds ahead and checks the first receipt arrived before that tick.
+Both require six replies, `refresh=blocked` on unavailable mapping,
+no second pass and `fresh_sync=0`. Only the early case adds
+`request=early`. Neither changes the catalogue or grants clock access.
 The controller must reap the client before recording `client-exited=1\n`
 in each new `peer.client-exited`. An extra queued datagram fails the peer.
 Use `managed-protected-catalogue-pair` only with two peers selected by

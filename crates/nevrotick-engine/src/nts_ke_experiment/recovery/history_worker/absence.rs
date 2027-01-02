@@ -369,7 +369,7 @@ fn short_population() -> Result<(), Failure> {
 /// Reject a missing decision or membership list.
 /// # Panics
 /// Check the original ordered positions and fixed majority independently.
-fn check_population(
+pub(super) fn check_population(
     pass: &ManagedProtectedCatalogueReport,
     positions: &[SourceConfigurationSnapshot],
     q: u8,
@@ -1023,13 +1023,99 @@ fn check_live_replacement(
     let retained: Vec<PassEpoch> = pass_epochs(authority, positions)?;
     check_same_epoch(&previous[0], &retained[0]);
     super::check_epoch_prefix(&previous[1..], &retained[1..], 4);
-    for epoch in &retained[1..] {
-        assert_eq!(epoch.association.get(), 2);
+    for (prior, epoch) in previous[1..].iter().zip(&retained[1..]) {
+        assert_eq!(prior.association.checked_add(1), Some(epoch.association));
         for row in &epoch.rows {
             assert_eq!(row.context.mapping_generation().get(), revision);
         }
     }
     Ok(retained)
+}
+
+/// Demand the original five positions after movement, including the live
+/// excluded fit and the measured dissenter. Revoke only after staging.
+/// # Errors
+/// Preserve missing input, worker or publication failures.
+/// # Panics
+/// Require a checked absence, unchanged retained vote age and exact quorum.
+pub(super) fn conflict_after_movement(
+    authority: &SourcePolicyAuthority,
+    positions: &[SourceConfigurationSnapshot],
+    moved: &Arc<HistoryClock>,
+    revision: u64,
+    owners: (&'static WorkerSlot, &'static ProcessAdmission),
+    decision: PassDecision,
+) -> Result<ManagedProtectedCatalogueReport, Failure> {
+    let previous: Vec<PassEpoch> = pass_epochs(authority, positions)?;
+    assert!(matches!(revision, 47 | 48));
+    for (index, epoch) in previous.iter().enumerate() {
+        let original: bool = revision == 47 || index == 0;
+        assert_eq!(epoch.association.get(), if original { 2 } else { 3 });
+        assert_eq!(
+            epoch.rows[0].context.mapping_generation().get(),
+            if original { 23 } else { 47 }
+        );
+    }
+    let at: Instant = Instant::now()
+        .checked_add(AGE / 4)
+        .ok_or(Failure::Deadline)?;
+    let pass: ManagedProtectedCatalogueReport = super::collect_on_revision(
+        authority,
+        positions,
+        moved,
+        revision,
+        GapCase::LeapLive { expected: Ok(()) }.opening(at, &[], None),
+        owners,
+        decision,
+    )?;
+    let epochs: Vec<PassEpoch> =
+        check_live_replacement(authority, positions, &previous, &pass, revision)?;
+    assert_eq!(pass.series()[0].unmeasured_admission(), Some(Ok(())));
+    for (job, epoch) in pass.series()[1..].iter().zip(&epochs[1..]) {
+        super::check_series_evidence(job, epoch)?;
+        assert_eq!(epoch.rows[0].context.clock_generation().get(), 43);
+    }
+    if decision == PassDecision::WithdrawMapping(0) {
+        assert_eq!(
+            pass.operator_decision(),
+            Some(Err(ProtectedHistoryError::MappingWithdrawn))
+        );
+        assert_quorum(
+            &pass,
+            Some((3, ProtectedAgreementKind::AvailabilityUnknown)),
+        );
+    } else {
+        check_population(&pass, positions, 3, Some(0))?;
+        let observed: crate::ProtectedOperatorObservation = pass
+            .operator_decision()
+            .and_then(Result::ok)
+            .ok_or(Failure::Control)?;
+        assert_eq!(observed.checked_at(), at);
+        assert!(observed.correction().is_none());
+        let close: time_domain::MonotonicNs = authority
+            .history_slot(&positions[0])
+            .map_err(Failure::SourcePolicy)?
+            .comparison_time(observed.checked_at())
+            .map_err(|_| Failure::Deadline)?;
+        assert!(previous[0].timing.iter().all(
+            |&(_, end): &(time_domain::MonotonicNs, time_domain::MonotonicNs)| -> bool {
+                close <= end
+            }
+        ));
+        if revision == 48 {
+            let comparison: crate::ProtectedHistoryComparison = observed.comparison();
+            assert_eq!(comparison.calendar_revision(), 2);
+            assert_eq!(
+                comparison.exchange_events(),
+                time_domain::LeapEventKnowledge::Unknown
+            );
+            assert_eq!(
+                comparison.exchange_offset(),
+                time_domain::LeapOffsetKnowledge::Unknown
+            );
+        }
+    }
+    Ok(pass)
 }
 
 /// Single custody or input variation from the same local transition.

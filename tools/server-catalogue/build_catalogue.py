@@ -745,8 +745,9 @@ def bind_document(manifest: str, candidate_sha256: str, claim_id: str, endpoint_
                   document: str, document_sha256: str) -> dict[str, object]:
     """Recollect one exact snapshot and pair a single endpoint with a cited document.
 
-    Only the source list establishes the citation. No content is interpreted,
-    no status advances, and any missing or ambiguous input refuses publication.
+    Only the selected source establishes the citation. Other declarations of
+    the same key give context only. No content is interpreted, no status
+    advances, and any missing or ambiguous input refuses publication.
     """
     string(manifest, empty=False, code="arguments")
     string(document, empty=False, code="arguments")
@@ -781,8 +782,20 @@ def bind_document(manifest: str, candidate_sha256: str, claim_id: str, endpoint_
     require(len(citations) == 1, "document-citation")
     citation: dict = citations[0]
     require(sum(ref["uri"] == citation["uri"] for ref in related) == 1, "document-citation")
+
+    # The bounded snapshot has rebuilt every key from its algorithm and
+    # canonical bytes. Match whole records once, independently of addresses.
+    same_key_claims: list[dict[str, object]] | None = None
+    if facts["key"] is not None:
+        same_key_claims = [
+            {"source_id": origin["id"], "claim_id": item["claim_id"], "locator": item["locator"],
+             "profile": item["meaning"]["profile"], "disposition": item["meaning"]["disposition"],
+             "endpoints": item["meaning"]["endpoints"]}
+            for origin in current["sources"] for item in origin["records"]
+            if item["meaning"]["key"] == facts["key"]
+        ]
     return {
-        "schema": "nevrotick-r-document-v1", "authority": AUTHORITY,
+        "schema": "nevrotick-r-document-v2", "authority": AUTHORITY,
         "status": "pending-review", "applicability": "unassessed",
         "candidate": {"schema": current["schema"], "sha256": candidate_sha256,
                       "bytes": len(wire), "manifest_sha256": current["manifest_sha256"],
@@ -790,6 +803,7 @@ def bind_document(manifest: str, candidate_sha256: str, claim_id: str, endpoint_
         "claim_id": claim_id, "source_id": source["id"], "locator": row["locator"],
         "artifact_sha256": source["artifact"]["sha256"], "family": facts["family"],
         "endpoint_index": endpoint_index, "endpoint": address, "overlap": overlap,
+        "same_key_claims": same_key_claims,
         "profile": facts["profile"], "key": facts["key"], "disposition": facts["disposition"],
         "use_permission": facts["use_permission"], "time_behavior": facts["time_behavior"],
         "independence": facts["independence"],

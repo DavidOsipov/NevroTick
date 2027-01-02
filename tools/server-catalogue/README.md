@@ -240,7 +240,7 @@ Pin its SHA-256 independently. Its Git blob must match exactly one
 unique there. Another source sharing the same endpoint and key supplies
 no citation. Never execute or render the document as part of this command.
 
-The closed `nevrotick-r-document-v1` output contains the following fields.
+The closed `nevrotick-r-document-v2` output contains the following fields.
 
 - `schema`, `authority` (`unapproved-publisher-evidence`), `status`
   (`pending-review`) and `applicability` (`unassessed`).
@@ -250,13 +250,25 @@ The closed `nevrotick-r-document-v1` output contains the following fields.
 - `overlap` with the candidate’s entire matching review group or null.
   `profile`, `key`, `disposition`, `independence`, `time_behavior` and
   `use_permission` retain the selected claim’s unapproved values.
+- `same_key_claims` is null for a keyless subject. Otherwise it lists
+  every record declaring the same algorithm and exact decoded key bytes,
+  including the subject once even when it has several addresses. Each
+  entry retains `source_id`, `claim_id`, `locator`, `profile`, `disposition`
+  and the original ordered `endpoints`. Preserve candidate source and
+  record order, including repeated claims at distinct locations. The
+  2,048-record candidate bound applies. Even a singleton proves nothing
+  about operator independence.
 - `document` with the original `kind`, `uri` and `git_blob`, plus its
   `sha256` and `bytes`. Keep the input files for human review.
 
 Use a fresh output name in the caller’s controlled directory each time.
 Success returns 0, refusal returns 2. The same byte, JSON and publication
 limits apply. Candidate and diff v1 stay unchanged. Candidate readers
-refuse the packet. Reviewers must independently establish who issued the
+refuse either packet version. Archived document v1 lacks this key list.
+Recollect with the new utility and pin its candidate before requesting
+v2. Never interpret a missing list on an earlier packet as no matches.
+Only the selected address is under review. Other addresses and records
+gain no citation or permission. Reviewers must independently establish who issued the
 document, what it covers and whether any proposed use is permitted.
 
 ## Finite engineering caps

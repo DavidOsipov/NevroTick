@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Explicitly controlled cadence activation and one managed round per revision.
+//! Controlled cadence activation and one managed round per authorized claim.
 //! The same-thread owner controls installation and settlement. A prepared round can
 //! run separately and return its original outcome only after real driver retirement.
 
@@ -47,6 +47,8 @@ use crate::{
 pub enum CadenceRefusal {
     /// Duration is zero or due does not strictly precede the work cutoff.
     Timing,
+    /// The requested hold conflicts with the current one or no longer owns it.
+    Deferral,
     /// The frame allocation is foreign or the original frame was withdrawn.
     ClockFrame,
     /// The reading would go backwards in the unchanged frame.
@@ -74,6 +76,7 @@ impl fmt::Display for CadenceRefusal {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             Self::Timing => "invalid controlled cadence timing",
+            Self::Deferral => "inapplicable controlled cadence hold",
             Self::ClockFrame => "unavailable controlled cadence frame",
             Self::ClockRegression => "regressed controlled cadence reading",
             Self::PolicyIssuer => "foreign controlled cadence issuer",
@@ -194,6 +197,33 @@ impl ControlledCadenceClock {
         Ok(())
     }
 
+    /// Wait once for the installed claim in this frame, without polling or
+    /// borrowing any policy, power or history lock. The due instant already
+    /// precedes the original cutoff. Use the real wake reading even if late.
+    /// # Errors
+    /// A wait outside the caller's bound leaves the claim unspent. Refuse
+    /// a missing schedule or a reading that cannot advance this frame.
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        any(windows, all(test, target_os = "linux"))
+    ))]
+    fn wake_installed(
+        &mut self,
+        status: CadenceStatus,
+        bound: Duration,
+    ) -> Result<(), CadenceTrigger> {
+        let due: Instant = status.due.ok_or(CadenceTrigger::Unconfigured)?;
+        let delay: Duration = due.saturating_duration_since(Instant::now());
+        if delay > bound {
+            return Err(CadenceTrigger::Early);
+        }
+        if !delay.is_zero() {
+            std::thread::sleep(delay);
+        }
+        self.advance_to(Instant::now())
+            .map_err(|_: CadenceRefusal| CadenceTrigger::FrameUnavailable)
+    }
+
     /// Stop the exact active round before permanently withdrawing its frame.
     /// Its active slot remains held until actual settlement.
     pub fn withdraw(&mut self) {
@@ -271,9 +301,52 @@ impl CadenceTiming {
             coordinates: candidate.coordinates,
         })
     }
+
+    /// Find the first strictly future tick on the installed grid. An early
+    /// check can finish before the anchor. At or after it, skip missed ticks
+    /// in one calculation. The caller guards chronology against the first job.
+    /// # Errors
+    /// Refuse unrepresentable time, an excessive wait or a tick at or
+    /// beyond the original exclusive work cutoff.
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        any(windows, all(test, target_os = "linux"))
+    ))]
+    pub(crate) fn following_due(
+        &self,
+        reading: Instant,
+        bound: Duration,
+    ) -> Result<Instant, CadenceRefusal> {
+        let (interval, anchor, cutoff): (Duration, Instant, Instant) = self.coordinates;
+        if let Some(wait) = anchor.checked_duration_since(reading)
+            && !wait.is_zero()
+        {
+            return (wait <= bound)
+                .then_some(anchor)
+                .ok_or(CadenceRefusal::Timing);
+        }
+        let elapsed: Duration = reading
+            .checked_duration_since(anchor)
+            .ok_or(CadenceRefusal::ClockRegression)?;
+        let period: u128 = interval.as_nanos();
+        let wait: u128 = elapsed
+            .as_nanos()
+            .checked_rem(period)
+            .and_then(|phase: u128| period.checked_sub(phase))
+            .ok_or(CadenceRefusal::Timing)?;
+        let delay: Duration =
+            Duration::from_nanos(u64::try_from(wait).map_err(|_| CadenceRefusal::Timing)?);
+        if delay > bound {
+            return Err(CadenceRefusal::Timing);
+        }
+        reading
+            .checked_add(delay)
+            .filter(|due: &Instant| *due < cutoff)
+            .ok_or(CadenceRefusal::Timing)
+    }
 }
 
-/// Process-local identity of the sole possible claim under an issued schedule.
+/// Process-local identity of one authorized occurrence of a schedule.
 /// This detached identity can travel with historical observations across threads.
 /// The schedule may remain unspent or never become effective. Issuance alone
 /// supplies no completed round, current authority or persistent identity.
@@ -301,7 +374,7 @@ impl CadenceTiming {
 #[derive(Clone)]
 #[must_use = "retain the original claim identity for receipt matching"]
 pub struct CadenceClaimIdentity {
-    /// Unique inert allocation for the original issuer's operation.
+    /// Unique inert allocation for the original occurrence.
     allocation: Arc<()>,
 }
 
@@ -336,7 +409,7 @@ pub struct CadenceUpdate {
 }
 
 impl CadenceUpdate {
-    /// Borrow the detached identity for this schedule's sole possible claim.
+    /// Borrow the detached identity of the initial claim under this save.
     /// Clone it before handing an expected identity to a receiving owner.
     #[must_use]
     pub fn claim_identity(&self) -> &CadenceClaimIdentity {
@@ -344,8 +417,8 @@ impl CadenceUpdate {
     }
 }
 
-/// Complete identity and checked timing attached to an original operation.
-struct UpdateFacts {
+/// The exact saved operation is shared across separately authorized claims.
+struct PolicyFacts {
     /// Actual issuer allocation.
     issuer: Rc<IssuerIdentity>,
     /// Monotonically issued sequence within that issuer.
@@ -354,10 +427,30 @@ struct UpdateFacts {
     predecessor: Option<NonZeroU64>,
     /// New cadence policy revision.
     candidate: NonZeroU64,
-    /// Original frame and checked interval, due and cutoff.
+}
+
+/// One immutable claim under an issued policy in its original frame.
+struct UpdateFacts {
+    /// Same allocation for the initial and explicitly authorized later claim.
+    policy: Rc<PolicyFacts>,
+    /// Checked interval, due and cutoff of this occurrence.
     timing: CadenceTiming,
-    /// Detached identity for the only claim this operation can install.
+    /// Detached identity for exactly this occurrence.
     claim_identity: CadenceClaimIdentity,
+}
+
+impl UpdateFacts {
+    /// Give a checked schedule its own claim without changing the saved revision.
+    #[must_use]
+    fn new(policy: Rc<PolicyFacts>, timing: CadenceTiming) -> Self {
+        Self {
+            policy,
+            timing,
+            claim_identity: CadenceClaimIdentity {
+                allocation: Arc::new(()),
+            },
+        }
+    }
 }
 
 /// Declared evidence available to the controlled fixture policy issuer.
@@ -439,16 +532,13 @@ impl CadencePolicyIssuer {
             .checked_add(1)
             .and_then(NonZeroU64::new)
             .ok_or(CadenceRefusal::OperationExhausted)?;
-        let facts: Rc<UpdateFacts> = Rc::new(UpdateFacts {
+        let policy: Rc<PolicyFacts> = Rc::new(PolicyFacts {
             issuer: Rc::clone(&self.identity),
             operation,
             predecessor,
             candidate,
-            timing,
-            claim_identity: CadenceClaimIdentity {
-                allocation: Arc::new(()),
-            },
         });
+        let facts: Rc<UpdateFacts> = Rc::new(UpdateFacts::new(policy, timing));
         self.frame = Some(Rc::clone(&clock.frame));
         self.last_operation = operation.get();
         self.identity.state.set(IssuerState {
@@ -469,11 +559,13 @@ impl CadencePolicyIssuer {
         update: &CadenceUpdate,
         evidence: CadenceEvidence,
     ) -> Result<CadenceObservation, CadenceRefusal> {
-        if !Rc::ptr_eq(&self.identity, &update.facts.issuer) {
+        if !Rc::ptr_eq(&self.identity, &update.facts.policy.issuer) {
             return Err(CadenceRefusal::PolicyIssuer);
         }
         let state: IssuerState = self.identity.state.get();
-        let issued: IssuedOperation = self.identity.current_operation(update.facts.operation)?;
+        let issued: IssuedOperation = self
+            .identity
+            .current_operation(update.facts.policy.operation)?;
         let latest: CadenceEvidence = match (issued.latest, evidence) {
             (None | Some(CadenceEvidence::CommitIndeterminate), _)
             | (
@@ -567,6 +659,57 @@ pub enum CadenceActivity {
     Effective,
 }
 
+/// One-off restriction on new claims in the original controlled clock frame.
+/// Neither form changes the saved interval, the claim's due time or its cutoff.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum CadenceDeferral {
+    /// Require explicit release, including after a cadence edit.
+    Pause,
+    /// Allow ordinary due checks again at this inclusive monotonic instant.
+    PostponeUntil(Instant),
+}
+
+impl CadenceDeferral {
+    /// Test both admission and expiry against the owner's current reading.
+    fn active(self, now: Instant) -> bool {
+        match self {
+            Self::Pause => true,
+            Self::PostponeUntil(until) => now < until,
+        }
+    }
+}
+
+/// Request and authoritative monotonic reading checked before installation.
+#[derive(Validate)]
+struct DeferralCandidate {
+    /// Validation uses the captured reading and performs no clock access.
+    #[garde(custom(deferral_rule))]
+    request: (CadenceDeferral, Instant),
+}
+
+/// Check the requested restriction without granting policy authority.
+/// # Errors
+/// Reject a postponement that has already elapsed.
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "Garde supplies the rule context by reference"
+)]
+fn deferral_rule(request: &(CadenceDeferral, Instant), (): &()) -> garde::Result {
+    if !request.0.active(request.1) {
+        return Err(garde::Error::new("elapsed cadence postponement"));
+    }
+    Ok(())
+}
+
+/// Exact process-local identity of one hold. An earlier release cannot
+/// remove a later pause even if both report identical restrictions.
+#[derive(Clone)]
+#[must_use = "retain the hold for authorized early release"]
+pub struct CadenceHold {
+    /// Shared only with the installing driver and its authorized caller.
+    request: Rc<CadenceDeferral>,
+}
+
 /// Inert readback of actual driver state.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 #[must_use]
@@ -579,13 +722,15 @@ pub struct CadenceStatus {
     pub frame: NonZeroU64,
     /// Current admission disposition.
     pub activity: CadenceActivity,
+    /// Current restriction on new claims. A withdrawn frame cannot establish expiry.
+    pub deferral: Option<CadenceDeferral>,
     /// Installed interval, independent of the current disposition.
     pub interval: Option<Duration>,
     /// Original installed due coordinate.
     pub due: Option<Instant>,
     /// Original installed work cutoff.
     pub cutoff: Option<Instant>,
-    /// Whether the installed revision already spent its one claim.
+    /// Whether the current occurrence already spent its claim.
     pub claimed: bool,
 }
 
@@ -595,17 +740,19 @@ pub struct CadenceStatus {
 pub enum CadenceTrigger {
     /// Foreign or withdrawn frame prevented a claim.
     FrameUnavailable,
-    /// An unresolved operation fenced new claims.
+    /// An unresolved operation or mismatched request fenced a new claim.
     Unreconciled,
     /// No schedule is installed.
     Unconfigured,
     /// The original due instant or the protected claim's local reading is still ahead.
     Early,
+    /// An explicit pause or postponement keeps the claim unspent.
+    Deferred,
     /// The frame still holds an original round through actual completion transfer.
     RoundInFlight,
-    /// This due claim is already spent; any returned outcome remains readable.
+    /// This claim is already spent. Any returned outcome remains readable.
     AlreadyClaimed,
-    /// The due claim ran its one path and retained the result.
+    /// The claim ran its one path and retained the result.
     Claimed,
 }
 
@@ -662,7 +809,7 @@ struct PendingUpdate {
     stage: PendingStage,
 }
 
-/// The only due claim for an installed revision.
+/// The sole claim for one installed occurrence.
 enum RoundClaim {
     /// The owner may consider a due trigger.
     Unspent,
@@ -702,11 +849,11 @@ impl DueRound<'_> {
     }
 }
 
-/// Original schedule and its guarded reading when the owner spends its due claim.
+/// Original schedule and its guarded reading when the owner spends a claim.
 struct ClaimedRound {
     /// The admitted operation and checked coordinates in the original frame.
     facts: Rc<UpdateFacts>,
-    /// The reading from that frame at the owner's due guard.
+    /// The reading from that frame at the owner's admission guard.
     reading: Instant,
 }
 
@@ -726,7 +873,7 @@ impl ClaimedRound {
 
 /// A spent claim with its original pre-driver disposition or returned driver outcome.
 struct CompletedRound {
-    /// The original checked schedule and due-guard reading.
+    /// The original checked schedule and guarded admission reading.
     claim: ClaimedRound,
     /// The first outcome for that claim.
     outcome: CadenceRoundOutcome,
@@ -739,7 +886,7 @@ impl CompletedRound {
         CadenceRoundReceipt {
             claim_identity: self.claim.facts.claim_identity.clone(),
             frame_identity: self.claim.facts.timing.frame.receipt_identity.clone(),
-            revision: self.claim.facts.candidate,
+            revision: self.claim.facts.policy.candidate,
             due,
             claim_reading: self.claim.reading,
             cutoff,
@@ -863,9 +1010,9 @@ pub struct CadenceRoundReceipt {
     frame_identity: CadenceFrameIdentity,
     /// The original policy revision.
     revision: NonZeroU64,
-    /// The original checked due coordinate.
+    /// The original checked scheduled coordinate. An explicit request can precede it.
     due: Instant,
-    /// The original clock reading used by the due and cutoff guards.
+    /// The original clock reading used by the admission and cutoff guards.
     claim_reading: Instant,
     /// The original work deadline.
     cutoff: Instant,
@@ -901,9 +1048,10 @@ impl CadenceRoundReceipt {
         self.due
     }
 
-    /// Read the fixture clock coordinate that spent the original due claim.
+    /// Read the fixture clock coordinate that spent the original claim.
     ///
-    /// This reading can be at or after the original work cutoff.
+    /// Only an explicit protected request can claim before [`Self::due`].
+    /// A late reading can be at or after the original work cutoff.
     #[must_use]
     pub const fn claim_reading(&self) -> Instant {
         self.claim_reading
@@ -971,6 +1119,8 @@ impl fmt::Debug for CadenceRoundReceipt {
 /// later recovers the acknowledgement without creating another receipt.
 #[must_use = "retain the activation acknowledgement and any previous round receipt"]
 pub struct CadenceActivation {
+    /// Identity of the new claim, even when the policy did not change.
+    claim_identity: CadenceClaimIdentity,
     /// Status of the newly installed schedule.
     status: CadenceStatus,
     /// An unsettled worker stays with the owner and supplies its receipt later.
@@ -978,6 +1128,12 @@ pub struct CadenceActivation {
 }
 
 impl CadenceActivation {
+    /// Match the new receipt independently of the saved revision or clock label.
+    #[must_use]
+    pub fn claim_identity(&self) -> &CadenceClaimIdentity {
+        &self.claim_identity
+    }
+
     /// Read the status acknowledged by this installation.
     pub const fn status(&self) -> CadenceStatus {
         self.status
@@ -990,6 +1146,23 @@ impl CadenceActivation {
     }
 }
 
+/// The authority and original installed occurrence for an earlier protected
+/// check. The owner verifies both again before spending the claim.
+pub(crate) type CadenceRequest<'a> = (&'a CadencePolicyIssuer, &'a CadenceUpdate);
+
+/// The second job requires either a new saved operation or explicit
+/// permission from the current issuer for one more ordinary period.
+#[cfg(all(
+    feature = "ke-association-prototype",
+    any(windows, all(test, target_os = "linux"))
+))]
+pub(crate) enum CadenceSuccessor<'a> {
+    /// Deliver the original save, even when its outcome is uncertain.
+    Saved(&'a CadenceUpdate, CadenceObservation),
+    /// Retain the exact saved operation without issuing or settling an edit.
+    Period(&'a CadencePolicyIssuer, &'a CadenceUpdate),
+}
+
 /// Outcome of a bounded request for a separately authorized second series.
 /// Check both worker receipts, including their shared observer retirement.
 #[cfg(all(
@@ -998,7 +1171,7 @@ impl CadenceActivation {
 ))]
 #[must_use = "inspect activation, both claim dispositions and any original receipts"]
 pub enum CadenceChange {
-    /// No edit requested. A spent first claim keeps its result on the driver.
+    /// No successor requested. A spent first claim keeps its result on the driver.
     Original(CadenceTrigger),
     /// No successor installed. The spent original and any pending save remain.
     Refused(CadenceRefusal),
@@ -1055,6 +1228,8 @@ pub struct ControlledCadence<'a> {
     controls: &'a ControlSchedule,
     /// Delivered evidence for the single outstanding issuer operation.
     pending: Option<PendingUpdate>,
+    /// One restriction for this owner, independent of the installed revision.
+    hold: Option<CadenceHold>,
     /// Installation kept intact while a change is pending.
     installed: Option<InstalledSchedule>,
     /// Original record persists across activation, withdrawal and lost completion.
@@ -1085,6 +1260,7 @@ impl<'a> ControlledCadence<'a> {
             configuration,
             controls,
             pending: None,
+            hold: None,
             installed: None,
             in_flight: None,
         })
@@ -1099,7 +1275,8 @@ impl<'a> ControlledCadence<'a> {
         clock: &ControlledCadenceClock,
     ) -> Result<(), CadenceRefusal> {
         self.check_context(&observation.facts, clock)?;
-        self.issuer.current_operation(observation.facts.operation)?;
+        self.issuer
+            .current_operation(observation.facts.policy.operation)?;
         if let Some(pending) = self.pending.as_mut() {
             if !Rc::ptr_eq(&pending.facts, &observation.facts) {
                 return Err(CadenceRefusal::PendingUpdate);
@@ -1130,7 +1307,7 @@ impl<'a> ControlledCadence<'a> {
             }
             return Ok(());
         }
-        if self.installed_revision() != observation.facts.predecessor {
+        if self.installed_revision() != observation.facts.policy.predecessor {
             return Err(CadenceRefusal::Predecessor);
         }
         let stage: Option<PendingStage> = match observation.evidence {
@@ -1160,7 +1337,8 @@ impl<'a> ControlledCadence<'a> {
         clock: &ControlledCadenceClock,
     ) -> Result<CadenceActivation, CadenceRefusal> {
         self.check_context(&update.facts, clock)?;
-        self.issuer.current_operation(update.facts.operation)?;
+        self.issuer
+            .current_operation(update.facts.policy.operation)?;
         let pending: &PendingUpdate = self.pending.as_ref().ok_or(CadenceRefusal::Observation)?;
         if !Rc::ptr_eq(&pending.facts, &update.facts)
             || matches!(pending.stage, PendingStage::CommitUnknown)
@@ -1180,19 +1358,26 @@ impl<'a> ControlledCadence<'a> {
                 .invalidate()
                 .map_err(|_: PilotError| CadenceRefusal::RoundInvalidation)?;
         }
-        let previous_round: Option<CadenceRoundReceipt> = self
-            .installed
-            .replace(InstalledSchedule {
-                facts: Rc::clone(&pending.facts),
-                claim: RoundClaim::Unspent,
-            })
-            .and_then(|mut previous: InstalledSchedule| previous.take_round_receipt());
+        let previous_round: Option<CadenceRoundReceipt> =
+            self.install_claim(Rc::clone(&pending.facts));
         self.pending = None;
         self.issuer.settle(self.installed_revision());
         Ok(CadenceActivation {
+            claim_identity: update.claim_identity().clone(),
             status: self.current_status(),
             previous_round,
         })
+    }
+
+    /// Install one fully admitted occurrence and transfer any unread outcome.
+    /// In-flight custody stays on this driver until the original return.
+    fn install_claim(&mut self, facts: Rc<UpdateFacts>) -> Option<CadenceRoundReceipt> {
+        self.installed
+            .replace(InstalledSchedule {
+                facts,
+                claim: RoundClaim::Unspent,
+            })
+            .and_then(|mut previous: InstalledSchedule| previous.take_round_receipt())
     }
 
     /// Recover a lost reply by reading the actual installed operation.
@@ -1203,18 +1388,106 @@ impl<'a> ControlledCadence<'a> {
         update: &CadenceUpdate,
         clock: &ControlledCadenceClock,
     ) -> Result<CadenceStatus, CadenceRefusal> {
-        self.check_context(&update.facts, clock)?;
+        self.installed_reading(update, clock)?;
+        Ok(self.current_status())
+    }
+
+    /// Admit one current coordinate for the exact settled installation.
+    /// # Errors
+    /// Refuse a foreign or withdrawn context, pending change or stale operation.
+    fn installed_reading(
+        &self,
+        update: &CadenceUpdate,
+        clock: &ControlledCadenceClock,
+    ) -> Result<Instant, CadenceRefusal> {
+        let now: Instant = self.check_context(&update.facts, clock)?;
         if self.issuer.has_unresolved()
             || !self
                 .installed
                 .as_ref()
                 .is_some_and(|installed: &InstalledSchedule| {
-                    Rc::ptr_eq(&installed.facts, &update.facts)
+                    Rc::ptr_eq(&installed.facts.policy, &update.facts.policy)
                 })
         {
             return Err(CadenceRefusal::Observation);
         }
-        self.status(clock)
+        Ok(now)
+    }
+
+    /// Restrict new claims without interrupting work already claimed. The
+    /// restriction follows this driver across saved period changes. Repeating
+    /// the current request recovers its handle without renewing the hold.
+    /// # Errors
+    /// Refuse a foreign issuer, unreconciled or stale installation, unavailable
+    /// frame, elapsed postponement or competing restriction. Preserve the claim.
+    pub fn defer(
+        &mut self,
+        issuer: &CadencePolicyIssuer,
+        update: &CadenceUpdate,
+        clock: &ControlledCadenceClock,
+        request: CadenceDeferral,
+    ) -> Result<CadenceHold, CadenceRefusal> {
+        let now: Instant = self.policy_reading(issuer, update, clock)?;
+        let candidate: DeferralCandidate = DeferralCandidate {
+            request: (request, now),
+        };
+        candidate.validate().map_err(|_| CadenceRefusal::Timing)?;
+        if let Some(hold) = self.active_hold(now) {
+            if *hold.request != request {
+                return Err(CadenceRefusal::Deferral);
+            }
+            return Ok(hold.clone());
+        }
+        let hold: CadenceHold = CadenceHold {
+            request: Rc::new(request),
+        };
+        self.hold = Some(hold.clone());
+        Ok(hold)
+    }
+
+    /// Remove only the exact current restriction. An ordinary trigger must
+    /// still pass all original due, occupancy, cutoff and source checks.
+    /// # Errors
+    /// Refuse stale or foreign authority, operations, clocks and hold handles.
+    pub fn resume(
+        &mut self,
+        issuer: &CadencePolicyIssuer,
+        update: &CadenceUpdate,
+        clock: &ControlledCadenceClock,
+        hold: &CadenceHold,
+    ) -> Result<(), CadenceRefusal> {
+        let now: Instant = self.policy_reading(issuer, update, clock)?;
+        if !self
+            .active_hold(now)
+            .is_some_and(|current: &CadenceHold| Rc::ptr_eq(&current.request, &hold.request))
+        {
+            return Err(CadenceRefusal::Deferral);
+        }
+        self.hold = None;
+        Ok(())
+    }
+
+    /// Require both the original policy owner and its current installation.
+    /// # Errors
+    /// No policy action can use a pending edit or a stale or foreign input.
+    fn policy_reading(
+        &self,
+        issuer: &CadencePolicyIssuer,
+        update: &CadenceUpdate,
+        clock: &ControlledCadenceClock,
+    ) -> Result<Instant, CadenceRefusal> {
+        if !Rc::ptr_eq(&self.issuer, &issuer.identity) {
+            return Err(CadenceRefusal::PolicyIssuer);
+        }
+        self.installed_reading(update, clock)
+    }
+
+    /// Expiry depends only on this frame's non-regressing coordinate. Keep
+    /// at most one handle, replacing expired state on the next admission.
+    fn active_hold(&self, now: Instant) -> Option<&CadenceHold> {
+        self.hold
+            .as_ref()
+            .filter(|hold: &&CadenceHold| hold.request.active(now))
     }
 
     /// Read saved and installed facts from this owner, even after frame withdrawal.
@@ -1233,10 +1506,14 @@ impl<'a> ControlledCadence<'a> {
         let (saved, activity): (Option<NonZeroU64>, CadenceActivity) = match self.pending.as_ref() {
             Some(update) => match update.stage {
                 PendingStage::CommitUnknown => (installed, CadenceActivity::Indeterminate),
-                PendingStage::Applying => (Some(update.facts.candidate), CadenceActivity::Applying),
-                PendingStage::ActivationUnknown => {
-                    (Some(update.facts.candidate), CadenceActivity::Indeterminate)
-                }
+                PendingStage::Applying => (
+                    Some(update.facts.policy.candidate),
+                    CadenceActivity::Applying,
+                ),
+                PendingStage::ActivationUnknown => (
+                    Some(update.facts.policy.candidate),
+                    CadenceActivity::Indeterminate,
+                ),
             },
             None if self.issuer.has_unresolved() => (installed, CadenceActivity::Indeterminate),
             None if installed.is_some() => (installed, CadenceActivity::Effective),
@@ -1251,6 +1528,12 @@ impl<'a> ControlledCadence<'a> {
             } else {
                 CadenceActivity::FrameUnavailable
             },
+            deferral: self
+                .frame
+                .reading
+                .get()
+                .and_then(|now: Instant| self.active_hold(now))
+                .map(|hold: &CadenceHold| *hold.request),
             interval: None,
             due: None,
             cutoff: None,
@@ -1336,9 +1619,57 @@ impl<'a> ControlledCadence<'a> {
         )
     }
 
-    /// Receive one original save after collection. Observe even an uncertain
-    /// commit so it fences later work. Only the exact saved operation may
-    /// install here, with a current reading and no extension of the session.
+    /// Prepare one future claim after a completed triplet on this driver.
+    /// No edit is issued or reconciled. Keep the original receipt in place
+    /// until all guards, including the outer cutoff, have passed.
+    /// # Errors
+    /// Reject stale authority, another occurrence, a withdrawn clock or a
+    /// next tick outside this bounded session.
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        any(windows, all(test, target_os = "linux"))
+    ))]
+    fn follow_period(
+        &mut self,
+        issuer: &CadencePolicyIssuer,
+        update: &CadenceUpdate,
+        clock: &mut ControlledCadenceClock,
+        bound: Duration,
+    ) -> Result<CadenceActivation, CadenceRefusal> {
+        let prior: Instant = self.policy_reading(issuer, update, clock)?;
+        if !self
+            .installed
+            .as_ref()
+            .is_some_and(|current: &InstalledSchedule| {
+                Rc::ptr_eq(&current.facts, &update.facts)
+                    && matches!(current.claim, RoundClaim::Spent(Some(_)))
+            })
+        {
+            return Err(CadenceRefusal::Observation);
+        }
+        let now: Instant = Instant::now();
+        if now < prior {
+            return Err(CadenceRefusal::ClockRegression);
+        }
+        let original: &CadenceTiming = &update.facts.timing;
+        let due: Instant = original.following_due(now, bound)?;
+        let (interval, _, cutoff): (Duration, Instant, Instant) = original.coordinates;
+        let timing: CadenceTiming = CadenceTiming::new(clock, interval, due, cutoff)?;
+        let facts: Rc<UpdateFacts> =
+            Rc::new(UpdateFacts::new(Rc::clone(&update.facts.policy), timing));
+        let claim_identity: CadenceClaimIdentity = facts.claim_identity.clone();
+        clock.advance_to(now)?;
+        let previous_round: Option<CadenceRoundReceipt> = self.install_claim(facts);
+        Ok(CadenceActivation {
+            claim_identity,
+            status: self.current_status(),
+            previous_round,
+        })
+    }
+
+    /// Receive one explicit decision after collection. Observe even an
+    /// uncertain commit so it fences later work. Preserve the original
+    /// work cutoff across either authorized continuation.
     /// # Errors
     /// Preserve issuer, observation, clock and timing refusals in that order.
     #[cfg(all(
@@ -1349,16 +1680,24 @@ impl<'a> ControlledCadence<'a> {
         &mut self,
         clock: &mut ControlledCadenceClock,
         cutoff: Instant,
+        bound: Duration,
         replace: impl FnOnce(
             &mut ControlledCadenceClock,
-        )
-            -> Result<(&'update CadenceUpdate, CadenceObservation), CadenceRefusal>,
+        ) -> Result<CadenceSuccessor<'update>, CadenceRefusal>,
     ) -> Result<CadenceActivation, CadenceRefusal> {
         let joined: Instant = Instant::now();
-        let (update, saved): (&CadenceUpdate, CadenceObservation) = replace(clock)?;
+        let (update, saved): (&CadenceUpdate, CadenceObservation) = match replace(clock)? {
+            CadenceSuccessor::Saved(update, saved) => (update, saved),
+            CadenceSuccessor::Period(issuer, update) => {
+                return self.follow_period(issuer, update, clock, bound);
+            }
+        };
         self.observe(&saved, clock)?;
         if saved.evidence != CadenceEvidence::Saved
-            || self.issuer.current_operation(saved.facts.operation)?.latest
+            || self
+                .issuer
+                .current_operation(saved.facts.policy.operation)?
+                .latest
                 != Some(CadenceEvidence::Saved)
         {
             return Err(CadenceRefusal::Observation);
@@ -1397,11 +1736,11 @@ impl<'a> ControlledCadence<'a> {
     ))]
     pub(crate) fn trigger_change_with<'update, Owner>(
         &mut self,
-        clock: &mut ControlledCadenceClock,
+        (clock, request): (&mut ControlledCadenceClock, Option<CadenceRequest<'_>>),
         replace: impl FnOnce(
             &mut ControlledCadenceClock,
-        )
-            -> Result<(&'update CadenceUpdate, CadenceObservation), CadenceRefusal>,
+        ) -> Result<CadenceSuccessor<'update>, CadenceRefusal>,
+        (bound, installed): (Duration, impl FnOnce(CadenceStatus) -> bool),
         mut owner: Owner,
         mut acquire: impl FnMut(
             &mut Owner,
@@ -1415,6 +1754,7 @@ impl<'a> ControlledCadence<'a> {
         let expected: &SourceConfigurationSnapshot = self.configuration;
         let first: CadenceTrigger = self.trigger_protected(
             clock,
+            request,
             Some(expected),
             |cutoff: Instant| acquire(&mut owner, expected, cutoff, None),
             |report: &ManagedProtectedSeriesReport| report.power_unregistration_error().is_none(),
@@ -1436,7 +1776,7 @@ impl<'a> ControlledCadence<'a> {
             // to attach the real close result to its already committed claim.
             let next: Result<CadenceActivation, CadenceRefusal> =
                 match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    self.replace_after_join(clock, cutoff, replace)
+                    self.replace_after_join(clock, cutoff, bound, replace)
                 })) {
                     Ok(result) => result,
                     Err(payload) => {
@@ -1446,6 +1786,14 @@ impl<'a> ControlledCadence<'a> {
                         std::panic::resume_unwind(payload);
                     }
                 };
+            // Keep the same owner and frame through the optional wait. A
+            // refusal after activation must still transfer the first receipt.
+            let wake: Result<(), CadenceTrigger> = match &next {
+                Ok(activation) if installed(activation.status()) => {
+                    clock.wake_installed(activation.status(), bound)
+                }
+                _ => Ok(()),
+            };
             self.frame.active.replace(ActiveRound::Idle);
             result = match next {
                 Err(reason) => CadenceChange::Refused(reason),
@@ -1454,23 +1802,27 @@ impl<'a> ControlledCadence<'a> {
                         activation.previous_round.as_ref().and_then(
                             |receipt: &CadenceRoundReceipt| receipt.outcome().preceding_series(),
                         );
-                    let trigger: CadenceTrigger = self.trigger_protected(
-                        clock,
-                        Some(expected),
-                        |limit: Instant| {
-                            let prior: &ManagedProtectedSeriesReport =
-                                previous.ok_or_else(|| {
-                                    SourceProtectedProbeFailure::from_source_policy(
-                                        SourcePolicyError::Stale,
-                                    )
-                                })?;
-                            acquire(&mut owner, expected, limit, Some(prior))
-                        },
-                        |report: &ManagedProtectedSeriesReport| {
-                            report.power_unregistration_error().is_none()
-                        },
-                        CadenceRoundOutcome::ProtectedSeries,
-                    );
+                    let trigger: CadenceTrigger = match wake {
+                        Err(reason) => reason,
+                        Ok(()) => self.trigger_protected(
+                            clock,
+                            None,
+                            Some(expected),
+                            |limit: Instant| {
+                                let prior: &ManagedProtectedSeriesReport =
+                                    previous.ok_or_else(|| {
+                                        SourceProtectedProbeFailure::from_source_policy(
+                                            SourcePolicyError::Stale,
+                                        )
+                                    })?;
+                                acquire(&mut owner, expected, limit, Some(prior))
+                            },
+                            |report: &ManagedProtectedSeriesReport| {
+                                report.power_unregistration_error().is_none()
+                            },
+                            CadenceRoundOutcome::ProtectedSeries,
+                        ),
+                    };
                     CadenceChange::Activated {
                         activation: Box::new(activation),
                         trigger,
@@ -1479,11 +1831,26 @@ impl<'a> ControlledCadence<'a> {
             };
         }
 
+        self.finish_change(result, || close(owner))
+    }
+
+    /// Fence the frame while the single observer retires. Attach a failed
+    /// close to both completed jobs, including a transferred first receipt.
+    /// Restore the frame only on a clean close from an idle state.
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        any(windows, all(test, target_os = "linux"))
+    ))]
+    fn finish_change(
+        &mut self,
+        mut result: CadenceChange,
+        close: impl FnOnce() -> Option<std::num::NonZeroU32>,
+    ) -> CadenceChange {
         let retired: bool = matches!(
             self.frame.active.replace(ActiveRound::Protected),
             ActiveRound::Idle
         );
-        if let Some(error) = close(owner) {
+        if let Some(error) = close() {
             if let CadenceChange::Activated { activation, .. } = &mut result
                 && let Some(prior) = &mut activation.previous_round
             {
@@ -1569,10 +1936,42 @@ impl<'a> ControlledCadence<'a> {
         ),
     ) -> CadenceTrigger {
         self.trigger_refresh_with(
-            clock,
+            (clock, None),
             authority,
             expected,
             (horizon, quorum),
+            combination,
+            SourcePolicyAuthority::invoke_nts_protected_combination_refresh_before,
+        )
+    }
+
+    /// Request one fresh comparison and ordered renewal before the timer.
+    /// The cadence issuer authorizes only the exact installed occurrence.
+    /// The Engine supplies the same current roster and limits as for a due
+    /// refresh. No endpoint, fallback, mapping or correction comes from the
+    /// request. A stale operation, hold or prior spend cannot invoke it.
+    ///
+    /// Inspect the returned trigger and retained result as for
+    /// [`Self::trigger_nts_protected_refresh`]. Both passes and observer
+    /// retirement share the first claim and its original cutoff.
+    #[cfg(all(feature = "ke-association-prototype", windows))]
+    pub fn request_nts_protected_refresh(
+        &mut self,
+        clock: &ControlledCadenceClock,
+        (issuer, update): (&CadencePolicyIssuer, &CadenceUpdate),
+        authority: &SourcePolicyAuthority,
+        expected: &[SourceConfigurationSnapshot],
+        selection: (MonotonicDurationNs, ConfiguredQuorum),
+        combination: (
+            FixtureConditionedCombinationParameters,
+            FixtureRootDistanceLimit,
+        ),
+    ) -> CadenceTrigger {
+        self.trigger_refresh_with(
+            (clock, Some((issuer, update))),
+            authority,
+            expected,
+            selection,
             combination,
             SourcePolicyAuthority::invoke_nts_protected_combination_refresh_before,
         )
@@ -1583,7 +1982,7 @@ impl<'a> ControlledCadence<'a> {
     #[cfg(all(feature = "ke-association-prototype", any(windows, test)))]
     fn trigger_refresh_with(
         &mut self,
-        clock: &ControlledCadenceClock,
+        (clock, request): (&ControlledCadenceClock, Option<CadenceRequest<'_>>),
         authority: &SourcePolicyAuthority,
         expected: &[SourceConfigurationSnapshot],
         (horizon, quorum): (MonotonicDurationNs, ConfiguredQuorum),
@@ -1604,6 +2003,7 @@ impl<'a> ControlledCadence<'a> {
     ) -> CadenceTrigger {
         self.trigger_protected(
             clock,
+            request,
             expected.first(),
             |cutoff: Instant| {
                 invoke(
@@ -1624,7 +2024,7 @@ impl<'a> ControlledCadence<'a> {
     #[cfg(all(feature = "ke-association-prototype", test))]
     pub(crate) fn trigger_refresh_for_test(
         &mut self,
-        clock: &ControlledCadenceClock,
+        start: (&ControlledCadenceClock, Option<CadenceRequest<'_>>),
         authority: &SourcePolicyAuthority,
         expected: &[SourceConfigurationSnapshot],
         selection: (MonotonicDurationNs, ConfiguredQuorum),
@@ -1643,7 +2043,7 @@ impl<'a> ControlledCadence<'a> {
         )
             -> Result<ManagedProtectedCataloguePairReport, SourceProtectedProbeFailure>,
     ) -> CadenceTrigger {
-        self.trigger_refresh_with(clock, authority, expected, selection, combination, invoke)
+        self.trigger_refresh_with(start, authority, expected, selection, combination, invoke)
     }
 
     /// A single-series claim uses its own anchor unless a complete maintenance
@@ -1668,6 +2068,7 @@ impl<'a> ControlledCadence<'a> {
         };
         self.trigger_protected(
             clock,
+            None,
             first,
             |cutoff: Instant| {
                 let selected: AcquisitionTarget<'_> = if let Some((roster, member)) = maintenance {
@@ -1706,6 +2107,7 @@ impl<'a> ControlledCadence<'a> {
     ) -> CadenceTrigger {
         self.trigger_protected(
             clock,
+            None,
             expected.first(),
             |cutoff: Instant| invoke(authority, expected, cutoff, horizon, quorum),
             ManagedProtectedCatalogueReport::permits_cadence_release,
@@ -1720,6 +2122,7 @@ impl<'a> ControlledCadence<'a> {
     fn trigger_protected<T>(
         &mut self,
         clock: &ControlledCadenceClock,
+        request: Option<CadenceRequest<'_>>,
         first: Option<&SourceConfigurationSnapshot>,
         invoke: impl FnOnce(Instant) -> Result<T, SourceProtectedProbeFailure>,
         retired: fn(&T) -> bool,
@@ -1728,7 +2131,7 @@ impl<'a> ControlledCadence<'a> {
         let source: &SourceHandle = self.source;
         let expected: &SourceConfigurationSnapshot = self.configuration;
         let controls: &ControlSchedule = self.controls;
-        let mut due: DueRound<'_> = match self.claim_due(clock, Some(Instant::now())) {
+        let mut due: DueRound<'_> = match self.claim_due(clock, Some(Instant::now()), request) {
             Err(disposition) => return disposition,
             Ok(due) => due,
         };
@@ -1821,12 +2224,15 @@ impl<'a> ControlledCadence<'a> {
     /// Spend the exact installed claim before any source or transport work.
     /// The controlled address driver admits synthetic readings. A protected
     /// request also requires its reading to have arrived in the local domain.
+    /// Only an original protected series or catalogue refresh can request
+    /// the installed occurrence early.
     /// # Errors
     /// Return the first current refusal without consuming a claim.
     fn claim_due(
         &mut self,
         clock: &ControlledCadenceClock,
         latest: Option<Instant>,
+        request: Option<CadenceRequest<'_>>,
     ) -> Result<DueRound<'_>, CadenceTrigger> {
         let now: Instant = clock
             .read_in(&self.frame)
@@ -1834,6 +2240,12 @@ impl<'a> ControlledCadence<'a> {
         if self.issuer.has_unresolved() {
             return Err(CadenceTrigger::Unreconciled);
         }
+        if let Some((issuer, update)) = request
+            && (latest.is_none() || self.policy_reading(issuer, update, clock).is_err())
+        {
+            return Err(CadenceTrigger::Unreconciled);
+        }
+        let deferred: bool = self.active_hold(now).is_some();
         let schedule: &mut InstalledSchedule = self
             .installed
             .as_mut()
@@ -1852,8 +2264,18 @@ impl<'a> ControlledCadence<'a> {
         if latest.is_some_and(|limit: Instant| now > limit) {
             return Err(CadenceTrigger::Early);
         }
-        let claim: ClaimedRound =
-            ClaimedRound::at_due(&schedule.facts, now).ok_or(CadenceTrigger::Early)?;
+        if deferred {
+            return Err(CadenceTrigger::Deferred);
+        }
+        let claim: ClaimedRound = match request {
+            // A later occurrence shares this policy but has a distinct claim.
+            Some((_, update)) if Rc::ptr_eq(&schedule.facts, &update.facts) => ClaimedRound {
+                facts: Rc::clone(&schedule.facts),
+                reading: now,
+            },
+            Some(_) => return Err(CadenceTrigger::Unreconciled),
+            None => ClaimedRound::at_due(&schedule.facts, now).ok_or(CadenceTrigger::Early)?,
+        };
         schedule.claim = RoundClaim::Spent(None);
         Ok(DueRound {
             claim,
@@ -1884,7 +2306,7 @@ impl<'a> ControlledCadence<'a> {
     ) -> CadenceRoundStart<'a> {
         let source: &SourceHandle = self.source;
         let expected: &SourceConfigurationSnapshot = self.configuration;
-        let due: DueRound<'_> = match self.claim_due(clock, None) {
+        let due: DueRound<'_> = match self.claim_due(clock, None, None) {
             Err(disposition) => return CadenceRoundStart::Disposition(disposition),
             Ok(due) => due,
         };
@@ -1978,22 +2400,21 @@ impl<'a> ControlledCadence<'a> {
         &self,
         facts: &UpdateFacts,
         clock: &ControlledCadenceClock,
-    ) -> Result<(), CadenceRefusal> {
-        if !Rc::ptr_eq(&self.issuer, &facts.issuer) {
+    ) -> Result<Instant, CadenceRefusal> {
+        if !Rc::ptr_eq(&self.issuer, &facts.policy.issuer) {
             return Err(CadenceRefusal::PolicyIssuer);
         }
         if !Rc::ptr_eq(&self.frame, &facts.timing.frame) {
             return Err(CadenceRefusal::ClockFrame);
         }
-        clock.read_in(&self.frame)?;
-        Ok(())
+        clock.read_in(&self.frame)
     }
 
     /// Read the last actual installation independently of pending policy.
     fn installed_revision(&self) -> Option<NonZeroU64> {
         self.installed
             .as_ref()
-            .map(|schedule: &InstalledSchedule| schedule.facts.candidate)
+            .map(|schedule: &InstalledSchedule| schedule.facts.policy.candidate)
     }
 
     /// Count or fail only the existing preparation fill in causal tests.

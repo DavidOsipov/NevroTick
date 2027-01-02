@@ -382,10 +382,17 @@ pub(in crate::nts_ke_experiment) struct ClockDisposition {
     next: Option<Arc<HistoryClock>>,
 }
 
-#[cfg(all(test, any(windows, target_os = "linux")))]
 impl ClockDisposition {
+    /// Classify the already checked edge while the original is read-locked.
+    /// Only confirmed movement installs a successor on this disposition.
+    #[must_use]
+    pub(super) const fn issued_successor(&self) -> bool {
+        self.next.is_some()
+    }
+
     /// The original movement, borrowed through the catalogue's read guard.
     /// Only its owner may record a successful handoff.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
     #[must_use]
     pub(in crate::nts_ke_experiment) const fn movement(&self) -> Option<&CatalogueMovement> {
         self.movement.as_ref()
@@ -408,6 +415,10 @@ impl HistoryClockClosing<'_> {
     /// A new receipt can still update an unchanged chart after proof of no
     /// effect. It cannot restart the simulated correction sequence.
     pub(in crate::nts_ke_experiment) fn unused(&self) -> bool {
+        #[cfg(test)]
+        if matches!(self.prior.reservation, Some(Reservation::Measure)) {
+            return false;
+        }
         self.predecessor.is_none()
             && matches!(self.prior.feedback, FixtureTerminalFeedback::Unissued)
     }
@@ -591,7 +602,40 @@ impl HistoryClock {
         {
             return Err(HistoryCalendar);
         }
-        let clock: Arc<Self> = Arc::new(Arc::try_unwrap(successor).map_err(|_| MappingWithdrawn)?);
+        // A calendar change can retire a measured chart. It cannot settle a
+        // pending operation, transfer a controller or restart a spent sequence.
+        let prior: RwLockReadGuard<'_, ClockDisposition> =
+            self.terminal.try_read().map_err(|_| MappingWithdrawn)?;
+        if !matches!(prior.feedback, FixtureTerminalFeedback::Unissued)
+            || matches!(prior.reservation, Some(Reservation::Continue(_)))
+            || prior.next.is_some()
+        {
+            return Err(MappingWithdrawn);
+        }
+        #[cfg(any(windows, target_os = "linux"))]
+        if let Some(after) = &self.after {
+            let anchor: &crate::SourceIdentity = after.movement.anchor();
+            let _original_policy: Option<&mut CalendarBarrier> =
+                policy.movement_calendar(anchor).map_err(SourcePolicy)?;
+            if through < after.movement.earliest(anchor).ok_or(MappingWithdrawn)?
+                || after.reserved_at.is_some_and(|at: Instant| through < at)
+            {
+                return Err(HistoryCalendar);
+            }
+        }
+        let mut issued: Self = Arc::try_unwrap(successor).map_err(|_| MappingWithdrawn)?;
+        let fresh: &mut ClockDisposition =
+            issued.terminal.get_mut().map_err(|_| MappingWithdrawn)?;
+        if !matches!(fresh.feedback, FixtureTerminalFeedback::Unissued)
+            || fresh.reservation.is_some()
+            || fresh.next.is_some()
+        {
+            return Err(MappingWithdrawn);
+        }
+        if self.after.is_some() || matches!(prior.reservation, Some(Reservation::Measure)) {
+            fresh.reservation = Some(Reservation::Measure);
+        }
+        let clock: Arc<Self> = Arc::new(issued);
         policy
             .retire_calendar(CalendarBarrier {
                 through,
@@ -1218,15 +1262,16 @@ pub(in crate::nts_ke_experiment) struct HistoryMappingGuard<'a> {
 impl HistoryMappingGuard<'_> {
     /// Check the supplied chart against the original measured slot. Keep a
     /// different predecessor locked until the publication decision. Ordinary
-    /// unspent charts may switch as before. After a loan, only the original
-    /// allocation or its one confirmed successor can match. The caller also
-    /// locks the incoming clock and rechecks every capture against the bounds.
+    /// unspent charts may switch as before. A settled position may reach
+    /// its confirmed successor or the new chart that directly retired it.
+    /// The caller locks the incoming clock and checks the capture bounds.
     /// # Errors
     /// Reject a detached successor, retired predecessor substitution, stale
     /// mapping revision or mapping whose validity predates acknowledgement.
     pub(super) fn predecessor<'prior>(
         &self,
         previous: Option<&'prior Arc<HistoryClock>>,
+        barrier: Option<&CalendarBarrier>,
     ) -> Result<Option<RwLockReadGuard<'prior, ClockDisposition>>, ProtectedReceiptAdmission> {
         use ProtectedReceiptAdmission::{ForeignMapping, MappingValidity, MappingWithdrawn};
 
@@ -1271,7 +1316,35 @@ impl HistoryMappingGuard<'_> {
         } else if prior.after.is_some()
             || !matches!(held.feedback, FixtureTerminalFeedback::Unissued)
         {
-            return Err(MappingWithdrawn);
+            // A nonvoter may still hold the settled chart. Only issuance
+            // under that chart's write lock installs its confirmed next.
+            // Follow at most this single edge to the actual event retirement.
+            let retired: &Arc<HistoryClock> = match &held.feedback {
+                FixtureTerminalFeedback::Unissued => prior,
+                FixtureTerminalFeedback::Settled {
+                    readiness: FixtureReferenceReadiness::CoordinateChanged,
+                    ..
+                } => held.next.as_ref().ok_or(MappingWithdrawn)?,
+                _ => return Err(MappingWithdrawn),
+            };
+            let event: &CalendarBarrier = barrier.ok_or(MappingWithdrawn)?;
+            if !event.admits(current, self.binding.revision)
+                || !event.retired.ptr_eq(&Arc::downgrade(retired))
+            {
+                return Err(MappingWithdrawn);
+            }
+            let after: &AfterMovement = retired.after.as_ref().ok_or(MappingWithdrawn)?;
+            let received: Instant = after
+                .movement
+                .earliest(self.evidence()?.bounds.source.source_identity())
+                .ok_or(ForeignMapping)?;
+            if event.through < received
+                || after
+                    .reserved_at
+                    .is_some_and(|at: Instant| event.through < at)
+            {
+                return Err(MappingValidity);
+            }
         }
         Ok(Some(held))
     }
@@ -1301,6 +1374,29 @@ impl HistoryMappingGuard<'_> {
 }
 
 impl HistoryMappingLease {
+    /// Challenge a measured position with a different settled original
+    /// under the very same policy, chart and live lease. Publish nothing.
+    /// # Errors
+    /// Preserve any policy, lease or predecessor refusal at its actual gate.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(in crate::nts_ke_experiment) fn check_predecessor(
+        &self,
+        authority: &crate::SourcePolicyAuthority,
+        original: &Arc<HistoryClock>,
+    ) -> Result<(), ProtectedReceiptAdmission> {
+        let policy: crate::source_policy::PolicyGuard<'_> = authority
+            .catalogue_policy()
+            .map_err(|_| ProtectedReceiptAdmission::MappingWithdrawn)?;
+        let guard: HistoryMappingGuard<'_> = self.lock(&policy)?;
+        let barrier: Option<&CalendarBarrier> = policy
+            .calendar()
+            .map_err(ProtectedReceiptAdmission::SourcePolicy)?;
+        let _prior: RwLockReadGuard<'_, ClockDisposition> = guard
+            .predecessor(Some(original), barrier)?
+            .ok_or(ProtectedReceiptAdmission::ForeignMapping)?;
+        Ok(())
+    }
+
     /// Return the exact original mapping revision for numerical context.
     pub(super) const fn revision(&self) -> NonZeroU64 {
         self.binding.revision

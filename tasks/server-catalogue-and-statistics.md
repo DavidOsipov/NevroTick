@@ -2333,6 +2333,32 @@ applicability and actual permission before use. Literal reference URI
 uniqueness applies within one source. Keep §8.9, independence, rotation,
 withdrawal, C generation and all runtime approvals open.
 
+### 8.11 C594 Show shared Roughtime keys beyond the selected endpoint — 2 January 2027
+
+**P2 · R · DATA-01/03/05/24 · TA-W02/06 · CHECK-6/8/9/26.**
+The [v2 document packet](../tools/server-catalogue/README.md#prepare-one-document-for-review)
+shows all claims sharing the selected algorithm and key. Cloudflare’s
+UDP 2002 and Tanner’s UDP and TCP 5319 retain both profiles. The
+endpoint overlap remains null. Selecting Tanner still refuses the
+citation. The packet grants no use, trust or independence.
+
+**§5.** Reused C591’s isolated command, data evolution, protocol,
+privacy and publication checks. Fresh `key_scope` review raised C594-1/2.
+Step 3 froze the v2 shape and tests before implementation. The previous
+writer failed three controls. On `427afc62` plus tool diff `1bfcaa5fe4df…`,
+all 45 tests passed, including different hosts, equal bytes under
+different algorithms, repeated rows and keyless subjects. Both versions
+compared all 131 records identically and rejected either document as
+a candidate. Recollection refused the stale digest. Fresh `key_result`
+verified steps 1–6. Step 7 then selected the last of 2,048 matching
+claims and kept all in order, with 1,024 endpoint matches.
+
+Private `~/.local/share/nevrotick/key-review.30NSvzHd` retains both
+reviews, the real packet `d09c5e2faddc…` and step 8 index. Eight of ten
+100 s units, 17 isolated children, both 400 s reviews and zero of three
+corrections within 1,800 s. No live jobs. Keep §§8.5/8.9, issuer,
+applicability, runtime, 90/95, native and release gates open.
+
 ## 10. SQLite advisory statistics decision and review — 29 November 2026
 
 The owner selected SQLite for advisory Q under OD-04 §6.7. The current task now

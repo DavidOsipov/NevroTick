@@ -30,9 +30,11 @@ use super::{
 };
 #[cfg(any(windows, all(test, target_os = "linux")))]
 use crate::cadence::{
-    CadenceChange, CadenceObservation, CadenceRefusal, CadenceUpdate, ControlledCadence,
-    ControlledCadenceClock,
+    CadenceChange, CadenceRefusal, CadenceRequest, CadenceStatus, CadenceSuccessor,
+    ControlledCadence, ControlledCadenceClock,
 };
+#[cfg(windows)]
+use crate::cadence::{CadenceObservation, CadencePolicyIssuer, CadenceUpdate};
 use crate::nts_ke_experiment::receiving::history::{HistoryClockClosing, HistoryMappingGuard};
 use crate::nts_ke_experiment::receiving::{
     HistoryClock, HistoryMappingLease, ProtectedReceiptAdmission,
@@ -2463,11 +2465,11 @@ pub(in crate::nts_ke_experiment) struct CatalogueInputs<'a> {
     pub(in crate::nts_ke_experiment) continuation: Option<[CatalogueContinuation<'a>; 2]>,
 }
 
-#[cfg(windows)]
+#[cfg(any(windows, all(test, target_os = "linux")))]
 impl<'a> CatalogueInputs<'a> {
     /// Bind a fresh per-position issuer and use the original native inputs
     /// unless the test caller explicitly supplies a capture edge.
-    fn series(
+    pub(in crate::nts_ke_experiment) fn series(
         prepare: &'a mut dyn FnMut(usize, &mut ke::Config) -> Option<HistoryMappingLease>,
         #[cfg(test)] capture: &'a dyn Fn(
             ke::receiving::ManagedReceivingContext,
@@ -2573,7 +2575,9 @@ impl ControlledCadence<'_> {
     /// return the issuer's exact update and observation. Keep this synchronous
     /// callback bounded and retain the update for reconciliation. The second
     /// cutoff cannot exceed the original. Inspect both receipts and observer
-    /// close even on refusal. No native mapping or periodic work is supplied.
+    /// close even on refusal. This entry polls immediately. A future claim
+    /// returns Early and the owner retires. For one bounded wait use
+    /// [`Self::trigger_nts_protected_change_at_due`].
     ///
     /// Forward the outcome to the owner that reconciles both receipts.
     ///
@@ -2628,11 +2632,127 @@ impl ControlledCadence<'_> {
         )
             -> Result<(&'update CadenceUpdate, CadenceObservation), CadenceRefusal>,
     ) -> CadenceChange {
+        self.windows_change(
+            (clock, None),
+            authority,
+            |at: &mut ControlledCadenceClock| {
+                let (update, saved): (&CadenceUpdate, CadenceObservation) = replace(at)?;
+                Ok(CadenceSuccessor::Saved(update, saved))
+            },
+            false,
+        )
+    }
+
+    /// Like [`Self::trigger_nts_protected_change`], but keep the original
+    /// worker and observer until the installed successor is due. This
+    /// synchronous fixture can wait once for at most 60 seconds within the
+    /// original cutoff. A longer requested wait returns Early without a
+    /// spend. A late wake spends the claim without submitting another job.
+    /// Inspect both receipts and the shared close. No automatic repetition,
+    /// prompt cancellation during sleep, native mapping or clock write.
+    #[cfg(windows)]
+    pub fn trigger_nts_protected_change_at_due<'update>(
+        &mut self,
+        clock: &mut ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        replace: impl FnOnce(
+            &mut ControlledCadenceClock,
+        )
+            -> Result<(&'update CadenceUpdate, CadenceObservation), CadenceRefusal>,
+    ) -> CadenceChange {
+        self.windows_change(
+            (clock, None),
+            authority,
+            |at: &mut ControlledCadenceClock| {
+                let (update, saved): (&CadenceUpdate, CadenceObservation) = replace(at)?;
+                Ok(CadenceSuccessor::Saved(update, saved))
+            },
+            true,
+        )
+    }
+
+    /// Run the current due series. After its successful join, request
+    /// permission for exactly one more series on the existing policy grid.
+    /// The callback must return the original issuer and installed update.
+    /// A refusal leaves the first result on the driver. A valid continuation
+    /// transfers it with the next claim's identity and waits at most 60 seconds
+    /// within the original cutoff. Missed periods never queue extra work.
+    ///
+    /// As with [`Self::trigger_nts_protected_change_at_due`], inspect both
+    /// outcomes and retirement. No native mapping or clock write is supplied.
+    #[cfg(windows)]
+    pub fn trigger_nts_protected_next_period<'update>(
+        &mut self,
+        clock: &mut ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        authorize: impl FnOnce() -> Result<
+            (&'update CadencePolicyIssuer, &'update CadenceUpdate),
+            CadenceRefusal,
+        >,
+    ) -> CadenceChange {
+        self.windows_change(
+            (clock, None),
+            authority,
+            |_: &mut ControlledCadenceClock| {
+                let (issuer, update): (&CadencePolicyIssuer, &CadenceUpdate) = authorize()?;
+                Ok(CadenceSuccessor::Period(issuer, update))
+            },
+            true,
+        )
+    }
+
+    /// Spend the original occurrence on one explicit protected check, even
+    /// before its installed due time. Require its issuer and exact update.
+    /// The request supplies no destination, timestamp, new cutoff or edit.
+    /// Existing holds and peer restrictions still apply. A replay cannot
+    /// spend a subsequent occurrence. Inspect both results and the shared close.
+    ///
+    /// Only a separate approval after the first successful join can retain
+    /// this worker for the next future tick on the unchanged grid. Returning
+    /// an error keeps the first receipt on the driver. The same wait bound,
+    /// synchronous cleanup and mapping limits as
+    /// [`Self::trigger_nts_protected_next_period`] apply.
+    #[cfg(windows)]
+    pub fn request_nts_protected_check(
+        &mut self,
+        clock: &mut ControlledCadenceClock,
+        authority: &SourcePolicyAuthority,
+        issuer: &CadencePolicyIssuer,
+        update: &CadenceUpdate,
+        authorize_next: impl FnOnce() -> Result<(), CadenceRefusal>,
+    ) -> CadenceChange {
+        self.windows_change(
+            (clock, Some((issuer, update))),
+            authority,
+            |_: &mut ControlledCadenceClock| {
+                authorize_next()?;
+                Ok(CadenceSuccessor::Period(issuer, update))
+            },
+            true,
+        )
+    }
+
+    /// All modes share the Windows slot, observer, clock reader and
+    /// unmapped acquisition.
+    #[cfg(windows)]
+    fn windows_change<'update>(
+        &mut self,
+        start: (&mut ControlledCadenceClock, Option<CadenceRequest<'_>>),
+        authority: &SourcePolicyAuthority,
+        replace: impl FnOnce(
+            &mut ControlledCadenceClock,
+        ) -> Result<CadenceSuccessor<'update>, CadenceRefusal>,
+        wait: bool,
+    ) -> CadenceChange {
         self.acquire_change(
-            clock,
+            start,
             authority,
             replace,
-            (&ke::PROCESS_WORKER, ke::subscribe_managed_power),
+            (
+                &ke::PROCESS_WORKER,
+                ke::subscribe_managed_power,
+                |_: CadenceStatus| wait,
+            ),
             job::SubmissionReservation::try_submit_managed,
             (
                 Some(&mut ke::read_managed_clock),
@@ -2650,13 +2770,16 @@ impl ControlledCadence<'_> {
     #[cfg(test)]
     pub(in crate::nts_ke_experiment) fn acquire_change_for_test<'update, Close, Subscribe>(
         &mut self,
-        clock: &mut ControlledCadenceClock,
+        start: (&mut ControlledCadenceClock, Option<CadenceRequest<'_>>),
         authority: &SourcePolicyAuthority,
         replace: impl FnOnce(
             &mut ControlledCadenceClock,
-        )
-            -> Result<(&'update CadenceUpdate, CadenceObservation), CadenceRefusal>,
-        owner: (&'static job::WorkerSlot, Subscribe),
+        ) -> Result<CadenceSuccessor<'update>, CadenceRefusal>,
+        owner: (
+            &'static job::WorkerSlot,
+            Subscribe,
+            impl FnOnce(CadenceStatus) -> bool,
+        ),
         submit: impl FnMut(
             job::SubmissionReservation,
             job::ProtectedRequests,
@@ -2668,7 +2791,7 @@ impl ControlledCadence<'_> {
         Subscribe: FnOnce(Arc<PowerTarget>) -> Result<Close, ()>,
     {
         self.acquire_change(
-            clock,
+            start,
             authority,
             replace,
             owner,
@@ -2686,13 +2809,16 @@ impl ControlledCadence<'_> {
     /// Drop the worker before reporting the one actual observer retirement.
     fn acquire_change<'update, Close, Subscribe>(
         &mut self,
-        clock: &mut ControlledCadenceClock,
+        start: (&mut ControlledCadenceClock, Option<CadenceRequest<'_>>),
         authority: &SourcePolicyAuthority,
         replace: impl FnOnce(
             &mut ControlledCadenceClock,
-        )
-            -> Result<(&'update CadenceUpdate, CadenceObservation), CadenceRefusal>,
-        (slot, subscribe): (&'static job::WorkerSlot, Subscribe),
+        ) -> Result<CadenceSuccessor<'update>, CadenceRefusal>,
+        (slot, subscribe, installed): (
+            &'static job::WorkerSlot,
+            Subscribe,
+            impl FnOnce(CadenceStatus) -> bool,
+        ),
         mut submit: impl FnMut(
             job::SubmissionReservation,
             job::ProtectedRequests,
@@ -2712,8 +2838,9 @@ impl ControlledCadence<'_> {
         let mut register: Option<Subscribe> = Some(subscribe);
         let mut floor: Option<Instant> = None;
         self.trigger_change_with(
-            clock,
+            start,
             replace,
+            (ke::EXCHANGE_TIME, installed),
             (job::ManagedWorker::new(slot), None),
             |(worker, unregister): &mut (job::ManagedWorker, Option<Close>),
              expected: &SourceConfigurationSnapshot,

@@ -31,7 +31,7 @@ use super::mapping::{
     CalendarGap, HistoryClock, HistoryDeclaration, HistoryMappingGuard, HistoryMappingOwner,
     HistoryMappingRevision,
 };
-use super::{Preparation, ReceivingGuards, prepare_sample};
+use super::{Preparation, ReceivingGuards, RetiredChart, prepare_sample};
 
 /// The bounded committed epoch, retaining the exact original receipt without worker custody.
 struct CommittedSource {
@@ -483,15 +483,26 @@ impl SourceHistory {
         let same: bool =
             Arc::ptr_eq(&previous.clock, &gap.clock) && context.shares_projection_chart(gap.chart);
         let successor: bool = gap.reason == CalendarGap::Conflict
-            && gap
-                .retired
-                .as_ref()
-                .is_some_and(|retired: &Weak<HistoryClock>| -> bool {
-                    retired.ptr_eq(&Arc::downgrade(&previous.clock))
-                })
             && context.configuration_generation() == gap.chart.configuration_generation()
-            && context.clock_generation() == gap.chart.clock_generation()
-            && context.mapping_generation().checked_add(1) == Some(gap.chart.mapping_generation());
+            && match &gap.retired {
+                Some(RetiredChart::Movement(original)) => {
+                    // Check both declarations against their actual allocations.
+                    original.ptr_eq(&Arc::downgrade(&previous.clock))
+                        && context.clock_generation() == previous.clock.generation
+                        && context.mapping_generation()
+                            == previous.clock.reference.frames().source_generation()
+                        && gap.chart.clock_generation() == gap.clock.generation
+                        && gap.chart.mapping_generation()
+                            == gap.clock.reference.frames().source_generation()
+                }
+                Some(RetiredChart::Calendar(original)) => {
+                    original.ptr_eq(&Arc::downgrade(&previous.clock))
+                        && context.clock_generation() == gap.chart.clock_generation()
+                        && context.mapping_generation().checked_add(1)
+                            == Some(gap.chart.mapping_generation())
+                }
+                None => false,
+            };
         if !previous
             .original
             .configuration()
@@ -617,7 +628,7 @@ struct UnmeasuredSeries {
     /// Original clock allocation, including when this is position zero.
     clock: Arc<HistoryClock>,
     /// Recheck the same predecessor against the locked position at comparison.
-    retired: Option<Weak<HistoryClock>>,
+    retired: Option<RetiredChart>,
     /// Inclusive minimum of all three original eligibility ends.
     through: MonotonicNs,
 }

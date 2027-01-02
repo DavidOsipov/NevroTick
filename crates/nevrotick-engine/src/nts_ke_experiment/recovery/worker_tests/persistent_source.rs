@@ -29,8 +29,9 @@ use super::{
     submit_pair_loopback,
 };
 use crate::cadence::{
-    CadenceChange, CadenceEvidence, CadenceObservation, CadencePolicyIssuer, CadenceRefusal,
-    CadenceRoundOutcome, CadenceRoundReceipt, CadenceStatus, CadenceTiming, CadenceTrigger,
+    CadenceChange, CadenceClaimIdentity, CadenceDeferral, CadenceEvidence, CadenceHold,
+    CadenceObservation, CadencePolicyIssuer, CadenceRefusal, CadenceRequest, CadenceRoundOutcome,
+    CadenceRoundReceipt, CadenceStatus, CadenceSuccessor, CadenceTiming, CadenceTrigger,
     CadenceUpdate, ControlledCadence, ControlledCadenceClock,
 };
 use crate::nts_ke_experiment::datagram::tests::{LoopbackPeerLeg, serve_initial, serve_series};
@@ -246,18 +247,32 @@ fn clock_for_interval(
     exchange: ExperimentalProfile,
     protection_start: i128,
 ) -> Result<Arc<HistoryClock>, Failure> {
+    let frames: time_core::FixtureChartFrames = time_core::FixtureChartFrames::new(
+        label(CLOCK_GENERATION)?,
+        label(mapping)?,
+        label(31)?,
+        label(37)?,
+    )
+    .map_err(|_: time_core::FixtureChartError| Failure::Control)?;
+    clock_in_frames(frames, calendar, exchange, protection_start)
+}
+
+/// Bind the declared event-free segment to the selected clock frames.
+/// # Errors
+/// Reject an unsupported date, profile or chart before offering it.
+fn clock_in_frames(
+    frames: time_core::FixtureChartFrames,
+    calendar: LeapKnowledge<'static>,
+    exchange: ExperimentalProfile,
+    protection_start: i128,
+) -> Result<Arc<HistoryClock>, Failure> {
     let span: EraWindow = EraWindow::new(protection_start, (6_000_000_121_i128 << 32) - 1)
         .map_err(|_| Failure::Control)?;
     let protection: LeapDateScope = LeapDateScope::new(span).map_err(|_| Failure::Control)?;
     let context: LeapContext<'static> =
         LeapContext::new(calendar, exchange.dates(), protection).map_err(|_| Failure::Control)?;
-    // The ordered series fixture declares mapping 23 independently at issue.
-    // Its identity chart is relative to the policy's common monotonic origin.
-    let generation: NonZeroU64 = label(CLOCK_GENERATION)?;
+    let generation: NonZeroU64 = frames.source_frame();
     let zero: MonotonicNs = MonotonicNs::new(0);
-    let frames: time_core::FixtureChartFrames =
-        time_core::FixtureChartFrames::new(generation, label(mapping)?, label(31)?, label(37)?)
-            .map_err(|_: time_core::FixtureChartError| Failure::Control)?;
     let domain: time_core::FixtureChartDomain =
         time_core::FixtureChartDomain::new(zero, zero, MonotonicNs::new(1 << 53))
             .map_err(|_: time_core::FixtureChartError| Failure::Control)?;
@@ -1741,19 +1756,68 @@ pub(super) fn after_event(
     revision: u64,
 ) -> Result<Arc<HistoryClock>, ProtectedReceiptAdmission> {
     use ProtectedReceiptAdmission::HistoryCalendar;
-    const AT: i128 = 3_692_217_600_i128 << 32;
     let data: LeapKnowledge<'static> =
         time_domain::bundled_leap_knowledge().map_err(|_| HistoryCalendar)?;
+    guarded_successor(authority, prior, through, revision, data, 3_692_217_600)
+}
+
+/// Exercise a second independent guard with one possible month boundary,
+/// after the 2017 transition. Keep the bundled past and deliberately remove
+/// future knowledge for 1 March only. No peer announces this event.
+/// # Errors
+/// Preserve fixture construction and actual retirement refusals.
+pub(super) fn next_guard(
+    authority: &crate::SourcePolicyAuthority,
+    prior: &Arc<HistoryClock>,
+    through: Instant,
+) -> Result<Arc<HistoryClock>, ProtectedReceiptAdmission> {
+    use ProtectedReceiptAdmission::HistoryCalendar;
+    const MARCH: u64 = 3_697_315_200;
+    let records: &'static [(u64, i32)] = time_domain::bundled_leap_knowledge()
+        .map_err(|_| HistoryCalendar)?
+        .records();
+    let data: LeapKnowledge<'static> = LeapKnowledge::new(
+        records,
+        LeapHistoryBefore::new(MARCH).map_err(|_| HistoryCalendar)?,
+        None,
+        Some(time_domain::LeapContinuousFrom::new(MARCH + 86_400).map_err(|_| HistoryCalendar)?),
+        LeapDataIdentity::new(2, [3; 32], [4; 32]).map_err(|_| HistoryCalendar)?,
+    )
+    .map_err(|_| HistoryCalendar)?;
+    guarded_successor(authority, prior, through, 48, data, MARCH)
+}
+
+/// Advance just the mapping revision on the actual incoming clock frame.
+/// # Errors
+/// Reject invalid spans, identities and unsupported event transitions.
+fn guarded_successor(
+    authority: &crate::SourcePolicyAuthority,
+    prior: &Arc<HistoryClock>,
+    through: Instant,
+    revision: u64,
+    data: LeapKnowledge<'static>,
+    boundary: u64,
+) -> Result<Arc<HistoryClock>, ProtectedReceiptAdmission> {
+    use ProtectedReceiptAdmission::HistoryCalendar;
+    let at: i128 = i128::from(boundary) << 32;
     let exchange: ExperimentalProfile = ExperimentalProfile::new(
-        3_692_217_721,
+        boundary.checked_add(121).ok_or(HistoryCalendar)?,
         6_000_000_000,
         super::LOOPBACK_MEASUREMENT_ALLOWANCE_NS,
     )
     .map_err(|_| HistoryCalendar)?;
+    let frames: time_core::FixtureChartFrames = prior.reference.frames();
+    let updated: time_core::FixtureChartFrames = time_core::FixtureChartFrames::new(
+        frames.source_frame(),
+        NonZeroU64::new(revision).ok_or(HistoryCalendar)?,
+        frames.target_frame(),
+        frames.target_generation(),
+    )
+    .map_err(|_| HistoryCalendar)?;
     let next: Arc<HistoryClock> =
-        clock_for_interval(revision, data, exchange, AT + 1).map_err(|_| HistoryCalendar)?;
+        clock_in_frames(updated, data, exchange, at + 1).map_err(|_| HistoryCalendar)?;
     let span: EraWindow =
-        EraWindow::new(AT, (6_000_000_121_i128 << 32) - 1).map_err(|_| HistoryCalendar)?;
+        EraWindow::new(at, (6_000_000_121_i128 << 32) - 1).map_err(|_| HistoryCalendar)?;
     let scope: LeapDateScope = LeapDateScope::new(span).map_err(|_| HistoryCalendar)?;
     let independent: LeapContext<'static> =
         LeapContext::new(data, span, scope).map_err(|_| HistoryCalendar)?;
@@ -2559,13 +2623,35 @@ fn scheduled<'a>(
     clock: &ControlledCadenceClock,
     window: Range<Instant>,
 ) -> Result<Schedule<'a>, Failure> {
+    scheduled_period(
+        source,
+        expected,
+        controls,
+        clock,
+        window,
+        Duration::from_secs(120),
+    )
+}
+
+/// Supply one explicit interval without changing the work cutoff.
+/// # Errors
+/// Preserve timing, issuance and activation refusal.
+/// # Panics
+/// Reject an unexpected receipt before the first round.
+fn scheduled_period<'a>(
+    source: &'a crate::SourceHandle,
+    expected: &'a crate::SourceConfigurationSnapshot,
+    controls: &'a crate::ControlSchedule,
+    clock: &ControlledCadenceClock,
+    window: Range<Instant>,
+    interval: Duration,
+) -> Result<Schedule<'a>, Failure> {
     let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
     let mut driver: ControlledCadence<'a> =
         ControlledCadence::new(&mut issuer, clock, source, expected, controls)
             .map_err(|_| Failure::Control)?;
-    let timing: CadenceTiming =
-        CadenceTiming::new(clock, Duration::from_secs(120), window.start, window.end)
-            .map_err(|_| Failure::Control)?;
+    let timing: CadenceTiming = CadenceTiming::new(clock, interval, window.start, window.end)
+        .map_err(|_| Failure::Control)?;
     let update: CadenceUpdate = issuer
         .issue(clock, None, NonZeroU64::MIN, timing)
         .map_err(|_| Failure::Control)?;
@@ -2612,6 +2698,50 @@ fn activate_schedule(
     Ok(previous)
 }
 
+/// Keep an already-due protected claim intact until the exact postponement
+/// boundary. No producer call, permanent binding or worker may precede it.
+/// # Errors
+/// Preserve refusal to install or observe the intended schedule.
+/// # Panics
+/// Reject a debit, unexpected entry, changed timing or retained hold at expiry.
+fn postpone_fit(
+    fixture: &Fixture,
+    issuer: &CadencePolicyIssuer,
+    driver: &mut ControlledCadence<'_>,
+    update: &CadenceUpdate,
+    clock: &mut ControlledCadenceClock,
+    release: Instant,
+) -> Result<(), CadenceRefusal> {
+    let original: CadenceStatus = driver.readback(update, clock)?;
+    let request: CadenceDeferral = CadenceDeferral::PostponeUntil(release);
+    let hold: CadenceHold = driver.defer(issuer, update, clock, request)?;
+    let expected: CadenceStatus = CadenceStatus {
+        deferral: Some(request),
+        ..original
+    };
+    for _ in 0..2 {
+        assert_eq!(driver.readback(update, clock)?, expected);
+        assert_eq!(
+            driver.trigger_series_for_test(clock, &fixture.installed.authority, |_, _, _| {
+                std::panic::resume_unwind(Box::new("postponed claim entered acquisition"))
+            }),
+            CadenceTrigger::Deferred
+        );
+        assert!(matches!(
+            fixture.installed.source.policy_snapshot(fixture.remote),
+            Err(SourcePolicyError::UnknownEndpoint)
+        ));
+        assert!(driver.round_outcome().is_none());
+    }
+    clock.advance_to(release)?;
+    assert_eq!(driver.readback(update, clock)?, original);
+    assert_eq!(
+        driver.resume(issuer, update, clock, &hold),
+        Err(CadenceRefusal::Deferral)
+    );
+    Ok(())
+}
+
 /// Enter the same configured source and worker used by the series probe.
 /// # Errors
 /// Preserve an independent observation of every expected request.
@@ -2632,7 +2762,7 @@ fn cadence_claims_one_authenticated_fit() -> Result<(), Failure> {
     let cutoff: Instant = now
         .checked_add(Duration::from_secs(15))
         .ok_or(Failure::Deadline)?;
-    let clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, now);
+    let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, due);
     let (mut issuer, mut driver, original): Schedule<'_> = scheduled(
         &policy.source,
         &policy.expected,
@@ -2640,6 +2770,8 @@ fn cadence_claims_one_authenticated_fit() -> Result<(), Failure> {
         &clock,
         due..cutoff,
     )?;
+    postpone_fit(&fixture, &issuer, &mut driver, &original, &mut clock, now)
+        .map_err(|_| Failure::Control)?;
     let seen: [LoopbackPeerLeg<Instant>; 3] = scheduled_fit(
         &fixture,
         &mut driver,
@@ -2704,8 +2836,23 @@ fn cadence_claims_one_authenticated_fit() -> Result<(), Failure> {
 /// Observable changes at the real issuer, observer, worker or join edge.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum ChangeEdge {
+    Requested,
+    RequestUnmapped,
+    RequestUnspent,
+    RequestDenied,
+    RequestClose,
+    Period,
+    PeriodAtCutoff,
+    PeriodBeyondWait,
+    PeriodForeign,
+    PeriodPending,
+    PeriodWithdrawn,
+    PeriodResume,
     Saved,
     Future,
+    IdleResume,
+    LateWake,
+    BeyondWait,
     Unmapped,
     Early,
     Expired,
@@ -2720,7 +2867,210 @@ enum ChangeEdge {
     Unwind,
 }
 
+/// Retain the initial save or the actual edit with an independently prescribed next due.
+type OfferedChange = std::cell::OnceCell<(CadenceUpdate, Instant)>;
+
 impl ChangeEdge {
+    /// Only these cases explicitly request an earlier first measurement.
+    fn requests(self) -> bool {
+        matches!(
+            self,
+            Self::Requested
+                | Self::RequestUnmapped
+                | Self::RequestUnspent
+                | Self::RequestDenied
+                | Self::RequestClose
+        )
+    }
+
+    /// Exercise the Windows entry's absent mapping with each start mode.
+    fn unmapped(self) -> bool {
+        matches!(self, Self::Unmapped | Self::RequestUnmapped)
+    }
+
+    /// Inject the failure only after the last worker actually retires.
+    fn close_fails(self) -> bool {
+        matches!(self, Self::Close | Self::Unwind | Self::RequestClose)
+    }
+
+    /// Use the original save and claim a new occurrence without a policy edit.
+    fn keeps_period(self) -> bool {
+        self.requests()
+            || matches!(
+                self,
+                Self::Period
+                    | Self::PeriodAtCutoff
+                    | Self::PeriodBeyondWait
+                    | Self::PeriodForeign
+                    | Self::PeriodPending
+                    | Self::PeriodWithdrawn
+                    | Self::PeriodResume
+            )
+    }
+
+    /// Polling never advances the fixture clock. Only these owners opt in.
+    fn waits(self) -> bool {
+        matches!(
+            self,
+            Self::Requested
+                | Self::RequestUnmapped
+                | Self::RequestClose
+                | Self::Period
+                | Self::PeriodResume
+                | Self::Future
+                | Self::IdleResume
+                | Self::LateWake
+                | Self::BeyondWait
+        )
+    }
+
+    /// Start eight seconds behind on a three-second grid. Two missed ticks
+    /// leave one second to the next, inside the independent peer timeout.
+    /// For requests put the first grid point one second in the future.
+    /// The longer controls isolate cutoff equality and the outer wait cap.
+    /// # Errors
+    /// Preserve an unrepresentable fixture anchor.
+    fn anchor(self, start: Instant) -> Result<(Instant, Duration), Failure> {
+        match self {
+            Self::PeriodAtCutoff => Ok((start, Duration::from_secs(15))),
+            Self::PeriodBeyondWait => Ok((start, Duration::from_secs(80))),
+            _ if self.requests() => Ok((
+                start
+                    .checked_add(Duration::from_secs(1))
+                    .ok_or(Failure::Deadline)?,
+                Duration::from_secs(3),
+            )),
+            _ if self.keeps_period() => Ok((
+                start
+                    .checked_sub(Duration::from_secs(8))
+                    .ok_or(Failure::Deadline)?,
+                Duration::from_secs(3),
+            )),
+            _ => Ok((start, Duration::from_secs(120))),
+        }
+    }
+
+    /// Keep the original cutoff and derive the separate successor limit.
+    /// # Errors
+    /// Preserve unrepresentable test coordinates.
+    fn limits(self, start: Instant) -> Result<(Instant, Instant), Failure> {
+        let span: u64 = if matches!(self, Self::BeyondWait | Self::PeriodBeyondWait) {
+            90
+        } else {
+            15
+        };
+        let cutoff: Instant = start
+            .checked_add(Duration::from_secs(span))
+            .ok_or(Failure::Deadline)?;
+        let limit: Instant = if self.keeps_period() {
+            Some(cutoff)
+        } else if self == Self::Extended {
+            cutoff.checked_add(Duration::from_nanos(1))
+        } else {
+            cutoff.checked_sub(Duration::from_secs(3))
+        }
+        .ok_or(Failure::Deadline)?;
+        Ok((cutoff, limit))
+    }
+
+    /// Observe installation before the wait. Inject a real idle notification
+    /// or hold this owner beyond its unchanged cutoff without moving its clock.
+    /// # Panics
+    /// A missing installation, early claim or inaccessible observer fails the case.
+    fn installed(
+        self,
+        status: CadenceStatus,
+        update: &OfferedChange,
+        target: &OnceLock<Arc<PowerTarget>>,
+    ) -> bool {
+        if !self.waits() {
+            return false;
+        }
+        assert_eq!(
+            status.installed,
+            NonZeroU64::new(if self.keeps_period() { 1 } else { 2 })
+        );
+        assert!(!status.claimed);
+        assert_eq!(
+            status.due,
+            update.get().map(|(_, due): &(CadenceUpdate, Instant)| *due)
+        );
+        assert!(status.due.is_some_and(|due: Instant| Instant::now() < due));
+        if matches!(self, Self::IdleResume | Self::PeriodResume) {
+            assert!(target.get().is_some_and(|power: &Arc<PowerTarget>| {
+                power.deliver(PowerEvent::AutomaticResume).is_ok()
+            }));
+        } else if self == Self::LateWake {
+            assert!(
+                status
+                    .cutoff
+                    .is_some_and(|at: Instant| await_processing_floor(at).is_ok())
+            );
+        }
+        true
+    }
+
+    /// Cases in which the second job must actually reach the peer.
+    fn sends_again(self) -> bool {
+        matches!(
+            self,
+            Self::Requested
+                | Self::RequestUnmapped
+                | Self::RequestClose
+                | Self::Saved
+                | Self::Period
+                | Self::Future
+                | Self::Unmapped
+                | Self::Adjustment
+                | Self::Close
+                | Self::Abnormal
+        )
+    }
+
+    /// Check the real submission edge against the original offer and apply
+    /// the retirement fault only to the second authorized job.
+    /// # Panics
+    /// Fail on an extra, early, refused or overdue submission.
+    fn hooks(self, index: usize, update: &OfferedChange, limit: Instant) -> Hooks {
+        let mut hooks: Hooks = Hooks::none();
+        if index != 0 {
+            let now: Instant = Instant::now();
+            assert!(index == 1 && self.sends_again(), "{self:?}");
+            assert!(
+                update
+                    .get()
+                    .is_some_and(|(_, due): &(CadenceUpdate, Instant)| *due <= now && now < limit)
+            );
+            if self == Self::Abnormal {
+                hooks.before_retire = Some(Box::new(|| std::panic::resume_unwind(Box::new(()))));
+            }
+        }
+        hooks
+    }
+
+    /// Issue a distinct lease for each job under the same clock, unless
+    /// neither job has a qualified mapping.
+    /// # Errors
+    /// Return the first fixture or mapping refusal before registration.
+    fn leases(
+        self,
+        fixture: &QuorumPeers,
+        window: &Range<Instant>,
+    ) -> Result<[Option<HistoryMappingLease>; 2], Failure> {
+        let mut leases: [Option<HistoryMappingLease>; 2] = [None, None];
+        if !self.unmapped() {
+            let chart: Arc<HistoryClock> = history_clock()?;
+            for lease in &mut leases {
+                *lease = Some(super::history_worker::probe_lease(
+                    &fixture.positions[0],
+                    window.clone(),
+                    &chart,
+                )?);
+            }
+        }
+        Ok(leases)
+    }
+
     /// Supply a real issuer observation only after the worker has settled.
     /// # Errors
     /// Propagate the original schedule refusal. The unwind case never returns.
@@ -2728,7 +3078,7 @@ impl ChangeEdge {
         self,
         issuer: &mut CadencePolicyIssuer,
         clock: &mut ControlledCadenceClock,
-        update: &'a std::cell::OnceCell<CadenceUpdate>,
+        update: &'a OfferedChange,
         limit: Instant,
     ) -> Result<(&'a CadenceUpdate, CadenceObservation), CadenceRefusal> {
         if self == Self::Unwind {
@@ -2738,14 +3088,23 @@ impl ChangeEdge {
         clock.advance_to(now)?;
         let tick: Duration = Duration::from_nanos(1);
         let (due, cutoff): (Instant, Instant) = match self {
-            Self::Future => (
-                now.checked_add(Duration::from_millis(25))
+            Self::Future | Self::IdleResume | Self::LateWake => (
+                now.checked_add(Duration::from_millis(100))
                     .ok_or(CadenceRefusal::Timing)?,
+                limit,
+            ),
+            Self::BeyondWait => (
+                limit.checked_sub(tick).ok_or(CadenceRefusal::Timing)?,
                 limit,
             ),
             Self::Early => (now.checked_add(tick).ok_or(CadenceRefusal::Timing)?, limit),
             Self::Expired => (now.checked_sub(tick).ok_or(CadenceRefusal::Timing)?, now),
             _ => (now, limit),
+        };
+        let cutoff: Instant = if self == Self::LateWake {
+            due.checked_add(tick).ok_or(CadenceRefusal::Timing)?
+        } else {
+            cutoff
         };
         let timing: CadenceTiming =
             CadenceTiming::new(clock, Duration::from_secs(180), due, cutoff)?;
@@ -2760,19 +3119,16 @@ impl ChangeEdge {
             .checked_add(1)
             .ok_or(CadenceRefusal::RevisionOrder)?;
         update
-            .set(owner.issue(clock, prior, revision, timing)?)
+            .set((owner.issue(clock, prior, revision, timing)?, due))
             .map_err(|_| CadenceRefusal::PendingUpdate)?;
-        let current: &CadenceUpdate = update.get().ok_or(CadenceRefusal::Observation)?;
+        let (current, _): &(CadenceUpdate, Instant) =
+            update.get().ok_or(CadenceRefusal::Observation)?;
         let evidence: CadenceEvidence = if self == Self::Pending {
             CadenceEvidence::CommitIndeterminate
         } else {
             CadenceEvidence::Saved
         };
         let observation: CadenceObservation = owner.observe(current, evidence)?;
-        if self == Self::Future {
-            await_processing_floor(due).map_err(|_| CadenceRefusal::Timing)?;
-            clock.advance_to(Instant::now())?;
-        }
         if self == Self::Withdrawn {
             clock.withdraw();
         }
@@ -2786,15 +3142,12 @@ impl ChangeEdge {
 /// Preserve history custody failures, missing original delivery and clock refusals.
 /// # Panics
 /// Detect missing history, overlapping work or a retired provider.
-fn offer_change<'a>(
+fn confirm_join(
     edge: ChangeEdge,
-    clock: &mut ControlledCadenceClock,
-    (issuer, other): (&mut CadencePolicyIssuer, &mut ControlledCadence<'_>),
+    clock: &ControlledCadenceClock,
+    other: &mut ControlledCadence<'_>,
     fixture: &QuorumPeers,
-    target: &OnceLock<Arc<PowerTarget>>,
-    update: &'a std::cell::OnceCell<CadenceUpdate>,
-    limit: Instant,
-) -> Result<(&'a CadenceUpdate, CadenceObservation), CadenceRefusal> {
+) -> Result<(), CadenceRefusal> {
     let expected: &crate::SourceConfigurationSnapshot = &fixture.positions[0];
     {
         let slot: MutexGuard<'_, SourceHistory> = fixture
@@ -2802,12 +3155,36 @@ fn offer_change<'a>(
             .history_slot(expected)
             .map_err(|_| CadenceRefusal::Observation)?;
         assert!(slot.latest_attempt(expected, NonZeroU64::MIN));
-        assert_eq!(slot.committed().is_none(), edge == ChangeEdge::Unmapped);
+        assert_eq!(slot.committed().is_none(), edge.unmapped());
     }
     assert_eq!(
         other.trigger_series_for_test(clock, &fixture.owner, refuse_unexpected),
         CadenceTrigger::RoundInFlight
     );
+    Ok(())
+}
+
+/// Supply only the authorized continuation after observing the first join.
+/// # Errors
+/// Preserve the issuer, observation or deliberate callback refusal.
+fn offer_change<'a>(
+    edge: ChangeEdge,
+    clock: &mut ControlledCadenceClock,
+    (request, editor): (
+        Option<CadenceRequest<'a>>,
+        Option<&'a mut CadencePolicyIssuer>,
+    ),
+    target: &OnceLock<Arc<PowerTarget>>,
+    update: &'a OfferedChange,
+    limit: Instant,
+) -> Result<CadenceSuccessor<'a>, CadenceRefusal> {
+    if let Some((issuer, current)) = request {
+        if edge == ChangeEdge::RequestDenied {
+            return Err(CadenceRefusal::Observation);
+        }
+        return Ok(CadenceSuccessor::Period(issuer, current));
+    }
+    let issuer: &mut CadencePolicyIssuer = editor.ok_or(CadenceRefusal::Observation)?;
     if edge == ChangeEdge::Resume {
         target
             .get()
@@ -2815,7 +3192,23 @@ fn offer_change<'a>(
             .deliver(PowerEvent::AutomaticResume)
             .map_err(|_| CadenceRefusal::Observation)?;
     }
-    edge.offer(issuer, clock, update, limit)
+    if edge.keeps_period() {
+        let (current, due): &(CadenceUpdate, Instant) =
+            update.get().ok_or(CadenceRefusal::Observation)?;
+        if edge == ChangeEdge::PeriodPending {
+            let revision: NonZeroU64 = NonZeroU64::new(2).ok_or(CadenceRefusal::RevisionOrder)?;
+            let timing: CadenceTiming =
+                CadenceTiming::new(clock, Duration::from_secs(17), *due, limit)?;
+            let _pending: CadenceUpdate =
+                issuer.issue(clock, Some(NonZeroU64::MIN), revision, timing)?;
+        } else if edge == ChangeEdge::PeriodWithdrawn {
+            clock.withdraw();
+        }
+        return Ok(CadenceSuccessor::Period(issuer, current));
+    }
+    let (current, saved): (&CadenceUpdate, CadenceObservation) =
+        edge.offer(issuer, clock, update, limit)?;
+    Ok(CadenceSuccessor::Saved(current, saved))
 }
 
 /// Exercise both real joins under the original callback and provider.
@@ -2832,22 +3225,16 @@ fn acquire_change(
         &mut ControlledCadence<'_>,
     ),
     clock: &mut ControlledCadenceClock,
-    update: &std::cell::OnceCell<CadenceUpdate>,
+    update: &OfferedChange,
     (window, limit): (Range<Instant>, Instant),
     edge: ChangeEdge,
 ) -> Result<Option<CadenceChange>, Failure> {
-    use super::history_worker::{PassBoundary, pass_captures, probe_lease};
+    use super::history_worker::{PassBoundary, pass_captures};
     use crate::nts_ke_experiment::job::SubmissionReservation;
     use crate::nts_ke_experiment::managed_preview::CatalogueInputs;
     use std::cell::Cell;
 
-    let mut leases: [Option<HistoryMappingLease>; 2] = [None, None];
-    if edge != ChangeEdge::Unmapped {
-        let chart: Arc<HistoryClock> = history_clock()?;
-        for lease in &mut leases {
-            *lease = Some(probe_lease(&fixture.positions[0], window.clone(), &chart)?);
-        }
-    }
+    let mut leases: [Option<HistoryMappingLease>; 2] = edge.leases(fixture, &window)?;
     let target: OnceLock<Arc<PowerTarget>> = OnceLock::new();
     let provider: Arc<OnceLock<Weak<()>>> = Arc::new(OnceLock::new());
     let sent: Cell<usize> = Cell::new(0);
@@ -2868,47 +3255,50 @@ fn acquire_change(
         assert_eq!(provider.get().map(Weak::strong_count), Some(1));
         pass_captures(receiving, joined, (origin, sent.get()), boundary)
     };
-    let mut inputs: CatalogueInputs<'_> = CatalogueInputs {
-        prepare: &mut prepare,
-        capture: &capture,
-        read: None,
-        before_close: None,
-        after_reference: None,
-        transpose_absence: None,
-        continuation: None,
-    };
+    let mut inputs: CatalogueInputs<'_> = CatalogueInputs::series(&mut prepare, &capture);
+    let (request, editor): (Option<CadenceRequest<'_>>, Option<&mut CadencePolicyIssuer>) =
+        if edge.requests() {
+            let (current, _): &(CadenceUpdate, Instant) = update.get().ok_or(Failure::Control)?;
+            (Some((issuer, current)), None)
+        } else {
+            (None, Some(issuer))
+        };
     let result: std::thread::Result<CadenceChange> =
         std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             driver.acquire_change_for_test(
-                clock,
+                (clock, request),
                 &fixture.owner,
                 |at: &mut ControlledCadenceClock| {
                     assert_eq!(sent.get(), 1);
                     assert!(!closed.get());
                     assert_eq!(provider.get().map(Weak::strong_count), Some(1));
-                    offer_change(edge, at, (issuer, other), fixture, &target, update, limit)
+                    confirm_join(edge, at, other, fixture)?;
+                    offer_change(edge, at, (request, editor), &target, update, limit)
                 },
-                (slot, |power: Arc<PowerTarget>| {
-                    assert!(target.set(power).is_ok());
-                    Ok(|| {
-                        assert!(!closed.replace(true));
-                        assert_eq!(provider.get().map(Weak::strong_count), Some(0));
-                        if matches!(edge, ChangeEdge::Close | ChangeEdge::Unwind) {
-                            Err(std::num::NonZeroU32::MIN)
-                        } else {
-                            Ok(())
-                        }
-                    })
-                }),
+                (
+                    slot,
+                    |power: Arc<PowerTarget>| {
+                        assert!(target.set(power).is_ok());
+                        Ok(|| {
+                            assert!(!closed.replace(true));
+                            assert_eq!(provider.get().map(Weak::strong_count), Some(0));
+                            if edge.close_fails() {
+                                Err(std::num::NonZeroU32::MIN)
+                            } else {
+                                Ok(())
+                            }
+                        })
+                    },
+                    |status: CadenceStatus| {
+                        assert!(!closed.get() && sent.get() == 1);
+                        assert_eq!(provider.get().map(Weak::strong_count), Some(1));
+                        edge.installed(status, update, &target)
+                    },
+                ),
                 |reservation: SubmissionReservation, requests: ProtectedRequests| {
                     assert!(!closed.get() && matches!(requests, ProtectedRequests::History));
                     let index: usize = sent.get();
-                    assert!(index < 2);
-                    let mut hooks: Hooks = Hooks::none();
-                    if index == 1 && edge == ChangeEdge::Abnormal {
-                        hooks.before_retire =
-                            Some(Box::new(|| std::panic::resume_unwind(Box::new(()))));
-                    }
+                    let hooks: Hooks = edge.hooks(index, update, limit);
                     sent.set(index + 1);
                     super::submit_selected_loopback(
                         (reservation, requests),
@@ -2951,18 +3341,31 @@ fn verify_change(
         .history_slot(expected)
         .map_err(Failure::SourcePolicy)?;
     assert!(slot.latest_attempt(expected, label(if seen.len() == 2 { 2 } else { 1 })?));
+    let initial_reading: Instant = first.claim_reading();
+    let anchor: Instant = first.due();
     let CadenceRoundOutcome::ProtectedSeries(original) = first.into_outcome() else {
         return Err(Failure::Control);
     };
     let original: ManagedProtectedSeriesReport = (*original).map_err(|_| Failure::Control)?;
     let close: Option<std::num::NonZeroU32> =
-        matches!(edge, ChangeEdge::Close | ChangeEdge::Unwind).then_some(std::num::NonZeroU32::MIN);
+        edge.close_fails().then_some(std::num::NonZeroU32::MIN);
     check_udp_series(&original, &seen[0], false, close)?;
+    if edge.requests() {
+        let earliest: &ManagedProtectedReceipt = original.first().ok_or(Failure::Control)?;
+        let opened: Instant = earliest.application_clock_captures()[0].monotonic();
+        assert!(initial_reading <= opened && opened <= seen[0][0].received);
+        assert!(seen[0][2].sending < anchor);
+    }
     let replaced: bool = matches!(
         edge,
-        ChangeEdge::Saved | ChangeEdge::Future | ChangeEdge::Close
+        ChangeEdge::Requested
+            | ChangeEdge::RequestClose
+            | ChangeEdge::Period
+            | ChangeEdge::Saved
+            | ChangeEdge::Future
+            | ChangeEdge::Close
     );
-    let mapped: bool = edge != ChangeEdge::Unmapped;
+    let mapped: bool = !edge.unmapped();
     assert_eq!(original.evidence().is_some(), mapped, "{edge:?}");
     assert_eq!(slot.committed().is_some(), mapped);
     assert_eq!(
@@ -2978,9 +3381,18 @@ fn verify_change(
     let CadenceRoundOutcome::ProtectedSeries(next) = receipt.into_outcome() else {
         return Err(Failure::Control);
     };
-    if matches!(edge, ChangeEdge::Resume | ChangeEdge::Abnormal) {
+    if matches!(
+        edge,
+        ChangeEdge::Resume
+            | ChangeEdge::IdleResume
+            | ChangeEdge::PeriodResume
+            | ChangeEdge::Abnormal
+    ) {
         let refusal: SourceProtectedProbeFailure = (*next).err().ok_or(Failure::Control)?;
-        if edge == ChangeEdge::Resume {
+        if matches!(
+            edge,
+            ChangeEdge::Resume | ChangeEdge::IdleResume | ChangeEdge::PeriodResume
+        ) {
             assert_eq!(seen.len(), 1);
             assert_eq!(
                 refusal.idle_interruption(),
@@ -3027,7 +3439,7 @@ fn change_receipts(
     driver: &mut ControlledCadence<'_>,
     clock: &ControlledCadenceClock,
     result: Option<CadenceChange>,
-    update: Option<&CadenceUpdate>,
+    update: Option<&(CadenceUpdate, Instant)>,
     limit: Instant,
     edge: ChangeEdge,
 ) -> Result<(CadenceRoundReceipt, Option<CadenceRoundReceipt>), Failure> {
@@ -3036,32 +3448,59 @@ fn change_receipts(
             activation,
             trigger,
         }) => {
-            let update: &CadenceUpdate = update.ok_or(Failure::Control)?;
+            let (update, due): &(CadenceUpdate, Instant) = update.ok_or(Failure::Control)?;
+            let expected: CadenceClaimIdentity = activation.claim_identity().clone();
             let (status, original): (CadenceStatus, Option<CadenceRoundReceipt>) =
                 activation.into_parts();
-            assert_eq!(status.installed, Some(label(2)?));
-            assert_eq!(status.interval, Some(Duration::from_secs(180)));
+            let revision: NonZeroU64 = label(if edge.keeps_period() { 1 } else { 2 })?;
+            let seconds: u64 = if edge.keeps_period() { 3 } else { 180 };
+            assert_eq!(
+                (status.installed, status.saved),
+                (Some(revision), Some(revision))
+            );
+            assert_eq!(status.interval, Some(Duration::from_secs(seconds)));
+            assert_eq!(status.due, Some(*due));
             assert!(!status.claimed);
             let current: CadenceStatus = driver
                 .readback(update, clock)
                 .map_err(|_| Failure::Control)?;
-            assert_eq!(current.claimed, edge != ChangeEdge::Early);
+            let unspent: bool = matches!(
+                edge,
+                ChangeEdge::RequestUnspent | ChangeEdge::Early | ChangeEdge::BeyondWait
+            );
+            assert_eq!(current.claimed, !unspent);
             let first: CadenceRoundReceipt = original.ok_or(Failure::Control)?;
-            assert!(!first.matches_claim(update.claim_identity()));
-            if edge == ChangeEdge::Early {
+            assert!(!first.matches_claim(&expected));
+            assert_eq!(
+                first.matches_claim(update.claim_identity()),
+                edge.keeps_period()
+            );
+            if unspent {
                 assert_eq!(trigger, CadenceTrigger::Early);
+                assert!(driver.take_round_receipt().is_none());
                 return Ok((first, None));
             }
             assert_eq!(trigger, CadenceTrigger::Claimed);
             let second: CadenceRoundReceipt =
                 driver.take_round_receipt().ok_or(Failure::Control)?;
             assert!(
-                second.matches_frame(&clock.frame_identity())
-                    && second.matches_claim(update.claim_identity())
+                second.matches_frame(&clock.frame_identity()) && second.matches_claim(&expected)
             );
-            assert_eq!(second.revision(), label(2)?);
-            if edge == ChangeEdge::Expired {
-                assert_eq!(second.claim_reading(), second.cutoff());
+            assert_eq!(
+                second.matches_claim(update.claim_identity()),
+                !edge.keeps_period()
+            );
+            assert_eq!(second.revision(), revision);
+            if matches!(edge, ChangeEdge::Expired | ChangeEdge::LateWake) {
+                assert_eq!(
+                    Some(second.cutoff()),
+                    due.checked_add(Duration::from_nanos(1))
+                );
+                if edge == ChangeEdge::Expired {
+                    assert_eq!(second.claim_reading(), second.cutoff());
+                } else {
+                    assert!(second.claim_reading() >= second.cutoff());
+                }
                 assert!(matches!(
                     second.outcome(),
                     CadenceRoundOutcome::CutoffElapsed
@@ -3069,7 +3508,7 @@ fn change_receipts(
                 return Ok((first, None));
             }
             assert_eq!(status.due, Some(second.due()));
-            if edge == ChangeEdge::Future {
+            if edge.waits() {
                 assert!(second.due() <= second.claim_reading() && second.claim_reading() < limit);
             } else {
                 assert_eq!(second.claim_reading(), second.due());
@@ -3079,10 +3518,14 @@ fn change_receipts(
         }
         Some(CadenceChange::Refused(reason)) => {
             let refusal: CadenceRefusal = match edge {
-                ChangeEdge::Foreign => CadenceRefusal::PolicyIssuer,
-                ChangeEdge::Withdrawn => CadenceRefusal::ClockFrame,
-                ChangeEdge::Extended => CadenceRefusal::Timing,
-                ChangeEdge::Pending => CadenceRefusal::Observation,
+                ChangeEdge::Foreign | ChangeEdge::PeriodForeign => CadenceRefusal::PolicyIssuer,
+                ChangeEdge::Withdrawn | ChangeEdge::PeriodWithdrawn => CadenceRefusal::ClockFrame,
+                ChangeEdge::Extended
+                | ChangeEdge::PeriodAtCutoff
+                | ChangeEdge::PeriodBeyondWait => CadenceRefusal::Timing,
+                ChangeEdge::RequestDenied | ChangeEdge::Pending | ChangeEdge::PeriodPending => {
+                    CadenceRefusal::Observation
+                }
                 _ => return Err(Failure::Control),
             };
             assert_eq!(reason, refusal);
@@ -3094,6 +3537,134 @@ fn change_receipts(
         _ => return Err(Failure::Control),
     };
     Ok((prior, None))
+}
+
+/// Retry the protected entry itself. A refused request cannot reach
+/// acquisition, replace a result or move the scheduled instant.
+/// # Panics
+/// Any callback, unexpected trigger or changed readback fails the control.
+fn refuse_request(
+    driver: &mut ControlledCadence<'_>,
+    clock: &mut ControlledCadenceClock,
+    request: CadenceRequest<'_>,
+    expected: CadenceTrigger,
+) {
+    let before: Result<CadenceStatus, CadenceRefusal> = driver.status(clock);
+    let result: CadenceChange = driver.trigger_change_with(
+        (clock, Some(request)),
+        |_: &mut ControlledCadenceClock| Err(CadenceRefusal::Observation),
+        (Duration::ZERO, |_: CadenceStatus| false),
+        (),
+        |(): &mut (),
+         _: &crate::SourceConfigurationSnapshot,
+         _: Instant,
+         _: Option<&crate::ManagedProtectedSeriesReport>| {
+            std::panic::resume_unwind(Box::new("unexpected requested work"))
+        },
+        |()| None,
+    );
+    assert!(matches!(result, CadenceChange::Original(actual) if actual == expected));
+    assert_eq!(driver.status(clock), before);
+}
+
+/// Repeat the same explicit request before reading either receipt.
+/// # Errors
+/// Require the retained original update for every request case.
+/// # Panics
+/// The request cannot enter the provider again, even if a subsequent
+/// occurrence of the same policy was installed and remains unspent.
+fn replay_request(
+    edge: ChangeEdge,
+    fixture: &QuorumPeers,
+    driver: &mut ControlledCadence<'_>,
+    clock: &mut ControlledCadenceClock,
+    issuer: &CadencePolicyIssuer,
+    update: &OfferedChange,
+) -> Result<(), Failure> {
+    if edge.requests() {
+        let (current, _): &(CadenceUpdate, Instant) = update.get().ok_or(Failure::Control)?;
+        let expected: CadenceTrigger = match edge {
+            ChangeEdge::RequestUnspent => CadenceTrigger::Unreconciled,
+            ChangeEdge::RequestClose => CadenceTrigger::RoundInFlight,
+            _ => CadenceTrigger::AlreadyClaimed,
+        };
+        if edge == ChangeEdge::RequestUnspent {
+            refuse_refresh(
+                fixture,
+                driver,
+                (clock, Some((issuer, current))),
+                quorum_settings(2)?,
+                renewal_settings(QuorumEdge::Complete)?,
+                expected,
+            );
+        }
+        for _ in 0..2 {
+            refuse_request(driver, clock, (issuer, current), expected);
+        }
+    }
+    Ok(())
+}
+
+/// With the same original installation and unspent worker, try a timer,
+/// a foreign issuer, explicit holds and an unresolved edit before recovery.
+/// # Errors
+/// Preserve authority, pending edit and release failures.
+/// # Panics
+/// A new attempt or a changed claim before explicit release fails.
+fn hold_request(
+    driver: &mut ControlledCadence<'_>,
+    clock: &mut ControlledCadenceClock,
+    (issuer, current): (&mut CadencePolicyIssuer, &CadenceUpdate),
+    foreign: &CadencePolicyIssuer,
+    authority: &crate::SourcePolicyAuthority,
+    anchor: Instant,
+) -> Result<(), CadenceRefusal> {
+    assert_eq!(
+        driver.trigger_series_for_test(clock, authority, refuse_unexpected),
+        CadenceTrigger::Early
+    );
+    refuse_request(
+        driver,
+        clock,
+        (foreign, current),
+        CadenceTrigger::Unreconciled,
+    );
+    for deferral in [
+        CadenceDeferral::Pause,
+        CadenceDeferral::PostponeUntil(anchor),
+    ] {
+        let hold: CadenceHold = driver.defer(issuer, current, clock, deferral)?;
+        refuse_request(driver, clock, (issuer, current), CadenceTrigger::Deferred);
+        driver.resume(issuer, current, clock, &hold)?;
+    }
+    let initial: CadenceStatus = driver.readback(current, clock)?;
+    let timing: CadenceTiming = CadenceTiming::new(
+        clock,
+        Duration::from_secs(8),
+        anchor,
+        initial.cutoff.ok_or(CadenceRefusal::Timing)?,
+    )?;
+    let revision: NonZeroU64 = NonZeroU64::new(2).ok_or(CadenceRefusal::RevisionOrder)?;
+    let draft: CadenceUpdate = issuer.issue(clock, initial.installed, revision, timing)?;
+    refuse_request(
+        driver,
+        clock,
+        (issuer, current),
+        CadenceTrigger::Unreconciled,
+    );
+    driver.observe(
+        &issuer.observe(&draft, CadenceEvidence::NotCommitted)?,
+        clock,
+    )?;
+    refuse_request(
+        driver,
+        clock,
+        (issuer, &draft),
+        CadenceTrigger::Unreconciled,
+    );
+    assert_eq!(driver.readback(current, clock)?, initial);
+    assert!(!initial.claimed && driver.round_outcome().is_none());
+    Ok(())
 }
 
 /// Use one source and one genuine peer. No fixture directly grants a claim,
@@ -3108,31 +3679,46 @@ fn run_change(owners: TurnOwners, edge: ChangeEdge) -> Result<(), Failure> {
     let controls: crate::ControlSchedule =
         crate::ControlSchedule::new(None, None).map_err(|_| Failure::Control)?;
     let start: Instant = Instant::now();
-    let cutoff: Instant = start
-        .checked_add(Duration::from_secs(15))
-        .ok_or(Failure::Deadline)?;
-    let limit: Instant = if edge == ChangeEdge::Extended {
-        cutoff.checked_add(Duration::from_nanos(1))
-    } else {
-        start.checked_add(Duration::from_secs(12))
-    }
-    .ok_or(Failure::Deadline)?;
+    let (cutoff, limit): (Instant, Instant) = edge.limits(start)?;
     let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, start);
     let first: &crate::SourceConfigurationSnapshot = &fixture.positions[0];
+    let (anchor, interval): (Instant, Duration) = edge.anchor(start)?;
     let (mut issuer, mut driver, original): Schedule<'_> =
+        scheduled_period(&source, first, &controls, &clock, anchor..cutoff, interval)?;
+    let (mut foreign, mut other, _): Schedule<'_> =
         scheduled(&source, first, &controls, &clock, start..cutoff)?;
-    let (_, mut other, _): Schedule<'_> =
-        scheduled(&source, first, &controls, &clock, start..cutoff)?;
-    let update: std::cell::OnceCell<CadenceUpdate> = std::cell::OnceCell::new();
-    let both: bool = matches!(
-        edge,
-        ChangeEdge::Saved
-            | ChangeEdge::Future
-            | ChangeEdge::Unmapped
-            | ChangeEdge::Adjustment
-            | ChangeEdge::Close
-            | ChangeEdge::Abnormal
-    );
+    let update: OfferedChange = OfferedChange::new();
+    let identity: CadenceClaimIdentity = original.claim_identity().clone();
+    if edge == ChangeEdge::Requested {
+        hold_request(
+            &mut driver,
+            &mut clock,
+            (&mut issuer, &original),
+            &foreign,
+            &fixture.owner,
+            anchor,
+        )
+        .map_err(|_| Failure::Control)?;
+        assert!(matches!(
+            source.policy_snapshot(fixture.peers[0].1),
+            Err(SourcePolicyError::UnknownEndpoint)
+        ));
+    }
+    if edge.keeps_period() {
+        let until: Duration = if anchor == start {
+            interval
+        } else {
+            Duration::from_secs(1)
+        };
+        let due: Instant = start.checked_add(until).ok_or(Failure::Deadline)?;
+        update.set((original, due)).map_err(|_| Failure::Control)?;
+    }
+    let editor: &mut CadencePolicyIssuer = if edge == ChangeEdge::PeriodForeign {
+        &mut foreign
+    } else {
+        &mut issuer
+    };
+    let both: bool = edge.sends_again();
     let socket: &UdpSocket = &fixture.peers[0].0;
     let (result, seen): (Option<CadenceChange>, Vec<PeerSeries>) = std::thread::scope(|scope| {
         let peer: std::thread::ScopedJoinHandle<'_, Result<Vec<PeerSeries>, Failure>> =
@@ -3149,7 +3735,7 @@ fn run_change(owners: TurnOwners, edge: ChangeEdge) -> Result<(), Failure> {
         let result: Option<CadenceChange> = acquire_change(
             &fixture,
             owners,
-            (&mut driver, &mut issuer, &mut other),
+            (&mut driver, editor, &mut other),
             &mut clock,
             &update,
             (start..cutoff, limit),
@@ -3163,13 +3749,12 @@ fn run_change(owners: TurnOwners, edge: ChangeEdge) -> Result<(), Failure> {
         }
         Ok::<_, Failure>((result, peer.join().map_err(|_| Failure::Control)??))
     })?;
+    replay_request(edge, &fixture, &mut driver, &mut clock, &issuer, &update)?;
     fixture.quiet()?;
     let (prior, next): (CadenceRoundReceipt, Option<CadenceRoundReceipt>) =
         change_receipts(&mut driver, &clock, result, update.get(), limit, edge)?;
-    assert!(
-        prior.matches_claim(original.claim_identity())
-            && prior.matches_frame(&clock.frame_identity())
-    );
+    assert!(prior.matches_claim(&identity) && prior.matches_frame(&clock.frame_identity()));
+    assert_eq!(prior.due(), anchor);
     assert_eq!(
         (prior.revision(), prior.claim_reading(), prior.cutoff()),
         (NonZeroU64::MIN, start, cutoff)
@@ -3197,14 +3782,15 @@ fn check_replay(
     clock: &ControlledCadenceClock,
     authority: &crate::SourcePolicyAuthority,
 ) {
-    let held: bool = matches!(
-        edge,
-        ChangeEdge::Close | ChangeEdge::Abnormal | ChangeEdge::Unwind
-    );
+    let held: bool = edge.close_fails() || edge == ChangeEdge::Abnormal;
     let replay: CadenceTrigger = match edge {
-        ChangeEdge::Pending | ChangeEdge::Extended => CadenceTrigger::Unreconciled,
-        ChangeEdge::Withdrawn => CadenceTrigger::FrameUnavailable,
-        ChangeEdge::Early => CadenceTrigger::Early,
+        ChangeEdge::Pending | ChangeEdge::Extended | ChangeEdge::PeriodPending => {
+            CadenceTrigger::Unreconciled
+        }
+        ChangeEdge::Withdrawn | ChangeEdge::PeriodWithdrawn => CadenceTrigger::FrameUnavailable,
+        ChangeEdge::RequestUnspent | ChangeEdge::Early | ChangeEdge::BeyondWait => {
+            CadenceTrigger::Early
+        }
         _ if held => CadenceTrigger::RoundInFlight,
         _ => CadenceTrigger::AlreadyClaimed,
     };
@@ -3214,7 +3800,7 @@ fn check_replay(
     );
     let contender: CadenceTrigger = if held {
         CadenceTrigger::RoundInFlight
-    } else if edge == ChangeEdge::Withdrawn {
+    } else if matches!(edge, ChangeEdge::Withdrawn | ChangeEdge::PeriodWithdrawn) {
         CadenceTrigger::FrameUnavailable
     } else {
         CadenceTrigger::Claimed
@@ -3225,19 +3811,62 @@ fn check_replay(
     );
 }
 
-/// Use the exact successor timing and compare the unmapped caller.
+/// Compare fixed millisecond examples on both sides of an exact tick.
+/// No wall-clock sampling or sleep participates in the expected result.
+/// # Errors
+/// Preserve unrepresentable fixture coordinates or a refused valid grid.
+/// # Panics
+/// Reject catch-up, drift, an unbounded wait or admission at the cutoff.
+fn check_period_edges() -> Result<(), Failure> {
+    let anchor: Instant = Instant::now();
+    let at = |milliseconds: u64| -> Result<Instant, Failure> {
+        anchor
+            .checked_add(Duration::from_millis(milliseconds))
+            .ok_or(Failure::Deadline)
+    };
+    let clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, anchor);
+    let interval: Duration = Duration::from_millis(10);
+    let timing: CadenceTiming =
+        CadenceTiming::new(&clock, interval, anchor, at(50)?).map_err(|_| Failure::Control)?;
+    let early: Instant = anchor.checked_sub(interval).ok_or(Failure::Deadline)?;
+    assert_eq!(timing.following_due(early, interval), Ok(anchor));
+    assert_eq!(
+        timing.following_due(early, Duration::from_millis(9)),
+        Err(CadenceRefusal::Timing)
+    );
+    for (elapsed, due) in [(0, 10), (29, 30), (30, 40), (31, 40)] {
+        assert_eq!(timing.following_due(at(elapsed)?, interval), Ok(at(due)?));
+    }
+    assert_eq!(
+        timing.following_due(at(30)?, Duration::from_millis(9)),
+        Err(CadenceRefusal::Timing)
+    );
+    assert_eq!(
+        timing.following_due(at(40)?, interval),
+        Err(CadenceRefusal::Timing)
+    );
+    Ok(())
+}
+
+/// Use the original period or the saved successor and compare the unmapped caller.
 /// # Errors
 /// Preserve the first fixture or acquisition failure.
 #[test]
 fn cadence_installs_second_protected_revision() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 5] = [const { WorkerSlot::new() }; 5];
-    static CLAIMS: [ProcessAdmission; 5] = [const { ProcessAdmission::new() }; 5];
-    let edges: [ChangeEdge; 5] = [
+    static SLOTS: [WorkerSlot; 10] = [const { WorkerSlot::new() }; 10];
+    static CLAIMS: [ProcessAdmission; 10] = [const { ProcessAdmission::new() }; 10];
+    check_period_edges()?;
+    let edges: [ChangeEdge; 10] = [
         ChangeEdge::Saved,
         ChangeEdge::Future,
+        ChangeEdge::BeyondWait,
+        ChangeEdge::LateWake,
         ChangeEdge::Unmapped,
         ChangeEdge::Early,
         ChangeEdge::Expired,
+        ChangeEdge::Period,
+        ChangeEdge::Requested,
+        ChangeEdge::RequestUnmapped,
     ];
     for (owners, edge) in SLOTS.iter().zip(&CLAIMS).zip(edges) {
         run_change(owners, edge)?;
@@ -3250,13 +3879,20 @@ fn cadence_installs_second_protected_revision() -> Result<(), Failure> {
 /// Preserve the first fixture or acquisition failure.
 #[test]
 fn cadence_refuses_unauthorized_second_revision() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 4] = [const { WorkerSlot::new() }; 4];
-    static CLAIMS: [ProcessAdmission; 4] = [const { ProcessAdmission::new() }; 4];
-    let edges: [ChangeEdge; 4] = [
+    static SLOTS: [WorkerSlot; 11] = [const { WorkerSlot::new() }; 11];
+    static CLAIMS: [ProcessAdmission; 11] = [const { ProcessAdmission::new() }; 11];
+    let edges: [ChangeEdge; 11] = [
         ChangeEdge::Pending,
         ChangeEdge::Foreign,
         ChangeEdge::Extended,
         ChangeEdge::Withdrawn,
+        ChangeEdge::PeriodAtCutoff,
+        ChangeEdge::PeriodBeyondWait,
+        ChangeEdge::PeriodForeign,
+        ChangeEdge::PeriodPending,
+        ChangeEdge::PeriodWithdrawn,
+        ChangeEdge::RequestDenied,
+        ChangeEdge::RequestUnspent,
     ];
     for (owners, edge) in SLOTS.iter().zip(&CLAIMS).zip(edges) {
         run_change(owners, edge)?;
@@ -3269,12 +3905,14 @@ fn cadence_refuses_unauthorized_second_revision() -> Result<(), Failure> {
 /// Preserve the first fixture or acquisition failure.
 #[test]
 fn cadence_keeps_first_on_interrupted_change() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
-    static CLAIMS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
-    let edges: [ChangeEdge; 3] = [
+    static SLOTS: [WorkerSlot; 5] = [const { WorkerSlot::new() }; 5];
+    static CLAIMS: [ProcessAdmission; 5] = [const { ProcessAdmission::new() }; 5];
+    let edges: [ChangeEdge; 5] = [
         ChangeEdge::Resume,
+        ChangeEdge::IdleResume,
         ChangeEdge::Adjustment,
         ChangeEdge::Abnormal,
+        ChangeEdge::PeriodResume,
     ];
     for (owners, edge) in SLOTS.iter().zip(&CLAIMS).zip(edges) {
         run_change(owners, edge)?;
@@ -3287,9 +3925,13 @@ fn cadence_keeps_first_on_interrupted_change() -> Result<(), Failure> {
 /// Preserve the first fixture or acquisition failure.
 #[test]
 fn cadence_holds_frame_across_shared_observer() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
-    static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-    let edges: [ChangeEdge; 2] = [ChangeEdge::Close, ChangeEdge::Unwind];
+    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
+    static CLAIMS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    let edges: [ChangeEdge; 3] = [
+        ChangeEdge::Close,
+        ChangeEdge::Unwind,
+        ChangeEdge::RequestClose,
+    ];
     for (owners, edge) in SLOTS.iter().zip(&CLAIMS).zip(edges) {
         run_change(owners, edge)?;
     }
@@ -3794,6 +4436,18 @@ fn check_refresh(
     assert_eq!(first.series().len(), 2);
     assert!(first.interruption().is_none());
     assert_eq!(seen.len(), jobs);
+    for (index, (_, peer)) in fixture.peers.iter().enumerate() {
+        let debit: SourcePolicySnapshot = fixture
+            .owner
+            .source(index)
+            .and_then(|source: crate::SourceHandle| source.policy_snapshot(*peer))
+            .map_err(Failure::SourcePolicy)?;
+        let revision: u64 = if jobs > 2 + index { 7 } else { 4 };
+        assert_eq!(
+            (debit.source().revision(), debit.endpoint().revision()),
+            (revision, revision)
+        );
+    }
     assert_eq!(pair.second().is_none(), refusal.is_some());
     assert!(
         seen.windows(2)
@@ -3947,16 +4601,13 @@ fn serve_agreeing(peer: &UdpSocket, renewal: bool) -> Result<PeerSeries, Failure
 fn observe_quorum(
     fixture: &QuorumPeers,
     driver: &mut ControlledCadence<'_>,
-    clock: &ControlledCadenceClock,
+    (clock, request): (&ControlledCadenceClock, Option<CadenceRequest<'_>>),
     window: Range<Instant>,
     (horizon, quorum, renewal): (MonotonicDurationNs, ConfiguredQuorum, Option<Renewal>),
     owners: TurnOwners,
     edge: QuorumEdge,
 ) -> Result<Vec<PeerSeries>, Failure> {
-    let Range {
-        start: due,
-        end: cutoff,
-    }: Range<Instant> = window;
+    let Range { start, end: cutoff }: Range<Instant> = window;
     std::thread::scope(|scope| -> Result<Vec<PeerSeries>, Failure> {
         let peer: std::thread::ScopedJoinHandle<'_, Result<Vec<PeerSeries>, Failure>> =
             std::thread::Builder::new()
@@ -3975,7 +4626,7 @@ fn observe_quorum(
                 .map_err(|_| Failure::Control)?;
         let status: CadenceTrigger = if let Some(settings) = renewal {
             driver.trigger_refresh_for_test(
-                clock,
+                (clock, request),
                 &fixture.owner,
                 &fixture.positions,
                 (horizon, quorum),
@@ -3986,7 +4637,7 @@ fn observe_quorum(
                     fixture.acquire(
                         owner,
                         all,
-                        due..limit,
+                        start..limit,
                         (span, setting, Some((rules, maximum))),
                         owners,
                         edge,
@@ -4004,7 +4655,14 @@ fn observe_quorum(
                     assert_eq!((limit, span, setting), (cutoff, horizon, quorum));
                     assert!(std::ptr::eq(all, fixture.positions.as_slice()));
                     fixture
-                        .acquire(owner, all, due..limit, (span, setting, None), owners, edge)
+                        .acquire(
+                            owner,
+                            all,
+                            start..limit,
+                            (span, setting, None),
+                            owners,
+                            edge,
+                        )
                         .map(crate::ManagedProtectedCataloguePairReport::into_single)
                 },
             )
@@ -4028,6 +4686,199 @@ fn observe_quorum(
     })
 }
 
+/// Exercise the timer and the installed owner's explicit request on the
+/// same comparison. Only the last mode can spend before the scheduled tick.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum CatalogueTurn {
+    /// Compare once when due.
+    Quorum,
+    /// Compare and renew when due.
+    Refresh,
+    /// Compare and renew on a fresh request.
+    Request,
+}
+
+/// Challenge the real refresh entry while the installed claim is unavailable.
+/// # Panics
+/// Any invocation or change to the installed state fails the control.
+fn refuse_refresh(
+    fixture: &QuorumPeers,
+    driver: &mut ControlledCadence<'_>,
+    (clock, request): (&ControlledCadenceClock, Option<CadenceRequest<'_>>),
+    selection: (MonotonicDurationNs, ConfiguredQuorum),
+    settings: Renewal,
+    expected: CadenceTrigger,
+) {
+    let before: Result<CadenceStatus, CadenceRefusal> = driver.status(clock);
+    let actual: CadenceTrigger = driver.trigger_refresh_for_test(
+        (clock, request),
+        &fixture.owner,
+        &fixture.positions,
+        selection,
+        settings,
+        |_, _, _, _, _, _, _| std::panic::resume_unwind(Box::new("unexpected refresh")),
+    );
+    assert_eq!(actual, expected);
+    assert_eq!(driver.status(clock), before);
+}
+
+/// Keep the exact request intact across refusals and resume only that hold.
+/// # Errors
+/// Preserve failures to pause, resume or inspect the original sources.
+/// # Panics
+/// An entered callback or a debit before admission fails the control.
+fn hold_refresh(
+    fixture: &QuorumPeers,
+    driver: &mut ControlledCadence<'_>,
+    clock: &ControlledCadenceClock,
+    (issuer, update): CadenceRequest<'_>,
+    selection: (MonotonicDurationNs, ConfiguredQuorum),
+    settings: Renewal,
+) -> Result<(), Failure> {
+    let foreign: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+    refuse_refresh(
+        fixture,
+        driver,
+        (clock, None),
+        selection,
+        settings,
+        CadenceTrigger::Early,
+    );
+    refuse_refresh(
+        fixture,
+        driver,
+        (clock, Some((&foreign, update))),
+        selection,
+        settings,
+        CadenceTrigger::Unreconciled,
+    );
+    let hold: CadenceHold = driver
+        .defer(issuer, update, clock, CadenceDeferral::Pause)
+        .map_err(|_| Failure::Control)?;
+    refuse_refresh(
+        fixture,
+        driver,
+        (clock, Some((issuer, update))),
+        selection,
+        settings,
+        CadenceTrigger::Deferred,
+    );
+    driver
+        .resume(issuer, update, clock, &hold)
+        .map_err(|_| Failure::Control)?;
+    for (index, (_, peer)) in fixture.peers.iter().enumerate() {
+        let member: crate::SourceHandle =
+            fixture.owner.source(index).map_err(Failure::SourcePolicy)?;
+        assert!(matches!(
+            member.policy_snapshot(*peer),
+            Err(SourcePolicyError::UnknownEndpoint)
+        ));
+    }
+    Ok(())
+}
+
+/// Check the spent occurrence and each measured position against the
+/// packets observed by the peers, even after schedule replacement.
+/// # Errors
+/// Reject changed report kinds or inconsistent evidence.
+/// # Panics
+/// A shifted claim, missing receipt or invented vote fails the control.
+fn check_catalogue_turn(
+    fixture: &QuorumPeers,
+    receipt: CadenceRoundReceipt,
+    seen: &[PeerSeries],
+    (quorum, action): (ConfiguredQuorum, CatalogueTurn),
+    edge: QuorumEdge,
+    window: Range<Instant>,
+    due: Instant,
+) -> Result<(), Failure> {
+    let Range { start, end: cutoff }: Range<Instant> = window;
+    assert_eq!(
+        (receipt.due(), receipt.claim_reading(), receipt.cutoff()),
+        (due, start, cutoff)
+    );
+    if action == CatalogueTurn::Request {
+        let arrival: Instant = seen.first().ok_or(Failure::Control)?[0].received;
+        assert!(
+            start <= arrival && arrival < due,
+            "first packet outside requested window {edge:?}"
+        );
+    }
+    match receipt.into_outcome() {
+        CadenceRoundOutcome::ProtectedQuorum(result) if action == CatalogueTurn::Quorum => {
+            check_quorum_pass(
+                fixture,
+                &(*result).map_err(|_| Failure::Control)?,
+                seen,
+                quorum,
+                edge,
+            )
+        }
+        CadenceRoundOutcome::ProtectedRefresh(result) if action != CatalogueTurn::Quorum => {
+            check_refresh(
+                fixture,
+                &(*result).map_err(|_| Failure::Control)?,
+                seen,
+                quorum,
+                edge,
+                cutoff,
+            )
+        }
+        _ => Err(Failure::Control),
+    }
+}
+
+/// Replace the spent schedule and require exactly one original receipt.
+/// # Errors
+/// Preserve time, issuer and activation failures, including a lost result.
+/// # Panics
+/// Reject more than one receipt for the same acquisition.
+fn replace_catalogue_turn(
+    driver: &mut ControlledCadence<'_>,
+    clock: &ControlledCadenceClock,
+    (issuer, update): (&mut CadencePolicyIssuer, &CadenceUpdate),
+    cutoff: Instant,
+) -> Result<CadenceRoundReceipt, Failure> {
+    let later: Instant = cutoff
+        .checked_add(Duration::from_secs(1))
+        .ok_or(Failure::Deadline)?;
+    let next: CadenceUpdate = issuer
+        .issue(
+            clock,
+            Some(NonZeroU64::MIN),
+            NonZeroU64::MIN.checked_add(1).ok_or(Failure::Control)?,
+            CadenceTiming::new(clock, Duration::from_secs(180), cutoff, later)
+                .map_err(|_| Failure::Control)?,
+        )
+        .map_err(|_| Failure::Control)?;
+    let receipt: CadenceRoundReceipt =
+        activate_schedule(issuer, driver, clock, &next, Some(update))?.ok_or(Failure::Control)?;
+    assert!(driver.take_round_receipt().is_none());
+    Ok(receipt)
+}
+
+/// Check that neither alternate trigger can reuse a protected claim.
+/// # Errors
+/// Preserve address setup failure.
+/// # Panics
+/// Fail on an extra claim or an incorrectly released reservation.
+fn check_other_triggers(
+    fixture: &QuorumPeers,
+    driver: &mut ControlledCadence<'_>,
+    clock: &ControlledCadenceClock,
+    expected: CadenceTrigger,
+) -> Result<(), Failure> {
+    let plain: crate::AddressRoundConfig =
+        crate::AddressRoundConfig::new(&[fixture.peers[0].1], WAIT, WAIT)
+            .map_err(|_| Failure::Control)?;
+    assert_eq!(driver.trigger(clock, plain), expected);
+    assert_eq!(
+        driver.trigger_series_for_test(clock, &fixture.owner, refuse_unexpected),
+        expected
+    );
+    Ok(())
+}
+
 /// One schedule claims both sources. Only the socket owner observes request
 /// authentication and the number of submitted datagrams.
 /// # Errors
@@ -4038,26 +4889,49 @@ fn run_quorum_turn(
     owners: TurnOwners,
     edge: QuorumEdge,
     minimum: u8,
-    renewal: Option<Renewal>,
+    action: CatalogueTurn,
 ) -> Result<(), Failure> {
     let fixture: QuorumPeers = QuorumPeers::new()?;
     let source: crate::SourceHandle = fixture.owner.source(0).map_err(Failure::SourcePolicy)?;
     let controls: crate::ControlSchedule =
         crate::ControlSchedule::new(None, None).map_err(|_| Failure::Control)?;
     let (horizon, quorum): (MonotonicDurationNs, ConfiguredQuorum) = quorum_settings(minimum)?;
-    let due: Instant = Instant::now();
-    let cutoff: Instant = due
+    let renewal: Option<Renewal> = match action {
+        CatalogueTurn::Quorum => None,
+        CatalogueTurn::Refresh | CatalogueTurn::Request => Some(renewal_settings(edge)?),
+    };
+    let start: Instant = Instant::now();
+    let due: Instant = if action == CatalogueTurn::Request {
+        start
+            .checked_add(Duration::from_secs(5))
+            .ok_or(Failure::Deadline)?
+    } else {
+        start
+    };
+    let cutoff: Instant = start
         .checked_add(Duration::from_secs(15))
         .ok_or(Failure::Deadline)?;
-    let clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, due);
+    let clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, start);
     let original: &crate::SourceConfigurationSnapshot = &fixture.positions[0];
     let (mut issuer, mut driver, update): Schedule<'_> =
         scheduled(&source, original, &controls, &clock, due..cutoff)?;
+    let request: Option<CadenceRequest<'_>> =
+        (action == CatalogueTurn::Request).then_some((&issuer, &update));
+    if let Some(current) = request {
+        hold_refresh(
+            &fixture,
+            &mut driver,
+            &clock,
+            current,
+            (horizon, quorum),
+            renewal.ok_or(Failure::Control)?,
+        )?;
+    }
     let seen: Vec<PeerSeries> = observe_quorum(
         &fixture,
         &mut driver,
-        &clock,
-        due..cutoff,
+        (&clock, request),
+        start..cutoff,
         (horizon, quorum, renewal),
         owners,
         edge,
@@ -4068,54 +4942,30 @@ fn run_quorum_turn(
     } else {
         CadenceTrigger::AlreadyClaimed
     };
-    let plain: crate::AddressRoundConfig =
-        crate::AddressRoundConfig::new(&[fixture.peers[0].1], WAIT, WAIT)
-            .map_err(|_| Failure::Control)?;
-    assert_eq!(driver.trigger(&clock, plain), second);
-    assert_eq!(
-        driver.trigger_series_for_test(&clock, &fixture.owner, refuse_unexpected),
-        second
-    );
-    let later: Instant = cutoff
-        .checked_add(Duration::from_secs(1))
-        .ok_or(Failure::Deadline)?;
-    let next: CadenceUpdate = issuer
-        .issue(
-            &clock,
-            Some(NonZeroU64::MIN),
-            NonZeroU64::MIN.checked_add(1).ok_or(Failure::Control)?,
-            CadenceTiming::new(&clock, Duration::from_secs(180), cutoff, later)
-                .map_err(|_| Failure::Control)?,
-        )
-        .map_err(|_| Failure::Control)?;
-    let receipt: CadenceRoundReceipt =
-        activate_schedule(&issuer, &mut driver, &clock, &next, Some(&update))?
-            .ok_or(Failure::Control)?;
-    assert_eq!(
-        (receipt.due(), receipt.claim_reading(), receipt.cutoff()),
-        (due, due, cutoff)
-    );
-    assert!(driver.take_round_receipt().is_none());
-    match receipt.into_outcome() {
-        CadenceRoundOutcome::ProtectedQuorum(result) if renewal.is_none() => check_quorum_pass(
+    if let Some(current) = request {
+        refuse_refresh(
             &fixture,
-            &(*result).map_err(|_| Failure::Control)?,
-            &seen,
-            quorum,
-            edge,
-        )?,
-        CadenceRoundOutcome::ProtectedRefresh(result) if renewal.is_some() => check_refresh(
-            &fixture,
-            &(*result).map_err(|_| Failure::Control)?,
-            &seen,
-            quorum,
-            edge,
-            cutoff,
-        )?,
-        _ => return Err(Failure::Control),
+            &mut driver,
+            (&clock, Some(current)),
+            (horizon, quorum),
+            renewal.ok_or(Failure::Control)?,
+            second,
+        );
     }
+    check_other_triggers(&fixture, &mut driver, &clock, second)?;
+    let receipt: CadenceRoundReceipt =
+        replace_catalogue_turn(&mut driver, &clock, (&mut issuer, &update), cutoff)?;
+    check_catalogue_turn(
+        &fixture,
+        receipt,
+        &seen,
+        (quorum, action),
+        edge,
+        start..cutoff,
+        due,
+    )?;
     let (_, mut another, _): Schedule<'_> =
-        scheduled(&source, original, &controls, &clock, due..cutoff)?;
+        scheduled(&source, original, &controls, &clock, start..cutoff)?;
     assert_eq!(
         another.trigger_quorum_for_test(
             &clock,
@@ -4141,8 +4991,18 @@ fn run_quorum_turn(
 fn cadence_compares_authenticated_operators() -> Result<(), Failure> {
     static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
     static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
-    run_quorum_turn((&SLOTS[0], &CLAIMS[0]), QuorumEdge::Complete, 2, None)?;
-    run_quorum_turn((&SLOTS[1], &CLAIMS[1]), QuorumEdge::Complete, 3, None)
+    run_quorum_turn(
+        (&SLOTS[0], &CLAIMS[0]),
+        QuorumEdge::Complete,
+        2,
+        CatalogueTurn::Quorum,
+    )?;
+    run_quorum_turn(
+        (&SLOTS[1], &CLAIMS[1]),
+        QuorumEdge::Complete,
+        3,
+        CatalogueTurn::Quorum,
+    )
 }
 
 /// Retain a partial population without reopening a frame on uncertain retirement.
@@ -4158,7 +5018,7 @@ fn cadence_retains_interrupted_population() -> Result<(), Failure> {
         QuorumEdge::Close,
     ];
     for ((slot, claim), edge) in SLOTS.iter().zip(&CLAIMS).zip(cases) {
-        run_quorum_turn((slot, claim), edge, 2, None)?;
+        run_quorum_turn((slot, claim), edge, 2, CatalogueTurn::Quorum)?;
     }
     Ok(())
 }
@@ -4168,10 +5028,11 @@ fn cadence_retains_interrupted_population() -> Result<(), Failure> {
 /// Propagate peer, timing, acquisition and comparison setup failures.
 #[test]
 fn cadence_renews_operator_estimate() -> Result<(), Failure> {
-    static SLOT: WorkerSlot = WorkerSlot::new();
-    static CLAIM: ProcessAdmission = ProcessAdmission::new();
+    static SLOTS: [WorkerSlot; 2] = [const { WorkerSlot::new() }; 2];
+    static CLAIMS: [ProcessAdmission; 2] = [const { ProcessAdmission::new() }; 2];
     let edge: QuorumEdge = QuorumEdge::Complete;
-    run_quorum_turn((&SLOT, &CLAIM), edge, 2, Some(renewal_settings(edge)?))
+    run_quorum_turn((&SLOTS[0], &CLAIMS[0]), edge, 2, CatalogueTurn::Refresh)?;
+    run_quorum_turn((&SLOTS[1], &CLAIMS[1]), edge, 2, CatalogueTurn::Request)
 }
 
 /// Change only the saved quorum, declared distance ceiling or mapping supply.
@@ -4179,15 +5040,20 @@ fn cadence_renews_operator_estimate() -> Result<(), Failure> {
 /// Preserve failures outside the selected initial comparison refusal.
 #[test]
 fn cadence_rejects_unsupported_refresh() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
-    static CLAIMS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    use CatalogueTurn::{Refresh, Request};
+    static SLOTS: [WorkerSlot; 6] = [const { WorkerSlot::new() }; 6];
+    static CLAIMS: [ProcessAdmission; 6] = [const { ProcessAdmission::new() }; 6];
     let cases: [(QuorumEdge, u8); 3] = [
         (QuorumEdge::Complete, 3),
         (QuorumEdge::Distance, 2),
         (QuorumEdge::Unmapped, 2),
     ];
-    for ((slot, claim), (edge, q)) in SLOTS.iter().zip(&CLAIMS).zip(cases) {
-        run_quorum_turn((slot, claim), edge, q, Some(renewal_settings(edge)?))?;
+    for ((slot, claim), (edge, q, action)) in SLOTS.iter().zip(&CLAIMS).zip(
+        cases
+            .into_iter()
+            .flat_map(|(edge, q): (QuorumEdge, u8)| [(edge, q, Refresh), (edge, q, Request)]),
+    ) {
+        run_quorum_turn((slot, claim), edge, q, action)?;
     }
     Ok(())
 }
@@ -4198,15 +5064,20 @@ fn cadence_rejects_unsupported_refresh() -> Result<(), Failure> {
 /// Preserve unrelated fixture or worker errors.
 #[test]
 fn cadence_retains_first_estimate_on_interruption() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 3] = [const { WorkerSlot::new() }; 3];
-    static CLAIMS: [ProcessAdmission; 3] = [const { ProcessAdmission::new() }; 3];
+    use CatalogueTurn::{Refresh, Request};
+    static SLOTS: [WorkerSlot; 6] = [const { WorkerSlot::new() }; 6];
+    static CLAIMS: [ProcessAdmission; 6] = [const { ProcessAdmission::new() }; 6];
     let cases: [QuorumEdge; 3] = [
         QuorumEdge::Submission,
         QuorumEdge::Abnormal,
         QuorumEdge::Close,
     ];
-    for ((slot, claim), edge) in SLOTS.iter().zip(&CLAIMS).zip(cases) {
-        run_quorum_turn((slot, claim), edge, 2, Some(renewal_settings(edge)?))?;
+    for ((slot, claim), (edge, action)) in SLOTS.iter().zip(&CLAIMS).zip(
+        cases
+            .into_iter()
+            .flat_map(|edge: QuorumEdge| [(edge, Refresh), (edge, Request)]),
+    ) {
+        run_quorum_turn((slot, claim), edge, 2, action)?;
     }
     Ok(())
 }
@@ -4219,7 +5090,7 @@ fn cadence_preserves_prior_estimates_at_cutoff() -> Result<(), Failure> {
     static SLOT: WorkerSlot = WorkerSlot::new();
     static CLAIM: ProcessAdmission = ProcessAdmission::new();
     let edge: QuorumEdge = QuorumEdge::Cutoff;
-    run_quorum_turn((&SLOT, &CLAIM), edge, 2, Some(renewal_settings(edge)?))
+    run_quorum_turn((&SLOT, &CLAIM), edge, 2, CatalogueTurn::Refresh)
 }
 
 impl QuorumPeers {
