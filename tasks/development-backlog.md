@@ -7019,3 +7019,33 @@ links, three units (1,041 s reserved, 157.914 s monotonic, wall samples
 reversed), no repairs. Original units retired and scratch removed.
 Installation-wide, concurrent, cancellation, metadata, actual wire and
 memory bounds, issuer, native and production trust gates remain open.
+
+### C590 Keep the original download until completion or revocation — 2 January 2027
+
+**P6 · W11-W10 · ST-W07 · CHECK-23/26/27 · §19.8.1/3/5.**
+The [offline library](../tools/tough-clock-patch/client/client.rs#L129)
+now admits one cold reader through completion. Withdrawal during metadata
+loading left two requests and 29,258 signed bytes. At the last byte the
+original read had already spent one request and 14,629 bytes. A second
+reader made zero requests. Revocation withheld healthy bytes and preserved
+the terminal digest error on a changed file. Dropping the future left
+the owner busy. Normal completion admitted a second complete transfer.
+
+**§5 and evidence.** OD-05 §§7.12–14, Rust contracts, protocol, privacy,
+privilege, dependency and lifecycle controls. Both fresh reviews completed.
+C590-1 checks the entire competing trace and both EOF outcomes.
+C590-2 [replays](../tools/tough-clock-patch/README.md#reproduce-the-c375-input-digest)
+the original library before applying the two changed inputs. On
+`9517b35d` plus bundle diff `fbbf036a0b17…`, 223 inputs `6443671210f2…`,
+GNU 17 client, two publisher and nine manual tests passed. Omitting final
+withdrawal failed only the expected revoked delivery. Format, both graphs,
+GNU and MSVC checks and strict Clippy, GNU docs and replay passed.
+
+Private `transfer-retirement.m23QhO0n` retains the first Clippy failure
+(large errors), incomplete archive copy (two missing controls), both
+corrections and all 35 command receipts. Three original units retired
+(165.184 s monotonic, 1,091 s reserved). Wall samples reversed. Scratch
+removed. Nine of ten setups, three of five units, two of four corrections
+and two reviews within 4,000 s. Keep installation-wide limits, native
+completion after waiter loss, trusted UTC, lease, storage, both role
+graphs, publisher, complete MSIX and qualification gates open.

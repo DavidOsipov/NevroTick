@@ -1514,9 +1514,12 @@ The [later Engine task](tasks/engine-transport-pilot.md) records selected peer
 links and certificate-free guest checks on their own source pins; those
 historical observations do not qualify the current product or installed role.
 Temporary root/CRL installation retains its separate admission and cleanup.
-The authored [healthy controller](tools/windows-sandbox/nts-ke-healthy-peer.ps1)
-owns four fixed cases and explicit unresolved-child recovery; source review is
-complete, but PowerShell parsing and execution are not. The pure
+The guest-only [healthy controller](tools/windows-sandbox/nts-ke-healthy-peer.ps1)
+keeps four fixed cases and unresolved-child recovery. The optional C582
+`-ProtectedSingle` profile also needs the exact `-FacadeSha256` and both
+peer endpoints. [C589](tasks/time-assurance-integration.md#c589-reacquire-protected-measurements-when-the-next-schedule-becomes-due--2-january-2027)
+covers PowerShell parsing and [inert controls](tools/windows-sandbox/test-nts-ke-healthy-contract.ps1).
+Guest execution and trust changes remain held. The pure
 [HOST memory parser](tools/windows-sandbox/host_memory.py) has 18 passing focused
 controls and no query/admission side effects. Bind it into the next preflight's
 input closure; caller provenance, actual exit, bounded decode, currentness and

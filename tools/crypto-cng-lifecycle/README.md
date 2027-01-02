@@ -340,9 +340,13 @@ Keep the guest, controller, trust and clock admission gates separate.
 
 The separately [reviewed guest controller](../windows-sandbox/nts-ke-healthy-peer.ps1)
 owns the fixed untrusted → missing-status → healthy → wrong-identity sequence,
-bounded child outputs and exact temporary-store restoration. It remains
-unparsed/unexecuted; unknown child completion retains recovery custody and
-cannot become a successful result or automatic next case.
+bounded child outputs and exact temporary-store restoration. With
+`-ProtectedSingle -FacadeSha256 <C582 facade digest>`, all three images
+must match C582. Only the healthy slot changes. The facade gets both original
+loopback endpoints and the peer waits for acknowledged client exit.
+Unknown completion blocks the next case and retains cleanup custody.
+[C589](../../tasks/time-assurance-integration.md#c589-reacquire-protected-measurements-when-the-next-schedule-becomes-due--2-january-2027)
+covers parsing and inert decisions. Guest execution remains held.
 
 The raw host coverage survey also exercises the actual unsupported-platform
 entrypoint and failed diagnostic sink; it does not execute Windows transport.

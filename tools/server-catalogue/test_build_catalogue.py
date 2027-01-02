@@ -356,6 +356,133 @@ class CollectionTests(Case):
         self.assertEqual(regular.read_bytes(), b"healthy")
 
 
+class DocumentTests(Case):
+    """Only the selected claim’s own citation can support a review packet."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.document = self.fresh("md")
+        self.document.write_bytes(b"Review this operator statement.\n")
+        # Git's blob identity of the literal bytes above, independent of the collector.
+        self.ref = {"kind": "use-document", "uri": "https://example.invalid/terms",
+                    "git_blob": "678314bfc811672ef56024d6555fd5d6aa048df7"}
+        row = rough_row()
+        row["addresses"].insert(0, {"protocol": "tcp", "address": "rough.invalid:2002"})
+        rival = rough_row("Other")
+        rival["publicKey"] = ONE_KEY
+        self.manifest_path = self.manifest([
+            ("alpha", C.ROUGH, dump({"servers": [row]})),
+            ("rival", C.ROUGH, dump({"servers": [rival]})),
+        ])
+        self.sources = json.loads(self.manifest_path.read_bytes())
+        self.sources["sources"][0]["origin"]["related"] = [self.ref]
+
+    def selection(self) -> tuple[list[str], dict]:
+        """Obtain a real CLI candidate before choosing the second address."""
+        self.manifest_path.write_bytes(dump(self.sources))
+        candidate: Path = self.fresh()
+        status, _, _ = self.invoke(["collect", "--manifest", str(self.manifest_path),
+                                    "--output", str(candidate)])
+        self.assertEqual(status, 0)
+        wire: bytes = candidate.read_bytes()
+        data: dict = json.loads(wire)
+        claim: str = data["sources"][0]["records"][0]["claim_id"]
+        return (["review", "--manifest", str(self.manifest_path), "--candidate-sha256", sha(wire),
+                 "--claim-id", claim, "--endpoint-index", "1", "--document", str(self.document),
+                 "--document-sha256", sha(self.document.read_bytes())], data)
+
+    def refused_review(self, args: list[str], code: str) -> None:
+        """Require a fixed refusal and a fresh, untouched output location."""
+        target: Path = self.fresh()
+        self.assertEqual(self.invoke([*args, "--output", str(target)]),
+                         (2, "", "refused: " + code + "\n"))
+        self.assertFalse(target.exists())
+        self.assertFalse(list(self.directory.glob(".catalogue-*.partial")))
+
+    def test_document_subject_keeps_one_address_and_its_conflicting_key(self) -> None:
+        args, data = self.selection()
+        output: Path = self.fresh()
+        self.assertEqual(self.invoke([*args, "--output", str(output)]),
+                         (0, "published: pending-review\n", ""))
+        raw: bytes = output.read_bytes()
+        packet: dict = json.loads(raw)
+        self.assertEqual(packet["applicability"], "unassessed")
+        self.assertEqual(packet["schema"], "nevrotick-r-document-v1")
+        self.assertEqual(packet["authority"], "unapproved-publisher-evidence")
+        self.assertEqual(packet["candidate"]["sha256"], args[4])
+        self.assertEqual(packet["claim_id"], args[6])
+        self.assertEqual(packet["endpoint_index"], 1)
+        self.assertEqual(packet["endpoint"]["host"]["value"], "rough.invalid.")
+        self.assertEqual(packet["endpoint"]["effective_port"], 5319)
+        self.assertEqual(packet["endpoint"]["transport"], "udp")
+        self.assertEqual(packet["key"]["hex"], "00" * 32)
+        self.assertEqual(packet["profile"]["declaration"], 1)
+        self.assertIsNone(packet["profile"]["supported_profile"])
+        self.assertEqual(packet["overlap"]["kind"], "differing-claims")
+        self.assertEqual(packet["overlap"]["claim_ids"],
+                         sorted(s["records"][0]["claim_id"] for s in data["sources"]))
+        self.assertEqual(packet["document"], {**self.ref, "sha256": args[12],
+                                              "bytes": len(self.document.read_bytes())})
+        self.assertEqual((packet["independence"], packet["time_behavior"], packet["use_permission"]),
+                         ("unknown", "unqualified", "unknown"))
+        self.assertNotIn(self.document.read_bytes().strip(), raw)
+        self.refuses(C.load_snapshot, str(output), sha(raw), code="snapshot")
+        self.assertEqual(self.invoke([*args, "--output", str(output)])[0], 2)
+        self.assertEqual(output.read_bytes(), raw)
+        repeated: Path = self.fresh()
+        self.assertEqual(self.invoke([*args, "--output", str(repeated)])[0], 0)
+        self.assertEqual(repeated.read_bytes(), raw)
+        alternate: Path = self.fresh()
+        args[8] = "0"
+        self.assertEqual(self.invoke([*args, "--output", str(alternate)])[0], 0)
+        other: dict = json.loads(alternate.read_bytes())
+        self.assertEqual(other["endpoint"]["transport"], "tcp")
+        self.assertEqual(other["endpoint"]["effective_port"], 2002)
+        self.assertIsNone(other["overlap"])
+
+    def test_document_and_exact_claim_belong_to_the_same_source(self) -> None:
+        args, data = self.selection()
+        self.refused_review([*args, "--endpoint-index=0"], "arguments")
+        # The other source lists the shared address first, with no citation.
+        rival: list[str] = args.copy()
+        rival[6] = data["sources"][1]["records"][0]["claim_id"]
+        rival[8] = "0"
+        self.refused_review(rival, "document-citation")
+        for position, value, code in [
+            (4, "0" * 64, "snapshot-digest"), (6, "1" * 64, "review-claim"),
+            (8, "01", "review-endpoint"), (8, "2", "review-endpoint"),
+        ]:
+            with self.subTest(field=position, code=code):
+                changed = args.copy()
+                changed[position] = value
+                self.refused_review(changed, code)
+        self.refuses(C.bind_document, args[2], args[4], args[6], True, args[10], args[12],
+                     code="review-endpoint")
+        self.document.write_bytes(b"Other statement.\n")
+        self.refused_review(args, "document-digest")
+        args[12] = sha(self.document.read_bytes())
+        self.refused_review(args, "document-citation")
+
+    def test_review_requires_unique_evidence_and_complete_roster(self) -> None:
+        references = self.sources["sources"][0]["origin"]
+        for altered in [[], [{**self.ref, "kind": "generator"}], [{**self.ref, "git_blob": None}],
+                        [self.ref, self.ref], [self.ref, {**self.ref, "git_blob": "0" * 40}]]:
+            references["related"] = altered
+            args, _ = self.selection()
+            self.refused_review(args, "document-citation")
+        references["related"] = [self.ref]
+        args, _ = self.selection()
+        # Change a different source's attribution. The chosen claim ID is unchanged.
+        rival = self.sources["sources"][1]
+        rival["origin"]["uri"] = "https://example.invalid/other"
+        self.manifest_path.write_bytes(dump(self.sources))
+        self.refused_review(args, "snapshot-digest")
+        current, _ = self.selection()
+        self.assertEqual(current[6], args[6])
+        (self.directory / rival["file"]).unlink()
+        self.refused_review(current, "review-incomplete")
+
+
 class DiffTests(Case):
     def test_identical_and_reordered_claims_have_no_semantic_change(self) -> None:
         rows = [rough_row(), rough_row("Beta", "beta.invalid:2002")]

@@ -274,6 +274,11 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def git_blob(data: bytes) -> str:
+    """Identify an existing Git file only. SHA-256 is checked separately."""
+    return hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
+
+
 def endpoint(token: object, family: str, transport: str) -> dict:
     value = string(token, empty=False, code="endpoint")
     require(value.isascii() and not any(c.isspace() or c in "/\\@?#%" for c in value),
@@ -582,9 +587,7 @@ def collect(manifest_path: str) -> dict:
             require(digest(raw_bytes) == entry["sha256"], "input-digest")
             blob = entry["origin"]["git_blob"]
             if blob is not None:
-                actual = hashlib.sha1(b"blob " + str(len(raw_bytes)).encode("ascii") + b"\0"
-                                      + raw_bytes).hexdigest()
-                require(actual == blob, "input-blob")
+                require(git_blob(raw_bytes) == blob, "input-blob")
             rows = source_rows(entry["adapter"], raw_bytes, budget)
             records = [record(source, locator, raw) for locator, raw in rows]
             source["records"], source["status"] = records, "complete"
@@ -738,6 +741,62 @@ def load_snapshot(path: str, expected_digest: str) -> tuple[dict, bytes]:
     return value, data
 
 
+def bind_document(manifest: str, candidate_sha256: str, claim_id: str, endpoint_index: int,
+                  document: str, document_sha256: str) -> dict[str, object]:
+    """Recollect one exact snapshot and pair a single endpoint with a cited document.
+
+    Only the source list establishes the citation. No content is interpreted,
+    no status advances, and any missing or ambiguous input refuses publication.
+    """
+    string(manifest, empty=False, code="arguments")
+    string(document, empty=False, code="arguments")
+    hex_string(candidate_sha256, 64)
+    hex_string(claim_id, 64)
+    hex_string(document_sha256, 64)
+    integer(endpoint_index, 0, MAX_ADDRESSES - 1, "review-endpoint")
+    current: dict = collect(manifest)
+    require(current["status"] == "complete-candidate", "review-incomplete")
+    wire: bytes = encoded(current)
+    require(digest(wire) == candidate_sha256, "snapshot-digest")
+    strict_json(wire)  # Include the same aggregate lexical limits as collect.
+    matches: list[tuple[dict, dict]] = [
+        (source, row) for source in current["sources"] for row in source["records"]
+        if row["claim_id"] == claim_id
+    ]
+    require(len(matches) == 1, "review-claim")
+    source, row = matches[0]
+    facts: dict = row["meaning"]
+    require(endpoint_index < len(facts["endpoints"]), "review-endpoint")
+    address: dict = facts["endpoints"][endpoint_index]
+    subject: dict = endpoint_identity(address)
+    overlap: dict | None = next((group for group in current["review_groups"]
+                                 if group["endpoint"] == subject), None)
+
+    data: bytes = read_regular(document, SOURCE_BYTES)
+    require(len(data) > 0 and digest(data) == document_sha256, "document-digest")
+    blob: str = git_blob(data)
+    related: list[dict] = source["artifact"]["origin"]["related"]
+    citations: list[dict] = [ref for ref in related
+                             if ref["kind"] == "use-document" and ref["git_blob"] == blob]
+    require(len(citations) == 1, "document-citation")
+    citation: dict = citations[0]
+    require(sum(ref["uri"] == citation["uri"] for ref in related) == 1, "document-citation")
+    return {
+        "schema": "nevrotick-r-document-v1", "authority": AUTHORITY,
+        "status": "pending-review", "applicability": "unassessed",
+        "candidate": {"schema": current["schema"], "sha256": candidate_sha256,
+                      "bytes": len(wire), "manifest_sha256": current["manifest_sha256"],
+                      "producer_sha256": current["producer_sha256"]},
+        "claim_id": claim_id, "source_id": source["id"], "locator": row["locator"],
+        "artifact_sha256": source["artifact"]["sha256"], "family": facts["family"],
+        "endpoint_index": endpoint_index, "endpoint": address, "overlap": overlap,
+        "profile": facts["profile"], "key": facts["key"], "disposition": facts["disposition"],
+        "use_permission": facts["use_permission"], "time_behavior": facts["time_behavior"],
+        "independence": facts["independence"],
+        "document": {**citation, "bytes": len(data), "sha256": document_sha256},
+    }
+
+
 def publish(path: str, data: bytes) -> bool:
     """No clobber. Return cleanup status AFTER the successful link commit point."""
     require(len(data) <= OUTPUT_BYTES, "output-size")
@@ -796,21 +855,36 @@ def main(arguments: list[str] | None = None) -> int:
         comparison = commands.add_parser("diff")
         for name in ("before", "before-sha256", "after", "after-sha256", "output"):
             comparison.add_argument("--" + name, required=True)
+        review = commands.add_parser("review", allow_abbrev=False)
+        fields: tuple[str, ...] = ("manifest", "candidate_sha256", "claim_id", "endpoint_index",
+                                   "document", "document_sha256", "output")
+        for field in fields:
+            review.add_argument("--" + field.replace("_", "-"), action="append", required=True)
         args = parser.parse_args(arguments)
-        if args.command == "collect":
+        if args.command == "review":
+            require(all(len(vars(args)[field]) == 1 for field in fields), "arguments")
+            index: str = args.endpoint_index[0]
+            require(re.fullmatch("[0-9]", index) is not None, "review-endpoint")
+            output: str = string(args.output[0], empty=False, code="arguments")
+            result = bind_document(args.manifest[0], args.candidate_sha256[0], args.claim_id[0],
+                                   int(index), args.document[0], args.document_sha256[0])
+            status = 0
+        elif args.command == "collect":
+            output = args.output
             result = collect(args.manifest)
             status = 0 if result["status"] == "complete-candidate" else 3
         else:
+            output = args.output
             before, before_bytes = load_snapshot(args.before, args.before_sha256)
             after, after_bytes = load_snapshot(args.after, args.after_sha256)
             result = compare(before, after, before_bytes, after_bytes)
             status = 0 if result["status"] == "compared" else 3
         payload = encoded(result)
         # Counts and field validation alone do not bound serialized fan-out.
-        # Generated candidate and diff bytes enter the same strict JSON gate
+        # All generated evidence enters the same strict JSON gate
         # as imported evidence before the output directory is touched.
         strict_json(payload)
-        clean = publish(args.output, payload)
+        clean = publish(output, payload)
         if not clean:
             diagnostic("warning: temporary-cleanup-after-publication", error=True)
         diagnostic("published: " + result["status"])

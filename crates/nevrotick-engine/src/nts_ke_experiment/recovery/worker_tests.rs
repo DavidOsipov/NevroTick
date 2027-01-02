@@ -10021,7 +10021,7 @@ mod history_worker {
     use absence::GapCase;
     pub(super) use absence::{missing_groups, missing_refusals};
 
-    use forecast::{check_forecast_difference, check_frequency_points};
+    use forecast::{check_frequency_event, check_reference_event, check_refresh_geometry};
     use std::cell::Cell;
     use std::io;
     use std::net::SocketAddr;
@@ -15821,6 +15821,8 @@ mod history_worker {
         shared_issuers: bool,
         /// Expected emission frames, never read back from the supplier.
         expected_clock: forecast::ExpectedClock,
+        /// Independent TAI minus UTC in seconds for the selected fixture ledger.
+        expected_offset: i32,
         /// Optional transposition between the first pass and ordered renewal.
         transpose_absence: Option<usize>,
         /// Supply the actual first renewal's issuers when requesting the
@@ -15895,6 +15897,7 @@ mod history_worker {
                 frequency: false,
                 shared_issuers: false,
                 expected_clock: forecast::ExpectedClock::Original,
+                expected_offset: 10,
                 transpose_absence: None,
                 confirmation: None,
                 renewed_port: None,
@@ -21561,6 +21564,8 @@ mod history_worker {
 
     /// Both external observations for the same entire population.
     struct RefreshSample {
+        /// Selected independently of the reported comparison.
+        expected_offset: i32,
         projected: Instant,
         checked: Option<Instant>,
         bounds: Option<[(i64, i64); 4]>,
@@ -21799,78 +21804,13 @@ mod history_worker {
             None
         };
         samples.push(RefreshSample {
+            expected_offset: probe.expected_offset,
             projected: now,
             checked: None,
             bounds,
             rate,
         });
         now
-    }
-
-    /// Compute the union's outer bounds from direct intersections of the
-    /// three representatives. Position two is a sibling even after renewal.
-    /// # Panics
-    /// A replacement may change both the majority and the support interval.
-    fn check_refresh_geometry(
-        bounds: &[(i64, i64); 4],
-        decision: &crate::ProtectedOperatorObservation,
-        support: time_core::FixtureOperatorSupport,
-        replaced: usize,
-        roles: &[time_core::FixturePositionRole],
-    ) {
-        use time_core::FixtureOperatorFaultBudget::OneFault;
-        use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter, Sibling};
-        let intersection = |indices: &[usize]| -> Option<(i64, i64)> {
-            let mut lower: i64 = i64::MIN;
-            let mut upper: i64 = i64::MAX;
-            for &index in indices {
-                lower = lower.max(bounds[index].0);
-                upper = upper.min(bounds[index].1);
-            }
-            (lower <= upper).then_some((lower, upper))
-        };
-        let all: Option<(i64, i64)> = intersection(&[0, 1, 3]);
-        let one_fault: bool = support.budget() == OneFault;
-        let mut hull: Option<(i64, i64)> = all;
-        if one_fault {
-            for pair in [[0, 1], [0, 3], [1, 3]] {
-                if let Some((low, high)) = intersection(&pair) {
-                    hull = Some(match hull {
-                        Some((a, b)) => (a.min(low), b.max(high)),
-                        None => (low, high),
-                    });
-                }
-            }
-        }
-        assert_eq!(support.bounds_q33(), hull);
-        assert_eq!(support.working(), 3);
-        assert_eq!(all.is_some(), matches!(replaced, 2 | 3));
-        assert_eq!(
-            decision.comparison().maximum_depth(),
-            if all.is_some() { 3 } else { 2 }
-        );
-        assert_eq!(
-            decision.comparison().has_common_tick(),
-            all.is_some() || one_fault
-        );
-        assert_eq!(
-            decision.agreement_kind(),
-            if all.is_some() || one_fault {
-                ProtectedAgreementKind::Witnessed
-            } else {
-                ProtectedAgreementKind::BelowMinimum
-            }
-        );
-        let expected: [time_core::FixturePositionRole; 4] = if all.is_some() {
-            [OuterSupporter, OuterSupporter, Sibling, OuterSupporter]
-        } else if !one_fault {
-            [ComparedOnly, ComparedOnly, Sibling, ComparedOnly]
-        } else if replaced == 1 {
-            [OuterSupporter, ComparedOnly, Sibling, OuterSupporter]
-        } else {
-            [OuterSupporter, OuterSupporter, Sibling, ComparedOnly]
-        };
-        assert_eq!(roles, expected);
     }
 
     /// Observe whether the actual grouped calculation earned new output
@@ -21881,88 +21821,6 @@ mod history_worker {
         Support(time_core::FixtureOperatorSupport),
         /// Combined reference when credit was available.
         Reference(Option<time_core::FixtureConditionedCombination>),
-    }
-
-    /// Position 1 leads the authenticated pair on stratum. The root distances
-    /// differ by about one second on a common base over 100 million seconds.
-    /// One renewal cannot cross a tenfold reselection threshold. Only the
-    /// leader's own new observation can earn the next estimate in these runs.
-    /// # Errors
-    /// Preserve any missing closing observation or unsupported population.
-    /// # Panics
-    /// Check both edges of the public report and the actual staged value.
-    fn check_reference_event(
-        pair: &crate::ManagedProtectedCataloguePairReport,
-        decision: &crate::ProtectedOperatorObservation,
-        replaced: usize,
-        roles: &[time_core::FixturePositionRole],
-        staged: Option<time_core::FixtureConditionedCombination>,
-        trial: RefreshTrial,
-    ) -> Result<(), Failure> {
-        use time_core::FixtureCombinationSourceStatus::{Contributor, OutsideWitness, Principal};
-        use time_core::FixturePositionRole::{ComparedOnly, OuterSupporter, Sibling};
-        use time_core::FixturePrincipalOutcomeKind::{
-            ReferenceReady, RetainedWithoutNewEstimate, Unavailable,
-        };
-        let update: &time_core::FixtureReferenceUpdate =
-            decision.reference_update().ok_or(Failure::Control)?;
-        let lost: bool = trial == RefreshTrial::LostWitness && replaced > 0;
-        let expected: time_core::FixturePrincipalOutcomeKind = match replaced {
-            _ if lost => Unavailable,
-            0 | 2 => ReferenceReady,
-            _ => RetainedWithoutNewEstimate,
-        };
-        assert!(decision.principal_requested() && decision.combination_requested());
-        assert!(decision.operator_support().is_none());
-        assert_eq!(decision.comparison().has_common_tick(), !lost);
-        assert_eq!(update.kind(), expected);
-        assert_eq!(update.updated_position(), replaced.checked_sub(1));
-        assert_eq!(update.principal_position(), (!lost).then_some(1));
-        assert_eq!(update.estimate().is_some(), expected == ReferenceReady);
-        assert_eq!(update.estimate(), staged.as_ref());
-        match roles.len() {
-            2 if lost => assert_eq!(roles, [ComparedOnly; 2]),
-            2 => assert_eq!(roles, [OuterSupporter; 2]),
-            3 => assert_eq!(roles, [OuterSupporter; 3]),
-            4 => assert_eq!(
-                roles,
-                [OuterSupporter, OuterSupporter, Sibling, ComparedOnly]
-            ),
-            _ => return Err(Failure::Control),
-        }
-        if let Some(estimate) = update.estimate() {
-            assert_eq!(estimate.principal_position(), 1);
-            let support: time_core::FixtureOperatorSupport =
-                estimate.operator_support().ok_or(Failure::Control)?;
-            assert_eq!(usize::from(support.working()), roles.len().min(3));
-            assert!(
-                support.bounds_q33().is_some() && estimate.maximum_displacement_q33().is_some()
-            );
-            if roles.len() == 2 {
-                assert_eq!(estimate.statuses(), [Contributor, Principal]);
-            } else if roles.len() == 3 {
-                assert_eq!(estimate.statuses(), [Contributor, Principal, Contributor]);
-            } else {
-                assert_eq!(
-                    estimate.statuses(),
-                    [Contributor, Principal, OutsideWitness, OutsideWitness]
-                );
-            }
-        }
-        if replaced == 0 {
-            let original: &crate::ManagedProtectedCatalogueReport = pair.first();
-            assert!(std::ptr::eq(
-                original.initial_principal().ok_or(Failure::Control)?,
-                original.series().get(1).ok_or(Failure::Control)?
-            ));
-            assert_eq!(original.combined_estimate(), update.estimate());
-        } else if replaced == roles.len() {
-            let current: &crate::ManagedProtectedCatalogueReport =
-                pair.second().ok_or(Failure::Control)?;
-            assert!(current.initial_principal().is_none());
-            assert_eq!(current.combined_estimate(), update.estimate());
-        }
-        Ok(())
     }
 
     /// A one-shot calculation cannot own a profile through renewal.
@@ -21995,29 +21853,6 @@ mod history_worker {
         Ok(())
     }
 
-    /// Inspect the actual comparison in the public first, prefix or last report.
-    /// # Errors
-    /// Reject a missing or refused observation in a successful prefix.
-    fn refresh_decision(
-        pair: &crate::ManagedProtectedCataloguePairReport,
-        replaced: usize,
-    ) -> Result<crate::ProtectedOperatorObservation, Failure> {
-        let report: &crate::ManagedProtectedCatalogueReport = if replaced == 0 {
-            pair.first()
-        } else if replaced == pair.first().population() {
-            pair.second().ok_or(Failure::Control)?
-        } else {
-            return pair
-                .intermediate_decision(replaced)
-                .copied()
-                .ok_or(Failure::Control);
-        };
-        report
-            .operator_decision()
-            .and_then(Result::ok)
-            .ok_or(Failure::Control)
-    }
-
     /// Compare historical readings without rendering raw chart coordinates.
     /// # Panics
     /// Fail at the calling assertion if the two readings differ.
@@ -22025,154 +21860,6 @@ mod history_worker {
     fn assert_coordinate(actual: time_domain::MonotonicNs, expected: time_domain::MonotonicNs) {
         let matches: bool = actual == expected;
         assert!(matches, "original chart coordinate changed");
-    }
-
-    /// Follow the model to the original principal at its earning round.
-    /// # Errors
-    /// Refuse a missing decision, report or warmup.
-    /// # Panics
-    /// A replacement or later evaluation must not relabel a prediction.
-    fn check_forecast_origin(
-        pair: &crate::ManagedProtectedCataloguePairReport,
-        decision: &crate::ProtectedOperatorObservation,
-        model: &time_core::FixtureConditionedForecast,
-        earned: usize,
-    ) -> Result<(), Failure> {
-        let series: &ManagedProtectedSeriesReport = if earned == 0 {
-            pair.first().series().get(1).ok_or(Failure::Control)?
-        } else if earned == pair.first().population() {
-            pair.second()
-                .ok_or(Failure::Control)?
-                .series()
-                .get(1)
-                .ok_or(Failure::Control)?
-        } else {
-            pair.intermediate_members(earned)
-                .ok_or(Failure::Control)?
-                .nth(1)
-                .ok_or(Failure::Control)?
-                .0
-        };
-        let facts: &crate::ProtectedSeriesEvidence = series.evidence().ok_or(Failure::Control)?;
-        let original: crate::ProtectedOperatorObservation = refresh_decision(pair, earned)?;
-        assert_eq!(model.newest_row().context(), facts.context());
-        assert_eq!(
-            model.newest_row().observation_key(),
-            facts.inputs()[2].observation_key()
-        );
-        assert_coordinate(model.received_at(), facts.inputs()[2].received_at());
-        assert_coordinate(model.projected_at(), original.projection_coordinate());
-        assert_coordinate(model.evaluated_at(), decision.projection_coordinate());
-        Ok(())
-    }
-
-    /// Compare the delivered model with stored rows and the two actual
-    /// combined rates. Admission is determined independently from stratum,
-    /// initial credit and the renewed position, including after witness loss.
-    /// # Errors
-    /// Preserve an absent report, clock conversion or unsupported prediction.
-    /// # Panics
-    /// Check the original source and both times, every rate transition and
-    /// the absence of model renewal from a mere prediction.
-    fn check_frequency_event(
-        pair: &crate::ManagedProtectedCataloguePairReport,
-        replaced: usize,
-        samples: &[RefreshSample],
-        trial: RefreshTrial,
-        clock: forecast::ExpectedClock,
-    ) -> Result<(), Failure> {
-        use time_core::{
-            FixtureConditionedCombination, FixtureConditionedForecast, FixtureConditionedFrequency,
-            FixtureFrequencyAdmission,
-        };
-        let decision: crate::ProtectedOperatorObservation = refresh_decision(pair, replaced)?;
-        let Some(current): Option<&RateSample> = samples[replaced].rate.as_ref() else {
-            assert!(decision.frequency().is_none());
-            return Ok(());
-        };
-        let changed: bool = replaced >= 2 && trial != RefreshTrial::LostWitness;
-        let index: usize = if changed { 2 } else { 0 };
-        let event: NonZeroU64 = u64::try_from(replaced + 1)
-            .ok()
-            .and_then(NonZeroU64::new)
-            .ok_or(Failure::Control)?;
-        let status: &FixtureConditionedFrequency = decision.frequency().ok_or(Failure::Control)?;
-        forecast::check_emission(
-            &decision,
-            event,
-            (replaced == index).then_some(current),
-            clock,
-        )?;
-        let expected: FixtureFrequencyAdmission = if replaced == index {
-            FixtureFrequencyAdmission::Accepted {
-                emitted_round: event,
-            }
-        } else {
-            FixtureFrequencyAdmission::NoReady {
-                emitted_round: Some(event),
-            }
-        };
-        assert_eq!(status.admission(), expected);
-        let model: &FixtureConditionedForecast = status
-            .forecast()
-            .map_err(|_: time_core::FixtureFrequencyError| -> Failure { Failure::Control })?;
-        let source: &RateSample = samples[index].rate.as_ref().ok_or(Failure::Control)?;
-        assert_eq!(model.emitted_round().get(), if changed { 3 } else { 1 });
-        assert_eq!(model.principal_position(), 1);
-        check_forecast_origin(pair, &decision, model, index)?;
-        forecast::check_row(model.newest_row(), source);
-        assert_eq!(model.projected_at(), source.at);
-        assert_eq!(model.received_at(), source.received);
-        assert_eq!(model.evaluated_at(), current.at);
-        assert_eq!(
-            model.evidence_age().nanoseconds(),
-            current.at.nanoseconds() - source.received.nanoseconds()
-        );
-        let old: &FixtureConditionedCombination =
-            pair.first().combined_estimate().ok_or(Failure::Control)?;
-        let earned: crate::ProtectedOperatorObservation = refresh_decision(pair, index)?;
-        let fresh: &FixtureConditionedCombination = earned
-            .reference_update()
-            .and_then(time_core::FixtureReferenceUpdate::estimate)
-            .ok_or(Failure::Control)?;
-        check_forecast_difference(status, old, fresh, samples, changed && replaced == index)?;
-        let elapsed: f64 = decision
-            .projected_at()
-            .duration_since(earned.projected_at())
-            .as_secs_f64();
-        check_frequency_points(model, old, fresh, changed, elapsed);
-        let closing: Option<FixtureConditionedForecast> = status.closing_forecast();
-        assert_eq!(
-            closing
-                .as_ref()
-                .map(FixtureConditionedForecast::evaluated_at),
-            Some(decision.closing_coordinate()),
-            "missing or mistimed prediction at close {replaced}"
-        );
-        let point: FixtureConditionedForecast = closing.ok_or(Failure::Control)?;
-        assert_eq!(point.received_at(), source.received);
-        assert_eq!(point.projected_at(), source.at);
-        forecast::check_row(point.newest_row(), source);
-        assert_eq!(point.emitted_round(), model.emitted_round());
-        assert_eq!(point.principal_position(), 1);
-        assert_eq!(
-            point.evidence_age().nanoseconds(),
-            decision.closing_coordinate().nanoseconds() - source.received.nanoseconds()
-        );
-        let closing_elapsed: f64 = decision
-            .checked_at()
-            .duration_since(earned.projected_at())
-            .as_secs_f64();
-        if trial == RefreshTrial::ModelLast && replaced == 2 {
-            let prior: &RateSample = samples[0].rate.as_ref().ok_or(Failure::Control)?;
-            assert_eq!(
-                decision.closing_coordinate().nanoseconds() - prior.received.nanoseconds(),
-                MODEL_AGE_NS - 1
-            );
-            assert!(closing_elapsed > elapsed);
-        }
-        check_frequency_points(&point, old, fresh, changed, closing_elapsed);
-        Ok(())
     }
 
     /// Compare historical facts to the slot sampled before its replacement.
@@ -22247,14 +21934,30 @@ mod history_worker {
         Ok(())
     }
 
+    /// Use the unchanged +10 ledger for synthetic renewal cases.
+    /// # Errors
+    /// Preserve original membership and observation failures.
+    fn read_refresh(
+        pair: &crate::ManagedProtectedCataloguePairReport,
+        replaced: usize,
+        check: impl FnMut(
+            usize,
+            &ManagedProtectedSeriesReport,
+            time_core::FixturePositionRole,
+        ) -> Result<(), Failure>,
+    ) -> Result<crate::ProtectedOperatorObservation, Failure> {
+        read_refresh_on(pair, replaced, 10, check)
+    }
+
     /// Read the actual prefix and suffix for this successful comparison.
     /// # Errors
     /// Preserve missing jobs or observations and caller readback failures.
     /// # Panics
     /// Reject a shortened or renumbered population or substituted report.
-    fn read_refresh(
+    fn read_refresh_on(
         pair: &crate::ManagedProtectedCataloguePairReport,
         replaced: usize,
+        expected_offset: i32,
         mut check: impl FnMut(
             usize,
             &ManagedProtectedSeriesReport,
@@ -22288,7 +21991,7 @@ mod history_worker {
             );
             assert_eq!(
                 decision.comparison().exchange_offset(),
-                time_domain::LeapOffsetKnowledge::Known(10)
+                time_domain::LeapOffsetKnowledge::Known(expected_offset)
             );
             members = pair
                 .intermediate_members(replaced)
@@ -22329,9 +22032,10 @@ mod history_worker {
         let count: usize = pair.first().population();
         assert_eq!(epochs.len(), count);
         let mut roles: Vec<FixturePositionRole> = Vec::new();
-        let decision: crate::ProtectedOperatorObservation = read_refresh(
+        let decision: crate::ProtectedOperatorObservation = read_refresh_on(
             pair,
             replaced,
+            sample.expected_offset,
             |index: usize,
              member: &ManagedProtectedSeriesReport,
              role: FixturePositionRole|

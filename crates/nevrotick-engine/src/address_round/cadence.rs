@@ -1888,9 +1888,10 @@ impl<'a> ControlledCadence<'a> {
             Err(disposition) => return CadenceRoundStart::Disposition(disposition),
             Ok(due) => due,
         };
-        let cutoff: Instant = due.claim.facts.timing.coordinates.2;
+        let claim: &ClaimedRound = &due.claim;
+        let (_, _, cutoff): (Duration, Instant, Instant) = claim.facts.timing.coordinates;
         let preparation: Result<(PreparedAddressRound, ControlHandle), CadenceRoundOutcome> =
-            if due.claim.reading >= cutoff {
+            if claim.reading >= cutoff {
                 Err(CadenceRoundOutcome::CutoffElapsed)
             } else {
                 source

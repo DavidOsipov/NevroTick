@@ -1,8 +1,9 @@
 # Offline server-catalogue candidates (R contract 1)
 
 This standard-library Python utility prepares **unapproved publisher evidence**
-from explicit local snapshots. It collects the three formats below and compares
-two hash-bound candidate snapshots. It performs no network/DNS/protocol requests,
+from explicit local snapshots. It collects the three formats below, compares
+two hash-bound candidates and pairs a claim with a cited document for review.
+It performs no network/DNS/protocol requests,
 upstream code execution, approval, signing, production C emission or client
 integration. Python and these JSON artifacts are not MSIX runtime dependencies.
 JSON here is an R evidence representation; it selects no shipped C representation.
@@ -21,7 +22,7 @@ python3.12 -I -B -S build_catalogue.py collect --manifest inputs.json --output c
 python3.12 -I -B -S build_catalogue.py diff --before old.json --before-sha256 HEX --after new.json --after-sha256 HEX --output comparison.json
 ```
 
-Both commands require a fresh output filename in an existing, owned directory.
+All commands require a fresh output filename in an existing, owned directory.
 There is no overwrite, fetch, probe, approval or build switch. Manifest and source
 files must be regular files. Source `file` values are basenames in the manifest's
 directory, not URLs, absolute paths or traversals. The directory must be controlled
@@ -219,6 +220,45 @@ Identical manifest/source bytes and utility source produce identical candidate
 bytes. Payloads contain no wall-clock timestamps or absolute local paths.
 Diffs are likewise deterministic for their exact two inputs and this contract.
 
+## Prepare one document for review
+
+```sh
+python3.12 -I -B -S build_catalogue.py review --manifest inputs.json \
+  --candidate-sha256 "$CANDIDATE_SHA256" --claim-id "$CLAIM_ID" --endpoint-index 0 \
+  --document terms.md --document-sha256 "$DOCUMENT_SHA256" --output subject.json
+```
+
+Supply each option once. Take the claim ID from the selected record.
+The zero-based single decimal digit selects the original address position
+even for repeated addresses. Recollect with the same utility. Require a
+complete, publishable candidate matching the given SHA-256. Any change
+to the utility, manifest or source requires checking the new candidate.
+
+The document is a separate nonempty opaque file of at most 524,288 bytes.
+Pin its SHA-256 independently. Its Git blob must match exactly one
+`use-document` under the selected source and the reference URI must be
+unique there. Another source sharing the same endpoint and key supplies
+no citation. Never execute or render the document as part of this command.
+
+The closed `nevrotick-r-document-v1` output contains the following fields.
+
+- `schema`, `authority` (`unapproved-publisher-evidence`), `status`
+  (`pending-review`) and `applicability` (`unassessed`).
+- `candidate` with its schema, SHA-256, bytes, `producer_sha256` and
+  `manifest_sha256`. The subject carries `source_id`, `artifact_sha256`,
+  `claim_id`, `locator`, `family`, `endpoint_index` and the exact `endpoint`.
+- `overlap` with the candidate’s entire matching review group or null.
+  `profile`, `key`, `disposition`, `independence`, `time_behavior` and
+  `use_permission` retain the selected claim’s unapproved values.
+- `document` with the original `kind`, `uri` and `git_blob`, plus its
+  `sha256` and `bytes`. Keep the input files for human review.
+
+Use a fresh output name in the caller’s controlled directory each time.
+Success returns 0, refusal returns 2. The same byte, JSON and publication
+limits apply. Candidate and diff v1 stay unchanged. Candidate readers
+refuse the packet. Reviewers must independently establish who issued the
+document, what it covers and whether any proposed use is permitted.
+
 ## Finite engineering caps
 
 These are R-tool workload limits, not production C bounds or measured product
@@ -242,7 +282,7 @@ fan-out would exceed the output's independent lexical/structural limits.
 | Decoded string characters / Markdown line characters | 4,096 / 8,192 |
 | JSON container depth / members per object / items per array | 12 / 32 / 4,096 |
 | JSON lexical tokens / integer token characters | 500,000 / 12 |
-| Candidate or diff bytes (also each imported candidate) | 16,777,216 |
+| Candidate, diff or review packet bytes (also each imported candidate) | 16,777,216 |
 
 UTF-8 must be strict and BOM-free. LF and CRLF documents are supported; bare CR,
 terminal controls, surrogates and Unicode format/control characters are refused.
@@ -266,9 +306,9 @@ promised. A completed link is the publication point.
 
 Committed fixtures are original synthetic `.invalid` examples with fixed public
 bytes. `test_build_catalogue.py` loads this exact adjacent source file and checks
-public collection/comparison paths and discriminating boundaries; it does not
-import an ambient installed package. Documentary smoke inputs remain outside
-the repository and are separately hash-bound.
+collection, comparison and document review through the CLI. The
+[November source inventory](../../docs/server-lists/2026-11-28/inputs.json)
+supplies separately pinned documentary examples.
 
 The initial scoped host route uses Python 3.12.14 at
 `/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12`,

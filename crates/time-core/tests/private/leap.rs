@@ -81,6 +81,20 @@ fn bundled_edges_and_unsupported_extents() -> Result<(), LeapError> {
         guard.check_reacquisition(event.earliest(), &context),
         Ok(())
     );
+    // Same records, dates and coverage. Only the admitted ledger identity differs.
+    let changed: LeapKnowledge<'_> = LeapKnowledge::new(
+        data.records(),
+        data.history_before(),
+        data.expiry(),
+        data.continuous_from(),
+        LeapDataIdentity::new(2, [3; 32], [4; 32])?,
+    )?;
+    let foreign: LeapContext<'_> = LeapContext::new(changed, dates, outer)?;
+    assert_eq!(foreign.check_segment(), Ok(()));
+    assert_eq!(
+        guard.check_reacquisition(event.earliest(), &foreign),
+        Err(LeapError::UnsupportedDates)
+    );
     for invalid in [scope.dates().earliest(), outer.dates().earliest()] {
         assert_eq!(
             guard.check_reacquisition(invalid, &context),

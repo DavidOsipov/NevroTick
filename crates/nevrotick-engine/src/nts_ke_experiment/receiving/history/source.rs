@@ -267,6 +267,10 @@ impl SourceHistory {
             invocation,
             association: None,
             opportunity: Some(invocation),
+            #[cfg(test)]
+            transpose_frames: false,
+            #[cfg(test)]
+            publications: 0,
             pass: PassUse::Other,
             binding: None,
         })
@@ -588,6 +592,12 @@ pub(crate) struct SourceAttempt<'owner> {
     association: Option<Arc<()>>,
     /// The only opportunity to prepare received numerics for this invocation.
     opportunity: Option<NonZeroU64>,
+    /// Controlled mislabelling before numerical staging, without changing the issuer.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) transpose_frames: bool,
+    /// Observe actual replacements even when the same reports are delivered twice.
+    #[cfg(test)]
+    pub(in crate::nts_ke_experiment) publications: usize,
     /// A working pass may check an absence. Any complete series may lack a lease.
     pass: PassUse,
     /// Pass-local publication or absence. A refused absence retains just
@@ -732,8 +742,9 @@ pub(super) struct HistorySample {
     pub(super) half: FixturePeerHalfDelay,
     /// Peer distance used for weighting, in seconds.
     pub(super) peer_distance: f64,
-    /// Total root delay and root dispersion, separately retained in seconds.
-    pub(super) root_terms: [f64; 2],
+    /// Keep root half-delay, dispersion and skew together. Defer any refusal
+    /// until the exact reference and observation have been checked.
+    pub(super) projection: Result<FixtureProjectionTerms, ProtectedReceiptAdmission>,
 }
 
 impl SourceAttempt<'_> {
@@ -916,12 +927,20 @@ impl SourceAttempt<'_> {
             return Err(ProtectedReceiptAdmission::ForeignReceipt);
         }
         self.observe(prepared.at)?;
+        let clock: NonZeroU64 = prepared.declaration.clock.generation;
+        let mapping: NonZeroU64 = prepared.mapping.revision();
+        #[cfg(test)]
+        let (clock, mapping): (NonZeroU64, NonZeroU64) = if self.transpose_frames {
+            (mapping, clock)
+        } else {
+            (clock, mapping)
+        };
         Ok(DeclaredObservationContext::new(
             self.owner.logical,
             self.expected.generation(),
             invocation,
-            prepared.declaration.clock.generation,
-            prepared.mapping.revision(),
+            clock,
+            mapping,
             prepared.declaration.path_generation,
         ))
     }
@@ -1195,12 +1214,25 @@ impl SourceAttempt<'_> {
         #[cfg(all(test, any(windows, target_os = "linux")))] observe_custody: impl FnOnce(),
     ) -> Result<(), ProtectedReceiptAdmission> {
         self.observe(closing)?;
+        let chart: DeclaredObservationContext = draft.core.history().context();
         if self.opportunity.is_some()
-            || draft.core.history().context().association_generation() != self.invocation
+            || chart.logical_source() != self.owner.logical
+            || chart.configuration_generation() != self.expected.generation()
+            || chart.association_generation() != self.invocation
             || !Arc::ptr_eq(original, &draft.original)
             || !self.belongs_to_original(original)
         {
             return Err(ProtectedReceiptAdmission::ForeignReceipt);
+        }
+        // The numerical chart carries labels, while the closing guard owns
+        // their meaning. A coherent draft can still have transposed labels.
+        let declaration: &HistoryDeclaration = mapping.evidence()?.declaration();
+        let revision: HistoryMappingRevision = mapping.retain_revision();
+        if chart.clock_generation() != declaration.clock.generation
+            || chart.mapping_generation() != revision.revision()
+            || chart.path_generation() != declaration.path_generation
+        {
+            return Err(ProtectedReceiptAdmission::ForeignMapping);
         }
         self.check_replacement(original, closing)?;
         draft.check_committed(coordinate(self.owner.origin, closing)?)?;
@@ -1214,8 +1246,12 @@ impl SourceAttempt<'_> {
             core: draft.core,
             delays: draft.delays,
         });
+        #[cfg(test)]
+        {
+            self.publications += 1;
+        }
         self.binding = Some(Ok(CatalogueBinding {
-            mapping: mapping.retain_revision(),
+            mapping: revision,
             missing: None,
         }));
         Ok(())
@@ -1307,10 +1343,7 @@ impl HistoryInput {
             sample.peer_distance,
         )
         .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;
-        let [delay, dispersion]: [f64; 2] = sample.root_terms;
-        let terms: FixtureProjectionTerms =
-            FixtureProjectionTerms::new(delay / 2.0, dispersion, prepared.declaration.skew)
-                .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?;
+        let terms: FixtureProjectionTerms = sample.projection?;
         Ok(Self {
             row,
             received: coordinate(origin, original.history().received_at())?,

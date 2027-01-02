@@ -1,7 +1,189 @@
 // SPDX-License-Identifier: GPL-2.0-only
-//! Offline public-client controls against the pinned Tough test repositories.
+//! Offline transfer and public-client controls for the pinned Tough test repositories.
 
 #![forbid(unsafe_code)]
+
+/// Offline ordinary-reader boundary. The owner supplies the pinned repository,
+/// target and verification instant. No result authorizes an install or a clock.
+pub mod transfer {
+    use jiff::Timestamp;
+    use std::cell::Cell;
+    use tough::error::Error;
+    use tough::{ExpirationEnforcement, IntoVec, Repository, RepositoryLoader, TargetName, schema};
+
+    /// Untrusted file facts. A match can only preserve a selection on a new load.
+    #[derive(Clone, Eq, PartialEq)]
+    pub struct Preview {
+        name: TargetName,
+        length: u64,
+        sha256: [u8; 32],
+    }
+
+    impl Preview {
+        /// Retain a reported choice without treating it as a signed assertion.
+        #[must_use]
+        pub fn reported(name: TargetName, length: u64, sha256: [u8; 32]) -> Self {
+            Self {
+                name,
+                length,
+                sha256,
+            }
+        }
+
+        /// Copy a listed file's original spelling, length and digest. Missing
+        /// targets and unsupported digests yield no choice. No body is opened.
+        #[must_use]
+        pub fn inspect(repo: &Repository, name: &TargetName) -> Option<Self> {
+            let file: &schema::Target = repo.targets().signed.find_target(name, false).ok()?;
+            let sha256: [u8; 32] = file.hashes.sha256[..].try_into().ok()?;
+            Some(Self::reported(name.clone(), file.length, sha256))
+        }
+
+        /// Borrow the exact display-independent facts while this choice lives.
+        #[must_use]
+        pub fn facts(&self) -> (&TargetName, u64, &[u8; 32]) {
+            (&self.name, self.length, &self.sha256)
+        }
+    }
+
+    /// One operation on a single current-thread runtime. Dropping a pending
+    /// future cannot demonstrate completion, so it leaves this owner occupied.
+    #[derive(Clone, Copy, Eq, PartialEq)]
+    enum State {
+        Idle,
+        Reading,
+        Revoked,
+    }
+
+    /// Non-cloneable owner of the selected path and allowances across cold
+    /// readers. Only one local future can run at once. No lock spans an await.
+    pub struct TargetBudget {
+        name: TargetName,
+        per_file: u64,
+        remaining: Cell<(u32, u64)>,
+        state: Cell<State>,
+    }
+
+    /// Only a complete, current delivery contains bytes.
+    #[must_use]
+    pub enum Download {
+        /// A previous read has not settled.
+        Busy,
+        /// The owner has permanently withdrawn this operation.
+        Revoked,
+        /// Renew the preview before attempting this selection.
+        Changed,
+        /// A request, per-file limit or cumulative signed length did not fit.
+        OverBudget,
+        /// No stream or an incomplete body after reservation.
+        Incomplete,
+        /// The signed length and terminal digest both matched.
+        Verified(Vec<u8>),
+    }
+
+    impl TargetBudget {
+        /// Bind one operation to the independently selected target and
+        /// inclusive bounds. A zero request allowance forbids any open.
+        #[must_use]
+        pub fn new(name: TargetName, per_file: u64, requests: u32, bytes: u64) -> Self {
+            Self {
+                name,
+                per_file,
+                remaining: Cell::new((requests, bytes)),
+                state: Cell::new(State::Idle),
+            }
+        }
+
+        /// Read remaining target opens and signed bytes without changing them.
+        #[must_use]
+        pub fn remaining(&self) -> (u32, u64) {
+            self.remaining.get()
+        }
+
+        /// Suppress all further delivery, including any pending body. The
+        /// caller must still drive original work to completion before teardown.
+        pub fn revoke(&self) {
+            self.state.set(State::Revoked);
+        }
+
+        /// Charge both resources before access. No refund on failure or loss.
+        fn reserve(&self, length: u64) -> bool {
+            let (requests, bytes): (u32, u64) = self.remaining();
+            let Some(next): Option<u32> = requests.checked_sub(1) else {
+                return false;
+            };
+            let Some(left): Option<u64> = bytes.checked_sub(length) else {
+                return false;
+            };
+            if length > self.per_file {
+                return false;
+            }
+            self.remaining.set((next, left));
+            true
+        }
+
+        /// Start a fresh verification with safe expiry. Keep the slot through
+        /// the last stream check. A revoked result never contains bytes.
+        /// # Errors
+        /// Preserve repository and stream failures, even during revocation.
+        pub async fn download(
+            &self,
+            selected: &Preview,
+            loader: RepositoryLoader<'_>,
+            now: Timestamp,
+        ) -> Result<Download, Box<Error>> {
+            match self.state.get() {
+                State::Reading => return Ok(Download::Busy),
+                State::Revoked => return Ok(Download::Revoked),
+                State::Idle => self.state.set(State::Reading),
+            }
+            let result: Result<Download, Box<Error>> = self.read(selected, loader, now).await;
+            if self.state.get() == State::Revoked {
+                return result.map(|_: Download| -> Download { Download::Revoked });
+            }
+            self.state.set(State::Idle);
+            result
+        }
+
+        /// Only the current reader may enter. Recheck withdrawal after loading
+        /// metadata and consume the opaque verified stream to EOF after debit.
+        /// # Errors
+        /// Return verification or I/O failures without exposing partial bytes.
+        async fn read(
+            &self,
+            selected: &Preview,
+            loader: RepositoryLoader<'_>,
+            now: Timestamp,
+        ) -> Result<Download, Box<Error>> {
+            let current: Repository = loader
+                .expiration_enforcement(ExpirationEnforcement::Safe)
+                .verification_time(now)
+                .load()
+                .await?;
+            if self.state.get() == State::Revoked {
+                return Ok(Download::Revoked);
+            }
+            let Some(fresh): Option<Preview> = Preview::inspect(&current, &self.name) else {
+                return Ok(Download::Changed);
+            };
+            if *selected != fresh {
+                return Ok(Download::Changed);
+            }
+            if !self.reserve(fresh.length) {
+                return Ok(Download::OverBudget);
+            }
+            // Tough returns an opaque stream whose digest check finishes at EOF.
+            let Some(stream) = current.read_target(&fresh.name).await? else {
+                return Ok(Download::Incomplete);
+            };
+            let bytes: Vec<u8> = stream.into_vec().await?;
+            if u64::try_from(bytes.len()) != Ok(fresh.length) {
+                return Ok(Download::Incomplete);
+            }
+            Ok(Download::Verified(bytes))
+        }
+    }
+}
 
 #[cfg(test)]
 mod tests {

@@ -233,7 +233,7 @@ fn boundary(
             Some(FixtureFrequencyError::QueryOutsideDomain)
         );
         assert_eq!(
-            clock.successor(frames).err(),
+            clock.successor(&authority, frames).err(),
             Some(ProtectedReceiptAdmission::MappingUnavailable)
         );
         assert_eq!(report.correction(), None);
@@ -242,24 +242,24 @@ fn boundary(
     }
     assert!(observed_at < through && prediction.is_ok());
     check_ages(&report, observed_at, through, (at, handoff, end))?;
-    let issue_next = || -> Result<Arc<HistoryClock>, ProtectedReceiptAdmission> {
-        clock.issue_successor(frames, Some((&positions, handoff)))
+    let issue_next = |sample: Instant| -> Result<Arc<HistoryClock>, ProtectedReceiptAdmission> {
+        clock.issue_successor(&authority, frames, Some((&positions, sample)))
     };
     if handoff <= end {
-        let next: Arc<HistoryClock> = issue_next().map_err(|_| Failure::Control)?;
+        let next: Arc<HistoryClock> = issue_next(handoff).map_err(|_| Failure::Control)?;
         assert_eq!(next.reference.domain(), clock.reference.domain());
         super::check_successor(&next, &positions)?;
         assert_eq!(
-            issue_next().err(),
+            issue_next(handoff).err(),
             Some(ProtectedReceiptAdmission::HistoryDuplicate)
         );
     } else {
         assert_eq!(
-            issue_next().err(),
+            issue_next(handoff).err(),
             Some(ProtectedReceiptAdmission::MappingUnavailable)
         );
         assert_eq!(
-            clock.issue_successor(frames, Some((&positions, end))).err(),
+            issue_next(end).err(),
             Some(ProtectedReceiptAdmission::MappingUnavailable)
         );
     }

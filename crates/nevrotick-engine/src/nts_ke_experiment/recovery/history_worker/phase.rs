@@ -684,6 +684,92 @@ fn history_worker_delivers_terminal_phase() -> Result<(), Failure> {
         assert!(result.is_ok(), "{trial:?} {delivery:?}: {result:?}");
         result?;
     }
+    after_calendar_movement()
+}
+
+/// Retire the prior calendar, confirm movement on the admitted chart and
+/// collect on its sole successor using the original two operators and RATE floor.
+/// # Errors
+/// Preserve missing evidence, clock transitions and acquisition failures.
+/// # Panics
+/// A confirmed change must produce fresh support without losing the original settlement.
+fn after_calendar_movement() -> Result<(), Failure> {
+    use super::super::persistent_source::{
+        after_event, await_processing_floor, history_clock_on_mapping,
+    };
+    static OWNERS: Workers = Workers::new();
+    static REFUSALS: Workers = Workers::new();
+    let Workers { slots, claims } = &OWNERS;
+    let (authority, positions): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+        operator_catalogue([44, 22])?;
+    let prior: Arc<HistoryClock> = history_clock_on_mapping(22)?;
+    let through: Instant = Instant::now();
+    let clock: Arc<HistoryClock> =
+        after_event(&authority, &prior, through, 23).map_err(|_| Failure::Control)?;
+    await_processing_floor(through)?;
+    let _restricted: SourcePolicySnapshot = restrict(&authority)?;
+    let passes: PhaseLeases = phase_leases(&positions, &clock)?;
+    let mut probe: PassProbe<'_> =
+        phase_probe(&authority, &positions, &passes.issuers, passes.cutoff);
+    // The bundled 2017 transition at NTP second 3_692_217_600 installed +37.
+    probe.expected_offset = 37;
+    let (initial, last): (ProtectedOperatorObservation, ProtectedOperatorObservation) = deliver(
+        &probe,
+        &clock,
+        passes.jobs,
+        &passes.later,
+        (&slots[0], &claims[0]),
+        RefreshTrial::Equal,
+        Delivery::Brief,
+    )?
+    .ok_or(Failure::Control)?;
+    let read = || -> Result<Option<FixtureSettledPrediction>, Failure> {
+        observe_settlement(&clock, Delivery::Brief, &initial, &last).map_err(|_| Failure::Control)
+    };
+    let settled: Option<FixtureSettledPrediction> = read()?;
+    assert!(settled.is_some());
+    let (foreign, _): (SourcePolicyAuthority, Vec<SourceConfigurationSnapshot>) =
+        operator_catalogue([44, 22])?;
+    assert_eq!(
+        clock.successor(&foreign, next_frames(43, 47)?).err(),
+        Some(ProtectedReceiptAdmission::SourcePolicy(
+            crate::SourcePolicyError::Foreign
+        ))
+    );
+    let next: Arc<HistoryClock> =
+        authorize_successor(probe.authority, &clock, Delivery::Brief, None)?
+            .ok_or(Failure::Control)?;
+    check_projection(&probe, Delivery::Brief)?;
+    let at: Instant = brief_movement(Delivery::Brief, &last)?.ok_or(Failure::Control)?;
+    let copy: Arc<HistoryClock> = detached_chart(&next)?;
+    for (index, (chart, trial)) in [
+        (&clock, Reentry::CalendarMismatch(23)),
+        (&copy, Reentry::CalendarMismatch(47)),
+        (&next, Reentry::CalendarMismatch(23)),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        assert!(
+            after_movement(
+                &probe,
+                chart,
+                at,
+                trial,
+                (&REFUSALS.slots[index], &REFUSALS.claims[index])
+            )?
+            .is_none()
+        );
+    }
+    assert!(after_movement(&probe, &next, at, Reentry::Early, (&slots[1], &claims[1]))?.is_none());
+    let (fresh, _): (ProtectedOperatorObservation, FixtureOperatorSupport) =
+        after_movement(&probe, &next, at, Reentry::Current, (&slots[2], &claims[2]))?
+            .ok_or(Failure::Control)?;
+    assert_eq!(
+        fresh.comparison().exchange_offset(),
+        time_domain::LeapOffsetKnowledge::Known(37)
+    );
+    assert_eq!(read()?, settled);
     Ok(())
 }
 
@@ -1316,7 +1402,7 @@ fn next_frames(source: u64, revision: u64) -> Result<FixtureChartFrames, Failure
 /// Require the precise callback order and original guards through settlement.
 fn deliver(
     probe: &PassProbe<'_>,
-    clock: &HistoryClock,
+    clock: &Arc<HistoryClock>,
     leases: Vec<Option<HistoryMappingLease>>,
     later: &[Arc<HistoryMappingOwner>],
     owners: (&'static WorkerSlot, &'static ProcessAdmission),
@@ -1329,7 +1415,7 @@ fn deliver(
     let renewed: OnceCell<ProtectedOperatorObservation> = OnceCell::new();
     let requested: FixtureChartFrames = next_frames(43, 47)?;
     assert_eq!(
-        clock.successor(requested).err(),
+        clock.successor(probe.authority, requested).err(),
         Some(ProtectedReceiptAdmission::MappingWithdrawn)
     );
     run_refresh(
@@ -1381,7 +1467,8 @@ fn deliver(
 /// # Panics
 /// Even a numerically expired prediction cannot erase known movement.
 fn authorize_successor(
-    clock: &HistoryClock,
+    authority: &SourcePolicyAuthority,
+    clock: &Arc<HistoryClock>,
     delivery: Delivery,
     continuing: Option<(&[SourceConfigurationSnapshot], Instant)>,
 ) -> Result<Option<Arc<HistoryClock>>, Failure> {
@@ -1389,7 +1476,7 @@ fn authorize_successor(
     assert_eq!(continuing.is_some(), delivery == Delivery::Continue);
     if let Some((positions, at)) = continuing {
         assert_eq!(
-            clock.successor(requested).err(),
+            clock.successor(authority, requested).err(),
             Some(ProtectedReceiptAdmission::MappingUnavailable)
         );
         let early: Instant = at
@@ -1397,13 +1484,13 @@ fn authorize_successor(
             .ok_or(Failure::Deadline)?;
         assert_eq!(
             clock
-                .issue_successor(requested, Some((positions, early)))
+                .issue_successor(authority, requested, Some((positions, early)))
                 .err(),
             Some(ProtectedReceiptAdmission::MappingUnavailable)
         );
         assert_eq!(
             clock
-                .issue_successor(requested, Some((&positions[..1], at)))
+                .issue_successor(authority, requested, Some((&positions[..1], at)))
                 .err(),
             Some(ProtectedReceiptAdmission::ForeignMapping)
         );
@@ -1411,8 +1498,8 @@ fn authorize_successor(
     let issue =
         |frames: FixtureChartFrames| -> Result<Arc<HistoryClock>, ProtectedReceiptAdmission> {
             match continuing {
-                Some(handoff) => clock.issue_successor(frames, Some(handoff)),
-                None => clock.successor(frames),
+                Some(handoff) => clock.issue_successor(authority, frames, Some(handoff)),
+                None => clock.successor(authority, frames),
             }
         };
     if matches!(
@@ -1486,7 +1573,7 @@ pub(super) fn poll_successor(
     assert_eq!(model.is_none(), expired);
     let received: MonotonicNs = last.emission().ok_or(Failure::Control)?.received_at();
     let next: Arc<HistoryClock> =
-        authorize_successor(&clock, delivery, None)?.ok_or(Failure::Control)?;
+        authorize_successor(probe.authority, &clock, delivery, None)?.ok_or(Failure::Control)?;
     let at: Instant = brief_movement(delivery, &last)?.ok_or(Failure::Control)?;
     Ok((next, at..passes.cutoff, received))
 }
@@ -1598,7 +1685,8 @@ fn history_worker_checks_delay_rule_after_settlement() -> Result<(), Failure> {
             .checked_add(Duration::from_nanos(32_000_001))
     );
     let next: Arc<HistoryClock> =
-        authorize_successor(&clock, Delivery::Brief, None)?.ok_or(Failure::Control)?;
+        authorize_successor(probe.authority, &clock, Delivery::Brief, None)?
+            .ok_or(Failure::Control)?;
     let at: Instant = brief_movement(Delivery::Brief, &last)?.ok_or(Failure::Control)?;
     assert!(at < sampled);
     super::super::persistent_source::await_processing_floor(sampled)?;
@@ -1633,6 +1721,8 @@ fn history_worker_checks_delay_rule_after_settlement() -> Result<(), Failure> {
 /// Each acquisition uses the same two source slots and distinct packet owners.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Reentry {
+    /// The supplied allocation or issuer revision differs from the event requirement.
+    CalendarMismatch(u64),
     Copied,
     /// A response is missing, inconclusive or arrived after retirement.
     Blocked,
@@ -1647,6 +1737,28 @@ enum Reentry {
     ExpiredDelays,
     Current,
     Original,
+}
+
+impl Reentry {
+    /// Expected per-receipt outcome before any population comparison.
+    fn admission(self) -> ProtectedReceiptAdmission {
+        use ProtectedReceiptAdmission::{
+            ForeignMapping, HistoryCommitted, MappingValidity, MappingWithdrawn,
+        };
+        match self {
+            Self::CalendarMismatch(_) => ProtectedReceiptAdmission::HistoryCalendar,
+            Self::Early => MappingValidity,
+            Self::OldRevision
+            | Self::ForeignSuccessor
+            | Self::ForeignEarly
+            | Self::LiveDelays
+            | Self::ChangedDelayRule => ForeignMapping,
+            Self::Copied | Self::Blocked | Self::Original | Self::WithdrawBeforePublication => {
+                MappingWithdrawn
+            }
+            Self::WithdrawAfterProjection | Self::Current | Self::ExpiredDelays => HistoryCommitted,
+        }
+    }
 }
 
 /// Verify the new evidence directly against the two retained Core allocations.
@@ -1813,10 +1925,10 @@ fn replacement_leases(
     } else {
         acknowledged
     };
-    let revision: u64 = if matches!(trial, Reentry::Original | Reentry::OldRevision) {
-        23
-    } else {
-        47
+    let revision: u64 = match trial {
+        Reentry::CalendarMismatch(revision) => revision,
+        Reentry::Original | Reentry::OldRevision => 23,
+        _ => 47,
     };
     if matches!(
         trial,
@@ -1861,30 +1973,13 @@ fn after_movement(
     trial: Reentry,
     owners: (&'static WorkerSlot, &'static ProcessAdmission),
 ) -> Result<Option<(ProtectedOperatorObservation, FixtureOperatorSupport)>, Failure> {
-    use ProtectedReceiptAdmission::{
-        ForeignMapping, HistoryCommitted, MappingValidity, MappingWithdrawn,
-    };
     use std::sync::atomic::{AtomicUsize, Ordering};
-    let expected: ProtectedReceiptAdmission = match trial {
-        Reentry::Early => MappingValidity,
-        Reentry::OldRevision
-        | Reentry::ForeignSuccessor
-        | Reentry::ForeignEarly
-        | Reentry::LiveDelays
-        | Reentry::ChangedDelayRule => ForeignMapping,
-        Reentry::Copied
-        | Reentry::Blocked
-        | Reentry::Original
-        | Reentry::WithdrawBeforePublication => MappingWithdrawn,
-        Reentry::WithdrawAfterProjection | Reentry::Current | Reentry::ExpiredDelays => {
-            HistoryCommitted
-        }
-    };
+    let expected: ProtectedReceiptAdmission = trial.admission();
     let revoked: Arc<AtomicUsize> = Arc::new(AtomicUsize::new(0));
     let leases: Vec<Option<HistoryMappingLease>> =
         replacement_leases(prior, clock, acknowledged, trial, Arc::clone(&revoked))?;
     let issuers: Vec<Arc<HistoryMappingOwner>> = originals(&leases);
-    let compare: bool = expected == HistoryCommitted;
+    let compare: bool = expected == ProtectedReceiptAdmission::HistoryCommitted;
     let decision: PassDecision = if compare {
         prior.decision
     } else {
@@ -1937,12 +2032,12 @@ fn after_movement(
         revoked.load(Ordering::Relaxed),
         2 * usize::from(trial == Reentry::WithdrawBeforePublication)
     );
+    check_collection(&probe, pass, expected)?;
     assert_eq!(staged.get(), compare);
     assert_eq!(
         reads.len(),
         usize::from(compare) + usize::from(compare && !late)
     );
-    check_collection(&probe, pass, expected)?;
     let after: Vec<PassEpoch> = pass_epochs(prior.authority, prior.positions)?;
     check_epoch_prefix(&before, &after, if compare { 2 } else { 0 });
     if compare {
@@ -2003,7 +2098,7 @@ fn check_debit(
 /// # Panics
 /// Both an absent forecast and a copied numerical refusal must leave the
 /// clock spent without making the announced replacement available.
-fn reject_detached(old: &HistoryClock) -> Result<(), Failure> {
+fn reject_detached(authority: &SourcePolicyAuthority, old: &HistoryClock) -> Result<(), Failure> {
     let held: std::sync::RwLockReadGuard<'_, ClockDisposition> =
         old.terminal().ok_or(Failure::Control)?;
     let FixtureTerminalFeedback::Settled {
@@ -2031,7 +2126,7 @@ fn reject_detached(old: &HistoryClock) -> Result<(), Failure> {
             None,
         );
         assert_eq!(
-            other.successor(next_frames(43, 47)?).err(),
+            other.successor(authority, next_frames(43, 47)?).err(),
             Some(ProtectedReceiptAdmission::MappingWithdrawn)
         );
         assert_eq!(
@@ -2040,6 +2135,22 @@ fn reject_detached(old: &HistoryClock) -> Result<(), Failure> {
         );
     }
     Ok(())
+}
+
+/// Repeat every replacement label and calendar on a detached allocation.
+/// # Errors
+/// Refuse an invalid chart before presenting it to the real receiver.
+fn detached_chart(next: &HistoryClock) -> Result<Arc<HistoryClock>, Failure> {
+    Ok(Arc::new(
+        HistoryClock::controlled(
+            next.profile,
+            next.calendar(),
+            next.generation,
+            FixtureAffineChart::new(next_frames(43, 47)?, next.reference.domain(), 0.0, 0.0)
+                .map_err(|_| Failure::Control)?,
+        )
+        .map_err(|_| Failure::Control)?,
+    ))
 }
 
 /// A copy of the declared replacement has no succession right. The original
@@ -2074,17 +2185,8 @@ fn reacquire(
         [const { ProcessAdmission::new() }; TRIALS.len()];
     static RENEW: WorkerSlot = WorkerSlot::new();
     static CLAIM: ProcessAdmission = ProcessAdmission::new();
-    let copy: Arc<HistoryClock> = Arc::new(
-        HistoryClock::controlled(
-            next.profile,
-            next.calendar(),
-            next.generation,
-            FixtureAffineChart::new(next_frames(43, 47)?, next.reference.domain(), 0.0, 0.0)
-                .map_err(|_| Failure::Control)?,
-        )
-        .map_err(|_| Failure::Control)?,
-    );
-    reject_detached(old)?;
+    let copy: Arc<HistoryClock> = detached_chart(next)?;
+    reject_detached(prior.authority, old)?;
     let mut published: usize = 0;
     for ((trial, slot), claim) in TRIALS.into_iter().zip(&SLOTS).zip(&CLAIMS) {
         let chart: &Arc<HistoryClock> = match trial {
@@ -2486,7 +2588,8 @@ fn exercise(
         observe_settlement(&clock, delivery, &initial, &last).map_err(|_| Failure::Control)
     };
     let recorded: Option<FixtureSettledPrediction> = read_back()?;
-    let successor: Option<Arc<HistoryClock>> = authorize_successor(&clock, delivery, None)?;
+    let successor: Option<Arc<HistoryClock>> =
+        authorize_successor(probe.authority, &clock, delivery, None)?;
     check_projection(&probe, delivery)?;
     let movement: Option<Instant> = brief_movement(delivery, &last)?;
     if let Some(case) = comparison {

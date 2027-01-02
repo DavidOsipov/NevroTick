@@ -3,7 +3,11 @@
 //! Public test roles, fixed instants and disposable files. Never execute the target.
 #![forbid(unsafe_code)]
 
+use futures::StreamExt;
+use futures::channel::oneshot::{self, Receiver, Sender};
+use futures::future::{self, Either};
 use jiff::Timestamp;
+use nevrotick_tough_client_tests::transfer::{Download, Preview, TargetBudget};
 use std::error::Error as StdError;
 use std::ffi::OsString;
 use std::fs;
@@ -80,6 +84,23 @@ fn open(runtime: &Runtime, directory: &Path, state: &Path, now: Timestamp) -> Ch
     observe(runtime, directory, state, now, FilesystemTransport)
 }
 
+/// Start a cold reader on a distinct store with an out-of-band test root.
+/// Creating the empty store grants no access to the target.
+fn loader(
+    directory: &Path,
+    state: &Path,
+    transport: impl Transport + 'static,
+) -> Check<RepositoryLoader<'static>> {
+    fs::create_dir(state)?;
+    let metadata: Url = Url::from_directory_path(directory).map_err(|()| "metadata URL")?;
+    let targets: Url = metadata.join("targets/")?;
+    Ok(
+        RepositoryLoader::new(include_bytes!("../manual/1.root.json"), metadata, targets)
+            .datastore(state)
+            .transport(transport),
+    )
+}
+
 /// Keep trust, loader, data checks and time fixed when observing first reads.
 /// The transport may be cloned. The loader owns it until the consumer retires.
 fn observe(
@@ -89,27 +110,28 @@ fn observe(
     now: Timestamp,
     transport: impl Transport + 'static,
 ) -> Check<Repository> {
-    fs::create_dir(state)?;
-    let trust: &[u8] = include_bytes!("../manual/1.root.json");
-    let metadata: Url = Url::from_directory_path(directory).map_err(|()| "metadata URL")?;
-    let targets: Url = metadata.join("targets/")?;
     let repo: Repository = runtime.block_on(
-        RepositoryLoader::new(&trust, metadata, targets)
+        loader(directory, state, transport)?
             .verification_time(now)
-            .datastore(state)
-            .transport(transport)
             .load(),
     )?;
     assert_eq!(repo.root().signed.version.get(), 2);
     assert!(repo.root().signed.consistent_snapshot);
     assert_eq!(repo.timestamp().signed.version.get(), 2);
     assert_eq!(repo.snapshot().signed.version.get(), 2);
-    assert_eq!(repo.targets().signed.version.get(), 2);
-    assert!(repo.targets().signed.targets.is_empty());
     let role: &schema::DelegatedRole = repo
         .delegated_role("python-scripts")
         .ok_or("absent delegation")?;
     let delegated: &Signed<Targets> = role.targets.as_ref().ok_or("unloaded role")?;
+    check_selection(repo.targets(), delegated)?;
+    stored_roles(state)?;
+    Ok(repo)
+}
+
+/// Check the selected role and the independent fixture size, including after reopening.
+fn check_selection(targets: &Signed<Targets>, delegated: &Signed<Targets>) -> Check {
+    assert_eq!(targets.signed.version.get(), 2);
+    assert!(targets.signed.targets.is_empty());
     assert_eq!(delegated.signed.version.get(), 1);
     let name: TargetName = TargetName::new(NAME)?;
     assert_eq!(delegated.signed.targets.len(), 1);
@@ -122,6 +144,11 @@ fn observe(
             .length,
         14629
     );
+    Ok(())
+}
+
+/// Only the five public, authenticated roles may be in a successful cold store.
+fn stored_roles(state: &Path) -> Check {
     inventory(
         state,
         &[
@@ -131,8 +158,7 @@ fn observe(
             "targets.json",
             "1.python-scripts.json",
         ],
-    )?;
-    Ok(repo)
+    )
 }
 
 /// Use a single blocking worker to carry out bounded reads of local fixture files.
@@ -505,106 +531,46 @@ impl Requests {
     }
 }
 
-/// Signed file facts copied while inspecting the entry, before any body read.
-/// This comparison can veto a transfer. It cannot authorize installation.
-#[derive(Clone, Eq, PartialEq)]
-struct Preview {
-    /// Exact signed key, including its original spelling.
-    name: TargetName,
-    /// Signed byte count for the complete file.
-    length: u64,
-    /// Signed SHA-256 bytes, independent of the digest-prefixed URL.
-    sha256: [u8; 32],
+/// Preview only the pinned name. No input supplied by an offer selects the URL.
+fn inspect(repo: &Repository) -> Check<Preview> {
+    Preview::inspect(repo, &TargetName::new(NAME)?).ok_or_else(|| "missing preview".into())
 }
 
-/// One caller's allowance across cold readers. Zero denies that resource.
-/// These are signed payload bytes, independent of metadata and wire traffic.
-struct TargetBudget {
-    /// Inclusive signed length allowed for any one file.
-    per_file: u64,
-    /// Remaining target opens, including failures.
-    requests_left: u32,
-    /// Remaining signed lengths, including incomplete transfers.
-    bytes_left: u64,
-}
-
-impl TargetBudget {
-    /// Reserve both resources before dispatch or leave both unchanged.
-    /// An attempted open consumes the reservation regardless of its outcome.
-    fn reserve(&mut self, length: u64) -> bool {
-        if length > self.per_file {
-            return false;
+/// Drive the actual owner through a fresh load. When metadata succeeded,
+/// check the retained roles against the independent signed source fixture.
+fn download(
+    selected: &Preview,
+    runtime: &Runtime,
+    origin: &Path,
+    state: &Path,
+    now: Timestamp,
+    budget: &TargetBudget,
+    requests: Requests,
+) -> Check<Download> {
+    let source: RepositoryLoader<'static> = loader(origin, state, requests)?;
+    let result: Result<Download, Box<Error>> =
+        runtime.block_on(budget.download(selected, source, now));
+    if !matches!(&result, Err(error) if matches!(**error, Error::ExpiredMetadata { .. })) {
+        let root: Signed<Root> = serde_json::from_slice(&fs::read(state.join("root.json"))?)?;
+        assert_eq!(root.signed.version.get(), 2);
+        assert!(root.signed.consistent_snapshot);
+        for (stored, signed) in [
+            ("timestamp.json", "timestamp.json"),
+            ("snapshot.json", "2.snapshot.json"),
+        ] {
+            assert_eq!(
+                fs::read(state.join(stored))?,
+                fs::read(Path::new(ISSUED).join(signed))?
+            );
         }
-        let Some(requests): Option<u32> = self.requests_left.checked_sub(1) else {
-            return false;
-        };
-        let Some(bytes): Option<u64> = self.bytes_left.checked_sub(length) else {
-            return false;
-        };
-        self.requests_left = requests;
-        self.bytes_left = bytes;
-        true
+        let targets: Signed<Targets> =
+            serde_json::from_slice(&fs::read(state.join("targets.json"))?)?;
+        let delegated: Signed<Targets> =
+            serde_json::from_slice(&fs::read(state.join("1.python-scripts.json"))?)?;
+        check_selection(&targets, &delegated)?;
+        stored_roles(state)?;
     }
-}
-
-/// Outcome of one confirmed attempt against the offline mirror.
-enum Download {
-    /// The signed facts changed. Inspect the new offer before trying again.
-    Changed,
-    /// The file or attempt exceeds the caller's remaining allowance.
-    OverBudget,
-    /// The complete target passed both stream and exact length checks.
-    Verified(Vec<u8>),
-}
-
-impl Preview {
-    /// Copy only the delegated file facts. No target stream survives or starts here.
-    /// # Errors
-    /// Refuse a missing selection or a digest outside the SHA-256 profile.
-    fn inspect(repo: &Repository) -> Check<Self> {
-        let name: TargetName = TargetName::new(NAME)?;
-        let file: &schema::Target = repo.targets().signed.find_target(&name, false)?;
-        let sha256: [u8; 32] = file.hashes.sha256[..].try_into()?;
-        Ok(Self {
-            name,
-            length: file.length,
-            sha256,
-        })
-    }
-
-    /// Refresh the selection before charging the original caller. No other
-    /// reader can spend from this allowance while the stream is outstanding.
-    /// # Errors
-    /// Preserve lookup, transport and terminal digest errors. Return bytes
-    /// only after the complete verified stream also matches the exact length.
-    fn download(
-        self,
-        runtime: &Runtime,
-        origin: &Path,
-        state: &Path,
-        now: Timestamp,
-        budget: &mut TargetBudget,
-        requests: Requests,
-    ) -> Check<Download> {
-        let current: Repository = observe(runtime, origin, state, now, requests)?;
-        let selected: Self = Self::inspect(&current)?;
-        if self != selected {
-            return Ok(Download::Changed);
-        }
-        if !budget.reserve(selected.length) {
-            return Ok(Download::OverBudget);
-        }
-        // Tough lends an opaque stream. Finish it here with the allowance
-        // still exclusively borrowed, including terminal digest verification.
-        let stream = runtime
-            .block_on(current.read_target(&selected.name))?
-            .ok_or("missing confirmed target")?;
-        let bytes: Vec<u8> = runtime.block_on(stream.into_vec())?;
-        if u64::try_from(bytes.len())? != selected.length {
-            return Err("incomplete confirmed target".into());
-        }
-        Ok(Download::Verified(bytes))
-    }
+    result.map_err(|error: Box<Error>| -> Box<dyn StdError> { error })
 }
 
 /// Preview a live delegated file, then leave it undownloaded on a healthy mirror.
@@ -631,34 +597,30 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
         started,
         preview.clone(),
     )?;
-    let selection: Preview = Preview::inspect(&worker)?;
+    let selection: Preview = inspect(&worker)?;
     let digest: schema::decoded::Decoded<schema::decoded::Hex> = DIGEST.parse()?;
-    assert_eq!(selection.name.raw(), NAME);
-    assert_eq!(selection.length, 14_629);
-    assert_eq!(&selection.sha256[..], &digest[..]);
+    let (name, length, sha256): (&TargetName, u64, &[u8; 32]) = selection.facts();
+    assert_eq!(name.raw(), NAME);
+    assert_eq!(length, 14_629);
+    assert_eq!(&sha256[..], &digest[..]);
     drop(worker);
     preview.deliveries(&origin, &[])?;
 
     // The bytes are still present when a new attempt reaches exact equality.
-    let mut budget: TargetBudget = TargetBudget {
-        per_file: 14_629,
-        requests_left: 2,
-        bytes_left: 43_887,
-    };
+    let budget: TargetBudget = TargetBudget::new(TargetName::new(NAME)?, 14_629, 2, 43_887);
     let late: Requests = Requests::default();
-    let failure: Error = *selection
-        .clone()
-        .download(
-            &runtime,
-            &origin,
-            &work.path().join("late"),
-            expiry,
-            &mut budget,
-            late.clone(),
-        )
-        .err()
-        .ok_or("expired timestamp admitted")?
-        .downcast::<Error>()?;
+    let failure: Error = *download(
+        &selection,
+        &runtime,
+        &origin,
+        &work.path().join("late"),
+        expiry,
+        &budget,
+        late.clone(),
+    )
+    .err()
+    .ok_or("expired timestamp admitted")?
+    .downcast::<Error>()?;
     assert!(matches!(
         failure,
         Error::ExpiredMetadata {
@@ -667,35 +629,33 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
         }
     ));
     late.deliveries(&origin, &[])?;
-    assert_eq!((budget.requests_left, budget.bytes_left), (2, 43_887));
+    assert_eq!(budget.remaining(), (2, 43_887));
 
     // Same fresh metadata and healthy file. One byte short must stop even
     // the first target request, while an exact fit can complete.
-    let mut smaller: TargetBudget = TargetBudget {
-        per_file: 14_628,
-        requests_left: 1,
-        bytes_left: 14_629,
-    };
+    let smaller: TargetBudget = TargetBudget::new(TargetName::new(NAME)?, 14_628, 1, 14_629);
     let short: Requests = Requests::default();
-    let refused: Download = selection.clone().download(
+    let refused: Download = download(
+        &selection,
         &runtime,
         &origin,
         &work.path().join("short"),
         before,
-        &mut smaller,
+        &smaller,
         short.clone(),
     )?;
     short.deliveries(&origin, &[])?;
     assert!(matches!(refused, Download::OverBudget));
-    assert_eq!((smaller.requests_left, smaller.bytes_left), (1, 14_629));
+    assert_eq!(smaller.remaining(), (1, 14_629));
 
     let ready: Requests = Requests::default();
-    let Download::Verified(delivered): Download = selection.clone().download(
+    let Download::Verified(delivered): Download = download(
+        &selection,
         &runtime,
         &origin,
         &work.path().join("ready"),
         before,
-        &mut budget,
+        &budget,
         ready.clone(),
     )?
     else {
@@ -703,7 +663,7 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
     };
     assert_eq!(delivered.as_slice(), TARGET);
     ready.deliveries(&origin, std::slice::from_ref(&address))?;
-    assert_eq!((budget.requests_left, budget.bytes_left), (1, 29_258));
+    assert_eq!(budget.remaining(), (1, 29_258));
 
     // An exact signed description is necessary for transfer. It cannot vouch
     // for the mirror's last byte until the verified stream completes.
@@ -712,37 +672,37 @@ fn preview_defers_target_access_until_a_fresh_check() -> Check {
     assert_eq!(edited.pop(), Some(b'\n'));
     edited.push(b'!');
     fs::write(&path, edited)?;
-    let mismatch: Error = *selection
-        .clone()
-        .download(
-            &runtime,
-            &origin,
-            &work.path().join("edited"),
-            before,
-            &mut budget,
-            tampered.clone(),
-        )
-        .err()
-        .ok_or("changed body admitted")?
-        .downcast::<Error>()?;
+    let mismatch: Error = *download(
+        &selection,
+        &runtime,
+        &origin,
+        &work.path().join("edited"),
+        before,
+        &budget,
+        tampered.clone(),
+    )
+    .err()
+    .ok_or("changed body admitted")?
+    .downcast::<Error>()?;
     changed(&mismatch, &address)?;
     drop(runtime);
-    assert_eq!((budget.requests_left, budget.bytes_left), (0, 14_629));
+    assert_eq!(budget.remaining(), (0, 14_629));
 
     // A new reader and healthy bytes cannot restore the spent request.
     fs::write(&path, TARGET)?;
     let drained: Requests = Requests::default();
-    let blocked: Download = selection.download(
+    let blocked: Download = download(
+        &selection,
         &self::runtime()?,
         &origin,
         &work.path().join("restored"),
         before,
-        &mut budget,
+        &budget,
         drained.clone(),
     )?;
     drained.deliveries(&origin, &[])?;
     assert!(matches!(blocked, Download::OverBudget));
-    assert_eq!((budget.requests_left, budget.bytes_left), (0, 14_629));
+    assert_eq!(budget.remaining(), (0, 14_629));
     // Reconcile after retirement to include traffic from every late clone.
     preview.deliveries(&origin, &[])?;
     late.deliveries(&origin, &[])?;
@@ -765,13 +725,9 @@ fn cold_transfers_retain_the_original_signed_byte_budget() -> Check {
         mirror(&origin)?;
         let path: PathBuf = origin.join(format!("targets/manual_repo/{DIGEST}.basic_repo.py"));
         let address: Url = Url::from_file_path(&path).map_err(|()| "published target")?;
-        let mut budget: TargetBudget = TargetBudget {
-            per_file: 14_630,
-            requests_left: 3,
-            bytes_left: initial,
-        };
+        let budget: TargetBudget = TargetBudget::new(TargetName::new(NAME)?, 14_630, 3, initial);
         let preview: Requests = Requests::default();
-        let choice: Preview = Preview::inspect(&observe(
+        let choice: Preview = inspect(&observe(
             &runtime()?,
             &origin,
             &work.path().join("preview"),
@@ -781,54 +737,51 @@ fn cold_transfers_retain_the_original_signed_byte_budget() -> Check {
         preview.deliveries(&origin, &[])?;
 
         // Only the preview and allowance survive each fresh runtime and reader.
-        let attempt =
-            |state: &str, trace: &Requests, funds: &mut TargetBudget| -> Check<Download> {
-                choice.clone().download(
-                    &runtime()?,
-                    &origin,
-                    &work.path().join(state),
-                    now,
-                    funds,
-                    trace.clone(),
-                )
-            };
+        let attempt = |state: &str, trace: &Requests, funds: &TargetBudget| -> Check<Download> {
+            download(
+                &choice,
+                &runtime()?,
+                &origin,
+                &work.path().join(state),
+                now,
+                funds,
+                trace.clone(),
+            )
+        };
         // The transport never returns a stream for the first attempt.
         fs::remove_file(&path)?;
         let absent: Requests = Requests::default();
-        let failure: Error = *attempt("missing", &absent, &mut budget)
+        let failure: Error = *attempt("missing", &absent, &budget)
             .err()
             .ok_or("missing target admitted")?
             .downcast::<Error>()?;
         absent.deliveries(&origin, std::slice::from_ref(&address))?;
         missing(&failure, &address)?;
-        assert_eq!((budget.requests_left, budget.bytes_left), (2, after_miss));
+        assert_eq!(budget.remaining(), (2, after_miss));
 
         fs::write(&path, TARGET)?;
         let repaired: Requests = Requests::default();
-        let retry: Download = attempt("repaired", &repaired, &mut budget)?;
+        let retry: Download = attempt("repaired", &repaired, &budget)?;
         let Download::Verified(first): Download = retry else {
             return Err("funded retry refused".into());
         };
         repaired.deliveries(&origin, std::slice::from_ref(&address))?;
         assert_eq!(first.as_slice(), TARGET);
-        assert_eq!(
-            (budget.requests_left, budget.bytes_left),
-            (1, after_success)
-        );
+        assert_eq!(budget.remaining(), (1, after_success));
 
         let last: Requests = Requests::default();
-        let result: Download = attempt("last", &last, &mut budget)?;
+        let result: Download = attempt("last", &last, &budget)?;
         if after_success == 14_628 {
             last.deliveries(&origin, &[])?;
             assert!(matches!(result, Download::OverBudget));
-            assert_eq!((budget.requests_left, budget.bytes_left), (1, 14_628));
+            assert_eq!(budget.remaining(), (1, 14_628));
         } else {
             last.deliveries(&origin, std::slice::from_ref(&address))?;
             let Download::Verified(second): Download = result else {
                 return Err("exact retry refused".into());
             };
             assert_eq!(second.as_slice(), TARGET);
-            assert_eq!((budget.requests_left, budget.bytes_left), (0, 0));
+            assert_eq!(budget.remaining(), (0, 0));
         }
         work.close()?;
     }
@@ -854,66 +807,40 @@ fn changed_file_requires_another_preview_before_dispatch() -> Check {
         earlier,
         preview.clone(),
     )?;
-    let original: Preview = Preview::inspect(&source)?;
+    let original: Preview = inspect(&source)?;
     drop(source);
     preview.deliveries(&origin, &[])?;
 
     // The same spelling with the same size and only the last digest byte different
     // is a different selection, even with a perfectly healthy file available.
-    let mut different: [u8; 32] = original.sha256;
+    let (name, length, digest): (&TargetName, u64, &[u8; 32]) = original.facts();
+    let mut different: [u8; 32] = *digest;
     different[31] ^= 1;
     let alias: TargetName = TargetName::new("manual_repo/./basic_repo.py")?;
-    assert_ne!(alias.raw(), original.name.raw());
-    assert_eq!(alias.resolved(), original.name.resolved());
+    assert_ne!(alias.raw(), name.raw());
+    assert_eq!(alias.resolved(), name.resolved());
     let wrong: [(&str, Preview); 4] = [
-        (
-            "hash",
-            Preview {
-                sha256: different,
-                ..original.clone()
-            },
-        ),
-        (
-            "alias",
-            Preview {
-                name: alias,
-                ..original.clone()
-            },
-        ),
-        (
-            "short",
-            Preview {
-                length: 14_628,
-                ..original.clone()
-            },
-        ),
-        (
-            "long",
-            Preview {
-                length: 14_630,
-                ..original
-            },
-        ),
+        ("hash", Preview::reported(name.clone(), length, different)),
+        ("alias", Preview::reported(alias, length, *digest)),
+        ("short", Preview::reported(name.clone(), 14_628, *digest)),
+        ("long", Preview::reported(name.clone(), 14_630, *digest)),
     ];
     let records: [Requests; 4] =
         std::array::from_fn(|_: usize| -> Requests { Requests::default() });
-    let mut budget: TargetBudget = TargetBudget {
-        per_file: 14_630,
-        requests_left: 1,
-        bytes_left: 14_630,
-    };
+    let budget: TargetBudget = TargetBudget::new(TargetName::new(NAME)?, 14_630, 1, 14_630);
     for ((kind, prior), requests) in wrong.into_iter().zip(&records) {
-        let delivered: Download = prior.download(
+        let delivered: Download = download(
+            &prior,
             &runtime,
             &origin,
             &work.path().join(kind),
             fresh,
-            &mut budget,
+            &budget,
             requests.clone(),
         )?;
         requests.deliveries(&origin, &[])?;
         assert!(matches!(delivered, Download::Changed), "{kind}");
-        assert_eq!((budget.requests_left, budget.bytes_left), (1, 14_630));
+        assert_eq!(budget.remaining(), (1, 14_630));
     }
     drop(runtime);
     preview.deliveries(&origin, &[])?;
@@ -922,4 +849,189 @@ fn changed_file_requires_another_preview_before_dispatch() -> Check {
     }
     work.close()?;
     Ok(())
+}
+
+/// Hold only the end marker of one real file. The signed bytes and every
+/// original transport error pass through Tough without substitution.
+#[derive(Clone, Debug)]
+struct HoldEnd {
+    trace: Requests,
+    address: Url,
+    gate: Arc<Mutex<Option<Pause>>>,
+}
+
+/// A single owner signals after the last byte, then waits for the caller.
+#[derive(Debug)]
+struct Pause {
+    reached: Sender<()>,
+    resume: Receiver<()>,
+}
+
+#[tough::async_trait]
+impl Transport for HoldEnd {
+    /// The file can be read only once. Missing or repeated handshakes fail the test.
+    async fn fetch(&self, url: Url) -> Result<TransportStream, TransportError> {
+        let hold: bool = url == self.address;
+        let body: TransportStream = self.trace.fetch(url).await?;
+        if !hold {
+            return Ok(body);
+        }
+        let pause: Pause = self.gate.lock().expect("gate").take().expect("one end");
+        // This anonymous suffix emits no bytes. Tough sees EOF only on resume.
+        let end = futures::stream::once(async move {
+            pause.reached.send(()).expect("caller observing EOF");
+            pause.resume.await.expect("caller releases EOF");
+            None
+        })
+        .filter_map(future::ready);
+        Ok(Box::pin(body.chain(end)))
+    }
+}
+
+/// Check a second cold caller before *any* metadata dispatch. A healthy
+/// store and spare credit make the original reader the only exclusion.
+fn excluded(
+    runtime: &Runtime,
+    work: &Path,
+    budget: &TargetBudget,
+    selected: &Preview,
+    now: Timestamp,
+    step: &str,
+) -> Check<Download> {
+    let other: Requests = Requests::default();
+    let state: PathBuf = work.join(step);
+    let cold: RepositoryLoader<'static> = loader(&work.join("origin"), &state, other.clone())?;
+    let result: Download = runtime.block_on(budget.download(selected, cold, now))?;
+    assert!(other.0.lock().expect("trace").is_empty());
+    inventory(&state, &[])?;
+    Ok(result)
+}
+
+/// Each variant names the point of withdrawal or the expected terminal result.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Finish {
+    BeforeOpen,
+    Verified,
+    Revoked,
+    BadDigest,
+    Abandoned,
+}
+
+/// Drive the same real reader to a deterministic pause. A same-length edit
+/// at the last byte must surface even if the caller withdrew delivery.
+fn held_reader(finish: Finish) -> Check {
+    let runtime: Runtime = runtime()?;
+    let work: TempDir = TempDir::new()?;
+    let origin: PathBuf = work.path().join("origin");
+    mirror(&origin)?;
+    let path: PathBuf = origin.join(format!("targets/manual_repo/{DIGEST}.basic_repo.py"));
+    let target: Url = Url::from_file_path(&path).map_err(|()| "published target")?;
+    let now: Timestamp = "2026-12-30T19:00:00Z".parse()?;
+    let selected: Preview = inspect(&open(&runtime, &origin, &work.path().join("check"), now)?)?;
+    let budget: TargetBudget = TargetBudget::new(TargetName::new(NAME)?, 14_629, 2, 29_258);
+    let trace: Requests = Requests::default();
+    let metadata: bool = finish == Finish::BeforeOpen;
+    let address: Url = if metadata {
+        Url::from_file_path(origin.join("timestamp.json")).map_err(|()| "timestamp")?
+    } else {
+        target.clone()
+    };
+    if finish == Finish::BadDigest {
+        let mut bytes: Vec<u8> = TARGET.to_vec();
+        assert_eq!(bytes.pop(), Some(b'\n'));
+        bytes.push(b'!');
+        fs::write(&path, bytes)?;
+    }
+    let (reached, paused): (Sender<()>, Receiver<()>) = oneshot::channel();
+    let (release, resume): (Sender<()>, Receiver<()>) = oneshot::channel();
+    let transport: HoldEnd = HoldEnd {
+        trace: trace.clone(),
+        address,
+        gate: Arc::new(Mutex::new(Some(Pause { reached, resume }))),
+    };
+    let state: PathBuf = work.path().join("first");
+    let source: RepositoryLoader<'static> = loader(&origin, &state, transport)?;
+    // The anonymous future stays pinned while the other caller tries the slot.
+    let mut first = Box::pin(budget.download(&selected, source, now));
+    assert!(
+        matches!(
+            runtime.block_on(future::select(paused, first.as_mut())),
+            Either::Left((Ok(()), _))
+        ),
+        "reader missed pause {finish:?}"
+    );
+    let balance: (u32, u64) = if metadata { (2, 29_258) } else { (1, 14_629) };
+    let opens: &[Url] = if metadata {
+        &[]
+    } else {
+        std::slice::from_ref(&target)
+    };
+    trace.deliveries(&origin, opens)?;
+    assert_eq!(budget.remaining(), balance);
+    let other: Download = excluded(&runtime, work.path(), &budget, &selected, now, "overlap")?;
+    assert!(matches!(other, Download::Busy));
+
+    if finish == Finish::Abandoned {
+        drop(first);
+        assert!(release.send(()).is_err());
+        let retry: Download = excluded(&runtime, work.path(), &budget, &selected, now, "retry")?;
+        assert!(matches!(retry, Download::Busy));
+    } else {
+        if finish != Finish::Verified {
+            budget.revoke();
+        }
+        release.send(()).map_err(|()| "original reader lost")?;
+        let result: Result<Download, Box<Error>> = runtime.block_on(first);
+        match (finish, result) {
+            (Finish::Verified, Ok(Download::Verified(body))) => assert_eq!(body.as_slice(), TARGET),
+            (Finish::BadDigest, Err(error)) => changed(&error, &target)?,
+            (Finish::BeforeOpen | Finish::Revoked, Ok(Download::Revoked)) => (),
+            _ => return Err(format!("wrong completion for {finish:?}").into()),
+        }
+        stored_roles(&state)?;
+        if finish != Finish::Verified {
+            let retry: Download =
+                excluded(&runtime, work.path(), &budget, &selected, now, "retry")?;
+            assert!(matches!(retry, Download::Revoked));
+        }
+    }
+    trace.deliveries(&origin, opens)?;
+    assert_eq!(budget.remaining(), balance);
+    if finish == Finish::Verified {
+        let next: Requests = Requests::default();
+        let second: Download = download(
+            &selected,
+            &runtime,
+            &origin,
+            &work.path().join("next"),
+            now,
+            &budget,
+            next.clone(),
+        )?;
+        let Download::Verified(body): Download = second else {
+            return Err("settled reader did not release slot".into());
+        };
+        assert_eq!(body.as_slice(), TARGET);
+        next.deliveries(&origin, std::slice::from_ref(&target))?;
+        assert_eq!(budget.remaining(), (0, 0));
+    }
+    drop(runtime);
+    work.close()?;
+    Ok(())
+}
+
+/// Withdrawal before target dispatch costs no target requests. A dropped
+/// transfer still holds the slot and its reservation.
+#[test]
+fn withdrawal_and_abandonment_keep_the_original_owner() -> Check {
+    held_reader(Finish::BeforeOpen)?;
+    held_reader(Finish::Abandoned)
+}
+
+/// Delivery requires both a completed digest and current permission.
+#[test]
+fn terminal_verification_survives_withdrawal() -> Check {
+    held_reader(Finish::Verified)?;
+    held_reader(Finish::Revoked)?;
+    held_reader(Finish::BadDigest)
 }

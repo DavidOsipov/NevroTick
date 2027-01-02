@@ -325,10 +325,12 @@ fn prepare_sample(
         )
         .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics)?,
         peer_distance: quality.peer_distance_seconds(),
-        root_terms: [
-            quality.root_delay_seconds(),
+        projection: time_core::FixtureProjectionTerms::new(
+            quality.root_delay_seconds() / 2.0,
             quality.root_dispersion_seconds(),
-        ],
+            declaration.skew,
+        )
+        .map_err(|_| ProtectedReceiptAdmission::HistoryNumerics),
     })
 }
 

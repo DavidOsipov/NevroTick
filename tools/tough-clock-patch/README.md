@@ -254,7 +254,8 @@ git -C upstream apply "$bundle/tough-0.24.0-history.patch"
 mkdir .cargo
 cp "$repo/.cargo/config.toml" .cargo/
 cp "$bundle/client/Cargo.toml.in" Cargo.toml
-cp "$bundle/client/Cargo.lock" "$bundle/client/client.rs" .
+cp "$bundle/client/Cargo.lock" .
+git -C "$repo" show 9517b35da6503f37cc7e92e2f411280af7e1d954:tools/tough-clock-patch/client/client.rs > client.rs
 cargo test --lib --offline --frozen --target x86_64-unknown-linux-gnu --jobs 4 -- --test-threads=1
 cargo check --tests --offline --frozen --target x86_64-pc-windows-msvc --jobs 4
 ```
@@ -387,14 +388,14 @@ the sample. The public test root and explicit historical instants grant
 no product trust. Its timestamp expires at `2026-12-30T21:35:04Z`. A new
 execution produces different keys, times and signatures.
 
-**Preview and transfer.** The [offline caller](client/tests/manual.rs#L511)
+**Preview and transfer.** The [offline library](client/client.rs#L129)
 takes the exact delegated name, signed length and SHA-256 from the preview.
 A cold reader checks the metadata at its own fixed instant. At timestamp
 expiry it refuses. One nanosecond earlier, matching facts allow one request
 for the digest-prefixed file. Only complete verified bytes reach the caller.
 Editing the last byte on disk fails at the end of the stream.
 
-[Selection controls](client/tests/manual.rs#L841)
+[Selection controls](client/tests/manual.rs#L794)
 vary the earlier choice against the same signed sample. A different digest,
 an alias for the same path or a length off by one in either direction
 requires a new preview. The transport counts requests across clones before
@@ -403,16 +404,22 @@ produce zero target requests with the file still available.
 
 The caller checks the fresh signed length against a per-file allowance.
 A changed selection takes precedence in the caller.
-The [offline boundary case](client/tests/manual.rs#L614) refused at 14,628
+The [offline boundary case](client/tests/manual.rs#L580) refused at 14,628
 bytes without a request and transferred once at 14,629 bytes in
 [C575](../../tasks/development-backlog.md#c575-verify-the-signed-length-at-the-offline-transfer-boundary--2-january-2027).
 
 [C579](../../tasks/development-backlog.md#c579-bound-repeated-target-transfers-across-cold-readers--2-january-2027)
 also reserves one target request and the signed length together before
 each open. A missing file and a terminal digest failure both spend that
-reservation. [New readers](client/tests/manual.rs#L759) share the same
-caller’s allowance. This covers the offline preview caller only. Metadata,
-wire traffic, memory and installation-wide budgets remain separate.
+reservation. [New readers](client/tests/manual.rs#L719) share the same
+caller’s allowance.
+
+One current-thread owner admits one cold reader at a time. [Revocation](client/tests/manual.rs#L1026)
+closes that owner permanently. Finish driving the original future even
+after revocation. A started transfer must still finish its digest check.
+The caller receives no bytes. Abandoning a pending read leaves its slot
+occupied. Metadata, wire traffic, memory, installation-wide budgets and
+native work retirement remain separate.
 
 The inert file stands in for traffic. A product offer still needs the
 MSIX identity and release policy, fresh consent and independent maintenance
@@ -427,6 +434,7 @@ the same admitted offline runner, tools, frozen lock and resource guards.
 git -C upstream apply --check --whitespace=error-all "$bundle/tough-0.24.0-nested.patch"
 git -C upstream apply --whitespace=error-all "$bundle/tough-0.24.0-nested.patch"
 cp -R "$bundle/client/manual" .
+cp "$bundle/client/client.rs" .
 cp "$bundle/client/tests/manual.rs" tests/
 python3 -IBS - "$bundle/client" <<'PY'
 from pathlib import Path
@@ -459,6 +467,10 @@ assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "16cdff30f2434d3
 pins["tests/manual.rs"] = "afe1d4286177171bb920ec06005e2bdc693cbbb8079fca3ef8e0ee4df77ba858"
 wire = (json.dumps(pins, sort_keys=True, indent=1) + "\n").encode("ascii")
 assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "b6b5fed9334a3dd5cce6ec5c9e896ee271c566a8bfa9af1bf019890bef27b229"
+pins["client.rs"] = "e5d7198dd0e3e7229489b5d6687a2079a67d0e9ee94c0c25526b0d5aca38c7c2"
+pins["tests/manual.rs"] = "abfd8846732a24efcc2de9ee0924d96612fa9631b145fd84ee7e1c2cd89ac5fa"
+wire = (json.dumps(pins, sort_keys=True, indent=1) + "\n").encode("ascii")
+assert len(pins) == 223 and hashlib.sha256(wire).hexdigest() == "6443671210f294902ebb9659cded080f7dbc302461636ff8d82ade7f804cb328"
 files: dict[str, str] = {}
 for index, path in enumerate(Path(".").rglob("*")):
     assert index < 540 and not path.is_symlink() and (path.is_dir() or path.is_file())

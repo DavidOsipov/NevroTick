@@ -7348,3 +7348,92 @@ The link-check wrapper failed to parse before the documentation scan
 Six of eight corrections. Used 15/20 setup or readback allowances,
 5/8 GNU, 2/3 MSVC, 1/2 client and 4/4 review units within 10,840 s.
 All eight supervised jobs retired (3,565 s requested, 943.019 s elapsed).
+
+### C589 Reacquire protected measurements when the next schedule becomes due — 2 January 2027
+
+**P2 · S2.1/S2.2 · §8.6, §10.5, §12.2 · TA-W02/04, TA-C04/05/16 · PEER-01 · REQ-8 · BND-1/2 · AC-04/07 · CHECK-6/7/8/9/11/14/17/19/21/24/25/26/27.**
+The controlled Engine now collects fresh two-operator support on the
+exact chart issued after a leap guard and a confirmed simulated correction.
+A single eligible exchange separately stores one Core row with its original
+receive time and expiry. Duplicate-write counting covers the successor case.
+Production Windows still has no qualified mapping. No clock write.
+
+- **F5, partial.** After a saved edit the caller waits 25 ms for the
+  scheduled instant before activation. Two joined acquisitions used the
+  original worker and observer, sent six authenticated requests and renewed
+  history. Early, resume and close controls retain their separate outcomes.
+  An already installed future claim and the immediate Windows caller still
+  need an actual wake in the driver.
+- **F6, controlled.** The real receipt failed with `HistoryCalendar` (35/36).
+  Under the original policy and terminal guards, issuance now moves the
+  barrier from revision 23 to the sole successor 43/47. The event floor,
+  retired predecessor, original settlement and paid sends survive. Detached,
+  premature, old and foreign inputs cannot publish. This one-event case
+  starts empty. C570 covers retained earlier rows separately.
+- **F7, offline.** The [controller](../tools/windows-sandbox/nts-ke-healthy-peer.ps1)
+  accepts C582’s two endpoints with `-ProtectedSingle`, checks both owners
+  and waits for the original client exit before acknowledging the peer.
+  Windows PowerShell 5.1.26100.10248 parsed both scripts. [Inert controls](../tools/windows-sandbox/test-nts-ke-healthy-contract.ps1)
+  passed positive cases and 46 refusal trials. Treat the proof of one exchange,
+  zero extra UDP and no fresh synchronization as due in the guest.
+  The four-case default and temporary trust recovery remain mandatory.
+
+**§5.** Planning, threat, Rust contracts, protocol, build and Sandbox
+owners traced the worker through guard, publication and retirement. Core
+receives total root half-delay, dispersion and declared skew separately
+from peer screening. All six chart roles are checked again before writing.
+Garde validates the saved 1–15 minimum independently of working majority.
+The two plan and three implementation/result reviews found no remaining
+blocker within their tested scope. Review 5 saw earlier comments in a
+runner and was only partially blind. Phase and final reviews remain due.
+
+**Candidate and checks.** On `9517b35d` plus Rust diff `6c243129572a…`,
+product `191ec648769e…`, union `b4aa5b553e11…`, the same 16-file diff
+passed 937 GNU KE and 357 default Engine cases, eight cadence doctests
+per profile, four Core leap cases and MSVC v3 static checks. Forwarding
+compiled. Discarding the wrapped result failed on `unused_must_use`.
+Neither Roughtime target selected cases. Core ordinary and optimized
+each passed 755 and docs 155 by raw identity review. Step 11’s separate
+reader stopped on profile text. Host controls passed 14 semantic, 34
+checkpoint, 16 supervisor, 48 correctness, six quorum and 31 preparation.
+The 1 MiB limit holds (1,044,270 bytes). The original claim and cutoff
+comparison are visible again. Hosted [product](https://github.com/DavidOsipov/NevroTick/actions/runs/53271637407)
+and [correctness](https://github.com/DavidOsipov/NevroTick/actions/runs/53271637439)
+failed on the base. Both need fresh runs. Step 13’s extra isolated
+`test_verify.py` reached a resource-limit error then timed out (124).
+A mismatched wrapper is possible. No confirmation or retry.
+
+**Custody and remaining work.** Private `~/.local/share/nevrotick/reacquire.4LpYcKbp`
+holds the limit, prior handoff (step 16, `252ee54181d9…`), commands,
+five reviews, compilation failures, initial Early result, ledger oracle
+repair (bundled +37 versus synthetic +10), failed metadata probe and
+raw results (step 14, 595 pins, `c3b818ffb5e8…`). Isolated F7 owner
+`c589_guest` returned `bef1447a8e84…` on that base. Step 15 integrated
+the exact pair after four offline checks (`efe082a315a8…`). Detached
+worktree and Windows copies retired. Parser UTC samples reversed.
+
+**Offline Windows link.** Step 10 stopped before writing on C588’s
+intermediate inventory `1b11ef85…`. David authorized one correction
+without retries. Step 17 checked the sole caller change to `504257f3…`.
+Rust stayed fixed. All 204 direct inputs matched, 141+3 policy controls
+passed and regeneration reproduced all ten files. Six analysis inputs
+changed in the final union `d0ac9497a24a…` (diff `8f9080635777…`).
+Only the link ran against this later union.
+
+The first x86-64-v3 debug link consumed Engine `41622bddbdfa…`.
+Readback matched the client `9304f3fa26f4…`, PDB `f910bd1320a3…`,
+four image/symbol pairs, 529 SDK files and 30 direct imports. The link
+run passed 110+34 controls and five portable writer cases. A helper
+draft for the extra Sandbox MCP comparison failed to parse before
+staging or dispatch (charged 21). Step 22 then used the missing helper
+and exited 127 at `undefinedmkdir`. No combined index or final link
+scan of the documentation. Preserve steps 17–20 and the separate
+step 20 image and readback manifest (`d107d29e2445…`). C582’s pinned
+pair is unchanged. This image has no peer, runtime or native credit.
+
+Twelve jobs retired (5,285 s requested, 1,364.42 s outer elapsed).
+22/22 setups including closeout, 8/8 GNU, 3/3 MSVC, 1/2 links,
+5/5 reviews, eight corrections plus the single authorized inventory
+correction within 13,660 s and 12:30 UTC. No retry or publication.
+Keep C552, trust, original Broker withdrawal, W11-W01, native, fuzz,
+OD-22, 90/95 and release gates open. OD-10 formal work stays post-V1.

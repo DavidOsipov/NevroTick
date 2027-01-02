@@ -813,7 +813,14 @@ fn laboratory_bounds_require_positive_capacity_and_ordered_intervals() {
     assert!(SourcePolicyLimits::new(1, 1, Duration::ZERO, Duration::from_secs(1)).is_err());
     assert!(SourcePolicyLimits::new(1, 1, Duration::from_secs(2), Duration::from_secs(1)).is_err());
     assert!(SourcePolicyLimits::new(1, 1, Duration::from_secs(1), Duration::from_secs(1)).is_ok());
-    assert!(SourcePolicyLimits::new(1, 1, Duration::from_secs(1), Duration::MAX).is_err());
+    let ordered: LimitsCandidate = LimitsCandidate {
+        values: (1, 1, Duration::from_secs(1), Duration::MAX),
+    };
+    assert!(ordered.validate().is_ok());
+    assert!(matches!(
+        SourcePolicyLimits::new(1, 1, Duration::from_secs(1), Duration::MAX),
+        Err(SourcePolicyError::InvalidLimits)
+    ));
 }
 
 /// Keep the installed root and RATE state across facade/session destruction.

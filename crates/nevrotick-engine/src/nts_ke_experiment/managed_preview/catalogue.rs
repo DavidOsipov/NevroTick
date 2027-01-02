@@ -2367,6 +2367,7 @@ impl CatalogueContinuation<'_> {
     /// Reject an incomplete pass, lost handoff or a mismatched successor.
     fn begin<'pass>(
         &mut self,
+        authority: &SourcePolicyAuthority,
         reports: &'pass ManagedProtectedCataloguePairReport,
         original: &OnceCell<(Instant, Arc<HistoryClock>)>,
         expected: &[SourceConfigurationSnapshot],
@@ -2422,7 +2423,8 @@ impl CatalogueContinuation<'_> {
         let (_, clock): &(Instant, Arc<HistoryClock>) = original
             .get()
             .ok_or(ProtectedReceiptAdmission::MappingUnavailable)?;
-        let next: Arc<HistoryClock> = clock.issue_successor(frames, Some((expected, *through)))?;
+        let next: Arc<HistoryClock> =
+            clock.issue_successor(authority, frames, Some((expected, *through)))?;
         install((next, *through, *receipt));
         Ok(reports.second())
     }
@@ -2572,6 +2574,50 @@ impl ControlledCadence<'_> {
     /// callback bounded and retain the update for reconciliation. The second
     /// cutoff cannot exceed the original. Inspect both receipts and observer
     /// close even on refusal. No native mapping or periodic work is supplied.
+    ///
+    /// Forward the outcome to the owner that reconciles both receipts.
+    ///
+    /// ```no_run
+    /// #![deny(unused_must_use)]
+    /// use nevrotick_engine::SourcePolicyAuthority;
+    /// use nevrotick_engine::cadence::{
+    ///     CadenceChange, CadenceRefusal, ControlledCadence, ControlledCadenceClock,
+    /// };
+    /// type Attempt<'a, 's> = (
+    ///     &'a mut ControlledCadence<'s>,
+    ///     &'a mut ControlledCadenceClock,
+    ///     &'a SourcePolicyAuthority,
+    /// );
+    /// fn wrapper(attempt: Attempt<'_, '_>) -> CadenceChange {
+    ///     let (driver, clock, authority): Attempt<'_, '_> = attempt;
+    ///     driver.trigger_nts_protected_change(clock, authority, |_| Err(CadenceRefusal::Observation))
+    /// }
+    /// pub fn forward(attempt: Attempt<'_, '_>) -> CadenceChange {
+    ///     wrapper(attempt)
+    /// }
+    /// ```
+    ///
+    /// Ignoring the outcome through an unannotated wrapper is diagnosed.
+    ///
+    /// ```compile_fail
+    /// #![deny(unused_must_use)]
+    /// use nevrotick_engine::SourcePolicyAuthority;
+    /// use nevrotick_engine::cadence::{
+    ///     CadenceChange, CadenceRefusal, ControlledCadence, ControlledCadenceClock,
+    /// };
+    /// type Attempt<'a, 's> = (
+    ///     &'a mut ControlledCadence<'s>,
+    ///     &'a mut ControlledCadenceClock,
+    ///     &'a SourcePolicyAuthority,
+    /// );
+    /// fn wrapper(attempt: Attempt<'_, '_>) -> CadenceChange {
+    ///     let (driver, clock, authority): Attempt<'_, '_> = attempt;
+    ///     driver.trigger_nts_protected_change(clock, authority, |_| Err(CadenceRefusal::Observation))
+    /// }
+    /// pub fn discard(attempt: Attempt<'_, '_>) {
+    ///     wrapper(attempt);
+    /// }
+    /// ```
     #[cfg(windows)]
     pub fn trigger_nts_protected_change<'update>(
         &mut self,
@@ -3320,7 +3366,7 @@ impl SourcePolicyAuthority {
             let mut current: OnceCell<(Instant, Arc<HistoryClock>)> = original;
             for (next, pair) in steps {
                 let preceding: &ManagedProtectedCatalogueReport =
-                    match next.begin(previous, &current, expected) {
+                    match next.begin(self, previous, &current, expected) {
                         Ok(Some(tail)) => tail,
                         Ok(None) => break,
                         Err(reason) => {
@@ -3576,6 +3622,12 @@ pub(crate) struct CatalogueMovement {
 }
 
 impl CatalogueMovement {
+    /// The acknowledgement belongs to one policy allocation throughout issuance.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    pub(in crate::nts_ke_experiment) fn anchor(&self) -> &crate::SourceIdentity {
+        &self.anchor
+    }
+
     /// Only a successful second sample can admit a joined continuation.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     #[must_use]

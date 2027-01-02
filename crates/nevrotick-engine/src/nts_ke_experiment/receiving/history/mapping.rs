@@ -661,10 +661,52 @@ impl HistoryClock {
     /// disposition intact.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     pub(in crate::nts_ke_experiment) fn successor(
-        &self,
+        self: &Arc<Self>,
+        authority: &crate::SourcePolicyAuthority,
         frames: time_core::FixtureChartFrames,
     ) -> Result<Arc<Self>, ProtectedReceiptAdmission> {
-        self.issue_successor(frames, None)
+        self.issue_successor(authority, frames, None)
+    }
+
+    /// Bind the delivered replacement without reusing either retired frame.
+    /// # Errors
+    /// Refuse a crossed generation, conflicting frame or unrepresentable chart.
+    #[cfg(all(test, any(windows, target_os = "linux")))]
+    fn successor_reference(
+        &self,
+        delivered: time_core::FixtureChartFrames,
+        frames: time_core::FixtureChartFrames,
+    ) -> Result<time_core::FixtureAffineChart, ProtectedReceiptAdmission> {
+        use ProtectedReceiptAdmission::ForeignMapping;
+        let original: time_core::FixtureChartFrames = self.reference.frames();
+        let conflicts = |prior: time_core::FixtureChartFrames| -> bool {
+            [prior.source_frame(), prior.target_frame()]
+                .iter()
+                .any(|id: &NonZeroU64| *id == frames.source_frame() || *id == frames.target_frame())
+                || [prior.source_generation(), prior.target_generation()]
+                    .iter()
+                    .any(|revision: &NonZeroU64| {
+                        *revision == frames.source_generation()
+                            || *revision == frames.target_generation()
+                    })
+        };
+        if delivered.source_frame() != self.generation
+            || delivered.source_frame() != original.source_frame()
+            || delivered.source_generation() != original.source_generation()
+            || frames.source_frame() != delivered.target_frame()
+            || frames.source_generation() != delivered.target_generation()
+            || conflicts(original)
+            || self
+                .after
+                .as_ref()
+                .is_some_and(|prior: &AfterMovement| conflicts(prior.retired))
+        {
+            return Err(ForeignMapping);
+        }
+        let reference: time_core::FixtureAffineChart =
+            time_core::FixtureAffineChart::new(frames, self.reference.domain(), 0.0, 0.0)
+                .map_err(|_| ForeignMapping)?;
+        Ok(reference)
     }
 
     /// The guarded caller retains the ordered population through both
@@ -675,12 +717,17 @@ impl HistoryClock {
     /// Reject changed custody or frames atomically, leaving the receipt intact.
     #[cfg(all(test, any(windows, target_os = "linux")))]
     pub(in crate::nts_ke_experiment) fn issue_successor(
-        &self,
+        self: &Arc<Self>,
+        authority: &crate::SourcePolicyAuthority,
         frames: time_core::FixtureChartFrames,
         continuing: Option<(&[SourceConfigurationSnapshot], Instant)>,
     ) -> Result<Arc<Self>, ProtectedReceiptAdmission> {
         use ProtectedReceiptAdmission::{ForeignMapping, HistoryDuplicate, MappingWithdrawn};
 
+        // Match receiving lock order. No other receipt may see a successor
+        // before the issuing policy requires that exact allocation.
+        let mut policy: crate::source_policy::PolicyGuard<'_> =
+            authority.catalogue_policy().map_err(|_| MappingWithdrawn)?;
         let mut state: RwLockWriteGuard<'_, ClockDisposition> =
             self.terminal.try_write().map_err(|_| MappingWithdrawn)?;
         let FixtureTerminalFeedback::Settled {
@@ -721,33 +768,18 @@ impl HistoryClock {
             return Err(ProtectedReceiptAdmission::MappingUnavailable);
         }
         let original: time_core::FixtureChartFrames = self.reference.frames();
-        let conflicts = |prior: time_core::FixtureChartFrames| -> bool {
-            [prior.source_frame(), prior.target_frame()]
-                .iter()
-                .any(|id: &NonZeroU64| *id == frames.source_frame() || *id == frames.target_frame())
-                || [prior.source_generation(), prior.target_generation()]
-                    .iter()
-                    .any(|revision: &NonZeroU64| {
-                        *revision == frames.source_generation()
-                            || *revision == frames.target_generation()
-                    })
-        };
-        if delivered.source_frame() != self.generation
-            || delivered.source_frame() != original.source_frame()
-            || delivered.source_generation() != original.source_generation()
-            || frames.source_frame() != delivered.target_frame()
-            || frames.source_generation() != delivered.target_generation()
-            || conflicts(original)
-            || self
-                .after
-                .as_ref()
-                .is_some_and(|prior: &AfterMovement| conflicts(prior.retired))
-        {
-            return Err(ForeignMapping);
-        }
         let reference: time_core::FixtureAffineChart =
-            time_core::FixtureAffineChart::new(frames, self.reference.domain(), 0.0, 0.0)
-                .map_err(|_| ForeignMapping)?;
+            self.successor_reference(*delivered, frames)?;
+        let movement: &CatalogueMovement = state.movement.as_ref().ok_or(MappingWithdrawn)?;
+        let required: Option<&mut CalendarBarrier> = policy
+            .movement_calendar(movement.anchor())
+            .map_err(ProtectedReceiptAdmission::SourcePolicy)?;
+        if required
+            .as_ref()
+            .is_some_and(|barrier| !barrier.admits(self, original.source_generation()))
+        {
+            return Err(ProtectedReceiptAdmission::HistoryCalendar);
+        }
         let mut issued: Self = Self::controlled(
             self.profile,
             &self.calendar,
@@ -770,6 +802,12 @@ impl HistoryClock {
                 .reservation = Some(Reservation::Continue(transfer));
         }
         let next: Arc<Self> = Arc::new(issued);
+        if let Some(barrier) = required {
+            // Movement changes the required chart, never the original event
+            // edge, opening floor or retired predecessor.
+            barrier.clock = Arc::downgrade(&next);
+            barrier.revision = frames.source_generation();
+        }
         state.next = Some(Arc::clone(&next));
         Ok(next)
     }

@@ -847,6 +847,72 @@ fn one_driver_per_issuer_even_after_drop() -> Check<()> {
     Ok(())
 }
 
+/// Exercise each edge on a fresh installation so a prior claim cannot mask it.
+/// # Errors
+/// Propagate setup, timing, claim readback or peer observation failures.
+/// # Panics
+/// Only an eligible reading may bind and reach entropy preparation.
+fn check_address_edges() -> Check<()> {
+    let (early, due, cutoff): (Instant, Instant, Instant) = window()?;
+    let last: Instant = cutoff
+        .checked_sub(Duration::from_nanos(1))
+        .ok_or(PilotError::DeadlineOverflow)?;
+    for (reading, claimed, bound) in [
+        (early, false, false),
+        (due, true, true),
+        (tick_after(due)?, true, true),
+        (last, true, true),
+        (cutoff, true, false),
+        (tick_after(cutoff)?, true, false),
+    ] {
+        let fixture: Fixture = Fixture::new()?;
+        let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, early);
+        let mut issuer: CadencePolicyIssuer = CadencePolicyIssuer::isolated();
+        let mut driver: ControlledCadence<'_> = fixture.driver(&mut issuer, &clock)?;
+        let update: CadenceUpdate = install_a(
+            &mut issuer,
+            &clock,
+            &mut driver,
+            CadenceTiming::new(&clock, Duration::from_secs(11), due, cutoff)?,
+        )?;
+        clock.advance_to(reading)?;
+        let calls: Cell<usize> = Cell::new(0);
+        let peer: SocketAddr = fixture.peers[0];
+        let trigger: CadenceTrigger =
+            driver.trigger_with_entropy(&clock, checked_config(&[peer])?, |_| {
+                calls.set(calls.get() + 1);
+                Err(PilotError::InternalState)
+            });
+        assert_eq!(
+            trigger,
+            if claimed {
+                CadenceTrigger::Claimed
+            } else {
+                CadenceTrigger::Early
+            }
+        );
+        assert_eq!(driver.readback(&update, &clock)?.claimed, claimed);
+        assert_eq!(calls.get(), usize::from(bound));
+        if bound {
+            assert!(fixture.source.policy_snapshot(peer).is_ok());
+            assert!(matches!(
+                driver.round_outcome(),
+                Some(CadenceRoundOutcome::PreparationRefused(_))
+            ));
+        } else {
+            fixture.assert_untouched(peer, &fixture.sockets[0])?;
+            assert_eq!(
+                matches!(
+                    driver.round_outcome(),
+                    Some(CadenceRoundOutcome::CutoffElapsed)
+                ),
+                claimed
+            );
+        }
+    }
+    Ok(())
+}
+
 /// A same-frame cutoff reading latches expiry before the real-time work clock reaches it.
 /// # Errors
 /// Preserve fixture setup, clock, policy or socket observation failures.
@@ -854,6 +920,7 @@ fn one_driver_per_issuer_even_after_drop() -> Check<()> {
 /// Reject a late fixture, a lost cutoff refusal or any effects past the cutoff.
 #[test]
 fn same_frame_cutoff_consumes_without_binding() -> Check<()> {
+    check_address_edges()?;
     let fixture: Fixture = Fixture::new()?;
     let (early, due, cutoff): (Instant, Instant, Instant) = window()?;
     let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, early);

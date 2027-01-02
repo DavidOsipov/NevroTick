@@ -1382,20 +1382,19 @@ struct LimitsCandidate {
     values: (usize, usize, Duration, Duration),
 }
 
-/// Admit finite storage and intervals representable from actual construction time.
+/// Check capacities and interval order independently of the current clock.
 /// # Errors
-/// Reject zero/oversized counts, zero/inverted intervals or deadline overflow.
+/// Reject zero or oversized counts and zero or inverted intervals.
 #[expect(
     clippy::trivially_copy_pass_by_ref,
     reason = "Garde custom rules borrow raw fields and their unit context"
 )]
 fn limits_rule(values: &(usize, usize, Duration, Duration), (): &()) -> garde::Result {
-    let (sources, endpoints, initial, maximum) = *values;
+    let (sources, endpoints, initial, maximum): (usize, usize, Duration, Duration) = *values;
     if !(1..=MAX_SOURCES).contains(&sources)
         || !(1..=MAX_ENDPOINTS).contains(&endpoints)
         || initial.is_zero()
         || initial > maximum
-        || Instant::now().checked_add(maximum).is_none()
     {
         return Err(garde::Error::new("invalid laboratory source policy limits"));
     }
@@ -1446,6 +1445,9 @@ impl SourcePolicyLimits {
         }
         .validate()
         .map_err(|_| SourcePolicyError::InvalidLimits)?;
+        if Instant::now().checked_add(maximum_interval).is_none() {
+            return Err(SourcePolicyError::InvalidLimits);
+        }
         Ok(Self {
             source_count,
             endpoint_capacity,
@@ -2165,6 +2167,24 @@ impl PolicyGuard<'_> {
         &self,
     ) -> Result<Option<&crate::nts_ke_experiment::CalendarBarrier>, SourcePolicyError> {
         Ok(self.state()?.calendar.as_ref())
+    }
+
+    /// Borrow the existing requirement only for the catalogue that settled movement.
+    /// # Errors
+    /// Reject a different policy allocation even when it has no calendar barrier.
+    #[cfg(all(
+        feature = "ke-association-prototype",
+        test,
+        any(windows, target_os = "linux")
+    ))]
+    pub(crate) fn movement_calendar(
+        &mut self,
+        anchor: &SourceIdentity,
+    ) -> Result<Option<&mut crate::nts_ke_experiment::CalendarBarrier>, SourcePolicyError> {
+        if !Arc::ptr_eq(&self.cell.identity_domain, &anchor.domain) {
+            return Err(SourcePolicyError::Foreign);
+        }
+        Ok(self.state_mut()?.calendar.as_mut())
     }
 
     /// Install the controlled supplier's checked transition under its original lock.

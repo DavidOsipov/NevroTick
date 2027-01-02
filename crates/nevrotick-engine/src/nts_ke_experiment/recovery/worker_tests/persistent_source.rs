@@ -520,6 +520,8 @@ enum ClosingRead {
 /// A controlled change after numerical preparation and before final custody.
 #[derive(Clone, Copy)]
 enum LateAction {
+    /// Stage a numerically valid chart with clock and mapping roles crossed.
+    TransposeFrames,
     Resume,
     Stop,
     Restrict,
@@ -642,8 +644,13 @@ fn run_trial_with_worker(
     let mut attempt: SourceAttempt<'_> = owner
         .begin(&fixture.installed.expected)
         .map_err(Failure::SourcePolicy)?;
+    attempt.transpose_frames = matches!(trial.late, Some(LateAction::TransposeFrames));
     let (report, times): (ManagedProtectedReport, OriginalTimes) =
         run_worker(fixture, slot, admission, reused, trial, &mut attempt)?;
+    assert_eq!(
+        attempt.publications,
+        usize::from(trial.expected == ProtectedReceiptAdmission::HistoryCommitted)
+    );
     let first: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
     let ManagedProtectedTerminal::Ordinary(terminal) = report.terminal() else {
         return Err(Failure::Control);
@@ -691,6 +698,7 @@ fn bind_trial_mapping(
         .with_before_publish(move |_: &HistoryMappingOwner| {
             assert_eq!(observed.fetch_add(1, Ordering::AcqRel), 0);
             match action {
+                LateAction::TransposeFrames => {}
                 LateAction::Resume => assert!(power.deliver(PowerEvent::AutomaticResume).is_ok()),
                 LateAction::Stop => assert_eq!(stop.request_stop(), Ok(StopDisposition::Latched)),
                 LateAction::Restrict => {
@@ -2697,6 +2705,7 @@ fn cadence_claims_one_authenticated_fit() -> Result<(), Failure> {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum ChangeEdge {
     Saved,
+    Future,
     Unmapped,
     Early,
     Expired,
@@ -2729,6 +2738,11 @@ impl ChangeEdge {
         clock.advance_to(now)?;
         let tick: Duration = Duration::from_nanos(1);
         let (due, cutoff): (Instant, Instant) = match self {
+            Self::Future => (
+                now.checked_add(Duration::from_millis(25))
+                    .ok_or(CadenceRefusal::Timing)?,
+                limit,
+            ),
             Self::Early => (now.checked_add(tick).ok_or(CadenceRefusal::Timing)?, limit),
             Self::Expired => (now.checked_sub(tick).ok_or(CadenceRefusal::Timing)?, now),
             _ => (now, limit),
@@ -2755,6 +2769,10 @@ impl ChangeEdge {
             CadenceEvidence::Saved
         };
         let observation: CadenceObservation = owner.observe(current, evidence)?;
+        if self == Self::Future {
+            await_processing_floor(due).map_err(|_| CadenceRefusal::Timing)?;
+            clock.advance_to(Instant::now())?;
+        }
         if self == Self::Withdrawn {
             clock.withdraw();
         }
@@ -2940,7 +2958,10 @@ fn verify_change(
     let close: Option<std::num::NonZeroU32> =
         matches!(edge, ChangeEdge::Close | ChangeEdge::Unwind).then_some(std::num::NonZeroU32::MIN);
     check_udp_series(&original, &seen[0], false, close)?;
-    let replaced: bool = matches!(edge, ChangeEdge::Saved | ChangeEdge::Close);
+    let replaced: bool = matches!(
+        edge,
+        ChangeEdge::Saved | ChangeEdge::Future | ChangeEdge::Close
+    );
     let mapped: bool = edge != ChangeEdge::Unmapped;
     assert_eq!(original.evidence().is_some(), mapped, "{edge:?}");
     assert_eq!(slot.committed().is_some(), mapped);
@@ -2953,17 +2974,21 @@ fn verify_change(
         assert_eq!(seen.len(), 1);
         return Ok(());
     };
+    let claimed: Instant = receipt.claim_reading();
     let CadenceRoundOutcome::ProtectedSeries(next) = receipt.into_outcome() else {
         return Err(Failure::Control);
     };
     if matches!(edge, ChangeEdge::Resume | ChangeEdge::Abnormal) {
         let refusal: SourceProtectedProbeFailure = (*next).err().ok_or(Failure::Control)?;
         if edge == ChangeEdge::Resume {
+            assert_eq!(seen.len(), 1);
             assert_eq!(
                 refusal.idle_interruption(),
                 Some(ManagedPowerObservation::Invalidated)
             );
         } else {
+            assert_eq!(seen.len(), 2);
+            assert!(claimed <= seen[1][0].received);
             assert!(matches!(refusal.run_failure(), RunFailed::Abnormal(_)));
         }
         return Ok(());
@@ -2974,6 +2999,8 @@ fn verify_change(
     let a: &ManagedProtectedReceipt = original.first().ok_or(Failure::Control)?;
     let b: &ManagedProtectedReceipt = report.first().ok_or(Failure::Control)?;
     assert!(!a.same_invocation(b) && !a.same_ke_association(b));
+    let opening: Instant = b.application_clock_captures()[0].monotonic();
+    assert!(claimed <= opening && opening <= seen[1][0].received);
     assert!(seen[0][2].sending <= seen[1][0].received);
     if replaced {
         let prior: MonotonicNs = original.evidence().ok_or(Failure::Control)?.admitted_at();
@@ -3041,7 +3068,12 @@ fn change_receipts(
                 ));
                 return Ok((first, None));
             }
-            assert_eq!(second.claim_reading(), second.due());
+            assert_eq!(status.due, Some(second.due()));
+            if edge == ChangeEdge::Future {
+                assert!(second.due() <= second.claim_reading() && second.claim_reading() < limit);
+            } else {
+                assert_eq!(second.claim_reading(), second.due());
+            }
             assert_eq!(second.cutoff(), limit);
             return Ok((first, Some(second)));
         }
@@ -3095,6 +3127,7 @@ fn run_change(owners: TurnOwners, edge: ChangeEdge) -> Result<(), Failure> {
     let both: bool = matches!(
         edge,
         ChangeEdge::Saved
+            | ChangeEdge::Future
             | ChangeEdge::Unmapped
             | ChangeEdge::Adjustment
             | ChangeEdge::Close
@@ -3102,16 +3135,17 @@ fn run_change(owners: TurnOwners, edge: ChangeEdge) -> Result<(), Failure> {
     );
     let socket: &UdpSocket = &fixture.peers[0].0;
     let (result, seen): (Option<CadenceChange>, Vec<PeerSeries>) = std::thread::scope(|scope| {
-        let peer = std::thread::Builder::new()
-            .spawn_scoped(scope, || -> Result<Vec<PeerSeries>, Failure> {
-                let mut packets: Vec<PeerSeries> = Vec::with_capacity(2);
-                packets.push(serve_agreeing(socket, true)?);
-                if both {
+        let peer: std::thread::ScopedJoinHandle<'_, Result<Vec<PeerSeries>, Failure>> =
+            std::thread::Builder::new()
+                .spawn_scoped(scope, || -> Result<Vec<PeerSeries>, Failure> {
+                    let mut packets: Vec<PeerSeries> = Vec::with_capacity(2);
                     packets.push(serve_agreeing(socket, true)?);
-                }
-                Ok(packets)
-            })
-            .map_err(|_| Failure::Control)?;
+                    if both {
+                        packets.push(serve_agreeing(socket, true)?);
+                    }
+                    Ok(packets)
+                })
+                .map_err(|_| Failure::Control)?;
         let result: Option<CadenceChange> = acquire_change(
             &fixture,
             owners,
@@ -3121,6 +3155,12 @@ fn run_change(owners: TurnOwners, edge: ChangeEdge) -> Result<(), Failure> {
             (start..cutoff, limit),
             edge,
         )?;
+        if edge == ChangeEdge::Future {
+            let Some(CadenceChange::Activated { trigger, .. }) = result.as_ref() else {
+                return Err(Failure::Control);
+            };
+            assert_eq!(*trigger, CadenceTrigger::Claimed, "saved future revision");
+        }
         Ok::<_, Failure>((result, peer.join().map_err(|_| Failure::Control)??))
     })?;
     fixture.quiet()?;
@@ -3143,6 +3183,20 @@ fn run_change(owners: TurnOwners, edge: ChangeEdge) -> Result<(), Failure> {
         (snapshot.source().revision(), snapshot.endpoint().revision()),
         (debit, debit)
     );
+    check_replay(edge, &mut driver, &mut other, &clock, &fixture.owner);
+    verify_change(&fixture, edge, prior, next, &seen)
+}
+
+/// Check both drivers after the joined attempt and observer close.
+/// # Panics
+/// A spent claim cannot run again. Uncertain retirement fences both drivers.
+fn check_replay(
+    edge: ChangeEdge,
+    driver: &mut ControlledCadence<'_>,
+    other: &mut ControlledCadence<'_>,
+    clock: &ControlledCadenceClock,
+    authority: &crate::SourcePolicyAuthority,
+) {
     let held: bool = matches!(
         edge,
         ChangeEdge::Close | ChangeEdge::Abnormal | ChangeEdge::Unwind
@@ -3155,7 +3209,7 @@ fn run_change(owners: TurnOwners, edge: ChangeEdge) -> Result<(), Failure> {
         _ => CadenceTrigger::AlreadyClaimed,
     };
     assert_eq!(
-        driver.trigger_series_for_test(&clock, &fixture.owner, refuse_unexpected),
+        driver.trigger_series_for_test(clock, authority, refuse_unexpected),
         replay
     );
     let contender: CadenceTrigger = if held {
@@ -3166,10 +3220,9 @@ fn run_change(owners: TurnOwners, edge: ChangeEdge) -> Result<(), Failure> {
         CadenceTrigger::Claimed
     };
     assert_eq!(
-        other.trigger_series_for_test(&clock, &fixture.owner, refuse_unexpected),
+        other.trigger_series_for_test(clock, authority, refuse_unexpected),
         contender
     );
-    verify_change(&fixture, edge, prior, next, &seen)
 }
 
 /// Use the exact successor timing and compare the unmapped caller.
@@ -3177,10 +3230,11 @@ fn run_change(owners: TurnOwners, edge: ChangeEdge) -> Result<(), Failure> {
 /// Preserve the first fixture or acquisition failure.
 #[test]
 fn cadence_installs_second_protected_revision() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 4] = [const { WorkerSlot::new() }; 4];
-    static CLAIMS: [ProcessAdmission; 4] = [const { ProcessAdmission::new() }; 4];
-    let edges: [ChangeEdge; 4] = [
+    static SLOTS: [WorkerSlot; 5] = [const { WorkerSlot::new() }; 5];
+    static CLAIMS: [ProcessAdmission; 5] = [const { ProcessAdmission::new() }; 5];
+    let edges: [ChangeEdge; 5] = [
         ChangeEdge::Saved,
+        ChangeEdge::Future,
         ChangeEdge::Unmapped,
         ChangeEdge::Early,
         ChangeEdge::Expired,
@@ -4769,6 +4823,71 @@ fn refuse_submission(
     )
 }
 
+/// Read each schedule once. The live clock has already passed the old cutoff,
+/// including when the controlled reading still has one tick left.
+/// # Errors
+/// Propagate schedule and observation failures.
+/// # Panics
+/// Only the two due readings inside the live window may reach submission.
+fn check_protected_edges(
+    policy: &LoopbackSource,
+    controls: &crate::ControlSchedule,
+) -> Result<(), Failure> {
+    let tick: Duration = Duration::from_nanos(1);
+    let elapsed: Instant = Instant::now();
+    let due: Instant = elapsed.checked_sub(WAIT).ok_or(Failure::Deadline)?;
+    let live: Instant = elapsed.checked_add(WAIT).ok_or(Failure::Deadline)?;
+    let early: Instant = due.checked_sub(tick).ok_or(Failure::Deadline)?;
+    for (reading, end, called) in [
+        (early, live, false),
+        (due, live, true),
+        (due.checked_add(tick).ok_or(Failure::Deadline)?, live, true),
+        (
+            elapsed.checked_sub(tick).ok_or(Failure::Deadline)?,
+            elapsed,
+            false,
+        ),
+        (elapsed, elapsed, false),
+        (
+            elapsed.checked_add(tick).ok_or(Failure::Deadline)?,
+            elapsed,
+            false,
+        ),
+    ] {
+        let mut clock: ControlledCadenceClock = ControlledCadenceClock::new(NonZeroU64::MIN, early);
+        let (_, mut driver, _): Schedule<'_> =
+            scheduled(&policy.source, &policy.expected, controls, &clock, due..end)?;
+        clock.advance_to(reading).map_err(|_| Failure::Control)?;
+        let mut submitted: bool = false;
+        let trigger: CadenceTrigger = driver.trigger_series_for_test(
+            &clock,
+            &policy.authority,
+            |owner, definition, cutoff| {
+                assert_eq!(cutoff, end);
+                submitted = true;
+                refuse_unexpected(owner, definition, cutoff)
+            },
+        );
+        assert_eq!(
+            trigger,
+            if reading == early {
+                CadenceTrigger::Early
+            } else {
+                CadenceTrigger::Claimed
+            }
+        );
+        assert_eq!(submitted, called);
+        assert_eq!(
+            matches!(
+                driver.round_outcome(),
+                Some(CadenceRoundOutcome::CutoffElapsed)
+            ),
+            end == elapsed
+        );
+    }
+    Ok(())
+}
+
 /// An early or foreign clock cannot claim. A spent source, timer or
 /// deadline refusal never becomes a new transport opportunity.
 /// # Errors
@@ -4862,6 +4981,7 @@ fn cadence_preserves_protected_start_refusals() -> Result<(), Failure> {
         driver.trigger_series_for_test(&clock, &policy.authority, refuse_unexpected),
         CadenceTrigger::AlreadyClaimed
     );
+    check_protected_edges(policy, &controls)?;
     check_schedule_policy(&mut fixture, &controls, &clock, cutoff)
 }
 
@@ -5825,8 +5945,8 @@ fn persistent_source_history_keeps_the_original_exchange_end() -> Result<(), Fai
 /// Fail if a late guard or the spent opportunity permits replacement.
 #[test]
 fn persistent_source_history_rechecks_closing_authority() -> Result<(), Failure> {
-    static SLOTS: [WorkerSlot; 5] = [const { WorkerSlot::new() }; 5];
-    static ADMISSIONS: [ProcessAdmission; 5] = [const { ProcessAdmission::new() }; 5];
+    static SLOTS: [WorkerSlot; 6] = [const { WorkerSlot::new() }; 6];
+    static ADMISSIONS: [ProcessAdmission; 6] = [const { ProcessAdmission::new() }; 6];
     let mut fixture: Fixture = Fixture::new()?;
     let mapping: Arc<HistoryMappingOwner> = Arc::new(HistoryMappingOwner::new(
         label(INITIAL_REVISION)?,
@@ -5844,7 +5964,11 @@ fn persistent_source_history_rechecks_closing_authority() -> Result<(), Failure>
     )?;
     let first: Snapshot = first.ok_or(Failure::Control)?;
     let origin: Instant = assert_commit(&fixture, &first, &report, &times, 1, INITIAL_REVISION)?;
-    let disruptions: [(LateAction, ProtectedReceiptAdmission); 3] = [
+    let disruptions: [(LateAction, ProtectedReceiptAdmission); 4] = [
+        (
+            LateAction::TransposeFrames,
+            ProtectedReceiptAdmission::ForeignMapping,
+        ),
         (
             LateAction::Resume,
             ProtectedReceiptAdmission::PowerInvalidated,
@@ -5887,13 +6011,13 @@ fn persistent_source_history_rechecks_closing_authority() -> Result<(), Failure>
         .map_err(Failure::SourcePolicy)?;
     let (fresh, report, times): TrialReadback = run_trial(
         &fixture,
-        &SLOTS[4],
-        &ADMISSIONS[4],
+        &SLOTS[5],
+        &ADMISSIONS[5],
         &Trial::new(Some(&mapping), ProtectedReceiptAdmission::HistoryCommitted),
     )?;
     let fresh: Snapshot = fresh.ok_or(Failure::Control)?;
     let fresh_origin: Instant =
-        assert_commit(&fixture, &fresh, &report, &times, 5, INITIAL_REVISION)?;
+        assert_commit(&fixture, &fresh, &report, &times, 6, INITIAL_REVISION)?;
     let same_chart: bool = fresh_origin == origin;
     assert!(same_chart, "fresh reissue replaced the source chart");
     assert!(fresh.admission > first.admission);

@@ -38,7 +38,7 @@ impl fmt::Display for QuorumError {
 
 impl std::error::Error for QuorumError {}
 
-/// Checked quorum setting value with no persistence, source, vote or Apply authority.
+/// Saved minimum `q` for agreeing groups, independent of the working majority.
 ///
 /// Only integer values 1..=15 can be constructed. Parsing an Advanced-setting
 /// draft and recording an acknowledged saved policy belong to other owners.
@@ -62,6 +62,14 @@ impl std::error::Error for QuorumError {}
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ConfiguredQuorum {
     /// Checked setting independent of available source count.
+    value: u8,
+}
+
+/// Admit the saved minimum independently of any current population.
+#[derive(garde::Validate)]
+struct QuorumCandidate {
+    /// OD-23 limits the configured minimum even when all sixteen sources work.
+    #[garde(range(min = 1, max = MAX_CONFIGURED))]
     value: u8,
 }
 
@@ -97,11 +105,11 @@ impl ConfiguredQuorum {
     /// Rejects zero or an integer above fifteen. Fractional, negative and
     /// nonfinite drafts must be rejected before they reach this typed boundary.
     pub fn new(value: u8) -> Result<Self, QuorumError> {
-        if (1..=MAX_CONFIGURED).contains(&value) {
-            Ok(Self { value })
-        } else {
-            Err(QuorumError::ConfiguredOutOfRange)
-        }
+        let candidate: QuorumCandidate = QuorumCandidate { value };
+        garde::Validate::validate(&candidate).map_err(|_| QuorumError::ConfiguredOutOfRange)?;
+        Ok(Self {
+            value: candidate.value,
+        })
     }
 
     /// Calculate a threshold from one caller-asserted working group count.

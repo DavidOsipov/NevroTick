@@ -2304,6 +2304,35 @@ testing. Two of five units used, zero retries. Private `catalogue-binding.vxzG4k
 retains the first failure. Re-entry needs catalogue-relative custody and a
 funded setup correction. The question has no runtime result.
 
+### 8.10 C591 Bind a saved use document to one review subject — 2 January 2027
+
+**P2 · R · DATA-01/03/05/24 · TA-W02/06 · CHECK-6/8/9/26.**
+The [offline publisher](../tools/server-catalogue/README.md#prepare-one-document-for-review)
+now pairs a saved document with a single claim and address. It re-collects
+the complete candidate and checks the requested digest, the source’s
+citation, the Git blob and a separately supplied SHA-256. In the
+[November inventory](../docs/server-lists/2026-11-28/inputs.json), Cloudflare
+and Tanner share a key and UDP 2003. Selecting Cloudflare produced a
+pending packet retaining both claims and the unresolved profile. Changing
+only the claim to Tanner refused the citation with no publication.
+
+**§5.** Data evolution, provenance, bounded input, privacy and publication
+checks covered CLI, direct callers and old readers. On `9517b35d` plus
+tool diff `78858fcfebd4…`, 43 isolated cases passed. Both versions
+read the other’s 131 records and rejected the new packet as a candidate.
+The first rival control chose a missing address. Selecting the shared
+address reached the intended refusal with identical implementation bytes.
+Independent `document_scope` and `subject_check` completed without a
+material finding. Private `~/.local/share/nevrotick/subject.Qyp0JZ6J`
+holds inputs, commands and first failure (step 8, 97 pins `32a58f5d03fb…`).
+Nine of ten 70 s units, both reviews and one of three corrections within
+1,500 s by 10:26 UTC. No live work.
+
+**Next.** Reviewers must establish issuer, independent pin provenance,
+applicability and actual permission before use. Literal reference URI
+uniqueness applies within one source. Keep §8.9, independence, rotation,
+withdrawal, C generation and all runtime approvals open.
+
 ## 10. SQLite advisory statistics decision and review — 29 November 2026
 
 The owner selected SQLite for advisory Q under OD-04 §6.7. The current task now

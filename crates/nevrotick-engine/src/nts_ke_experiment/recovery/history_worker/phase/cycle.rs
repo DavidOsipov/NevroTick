@@ -486,10 +486,10 @@ fn next_request(
 fn move_once(
     authority: &SourcePolicyAuthority,
     positions: &[SourceConfigurationSnapshot],
-    clock: &HistoryClock,
+    clock: &Arc<HistoryClock>,
     passes: PhaseLeases,
     workers: &'static Workers,
-) -> Result<Instant, Failure> {
+) -> Result<(Instant, Arc<HistoryClock>), Failure> {
     use super::super::Readback;
     use std::time::Duration;
     let sample: Readback = Readback::Elapsed(Duration::from_millis(32));
@@ -586,7 +586,10 @@ fn move_once(
     assert_eq!(u128::from(support.nanoseconds()), elapsed.as_nanos());
     super::super::super::persistent_source::await_processing_floor(at)?;
     assert!(Instant::now() >= at);
-    Ok(at)
+    let issued: Arc<HistoryClock> =
+        authorize_successor(authority, clock, Delivery::Continue, Some((positions, at)))?
+            .ok_or(Failure::Control)?;
+    Ok((at, issued))
 }
 
 /// Inspect the worker report after releasing the closing clock. The signed
@@ -940,7 +943,9 @@ fn challenge_closed(
         Some(ProtectedHistoryError::MappingWithdrawn)
     );
     assert_eq!(
-        issued.successor(next_frames(43, 47)?).err(),
+        issued
+            .successor(current.authority, next_frames(43, 47)?)
+            .err(),
         Some(if response == Response::Delivered {
             ProtectedReceiptAdmission::HistoryDuplicate
         } else {
@@ -1056,10 +1061,8 @@ fn repeat(
         operator_catalogue([44, 22])?;
     let first: PhaseLeases = phase_leases(&positions, &original)?;
     let stop: Instant = first.cutoff;
-    let through: Instant = move_once(&authority, &positions, &original, first, workers)?;
-    let issued: Arc<HistoryClock> =
-        authorize_successor(&original, Delivery::Continue, Some((&positions, through)))?
-            .ok_or(Failure::Control)?;
+    let (through, issued): (Instant, Arc<HistoryClock>) =
+        move_once(&authority, &positions, &original, first, workers)?;
     check_successor(&issued, &positions)?;
     if condition == Condition::Revised {
         return replace_last(&issued, &mut authority, &mut positions);
@@ -2727,7 +2730,7 @@ mod acquisition {
             (&observers, &measured, &mut final_read),
         )?;
         verify_first(&pair, dispatch, gap)?;
-        challenge_handoff(&original, fresh.get(), &positions, [gap, last], dispatch)?;
+        challenge_handoff(&original, fresh.get(), &probe, [gap, last], dispatch)?;
         verify_next(
             &pair,
             follow.as_ref(),
@@ -2746,14 +2749,15 @@ mod acquisition {
     /// # Panics
     /// The exact roster and a correct chart must not replace that reading.
     fn challenge_handoff(
-        original: &HistoryClock,
+        original: &Arc<HistoryClock>,
         fresh: Option<&Replacement<'_>>,
-        positions: &[SourceConfigurationSnapshot],
+        probe: &PassProbe<'_>,
         gaps: [Gap; 2],
         dispatch: &Dispatch,
     ) -> Result<(), Failure> {
+        let positions: &[SourceConfigurationSnapshot] = probe.positions;
         let (owner, frames, sampled): (
-            &HistoryClock,
+            &Arc<HistoryClock>,
             time_core::FixtureChartFrames,
             Option<Instant>,
         ) = match gaps {
@@ -2782,7 +2786,7 @@ mod acquisition {
             };
             assert_eq!(
                 owner
-                    .issue_successor(frames, Some((positions, attempted)))
+                    .issue_successor(probe.authority, frames, Some((positions, attempted)))
                     .err(),
                 Some(ProtectedReceiptAdmission::MappingUnavailable),
                 "direct handoff {gaps:?}"
@@ -2791,13 +2795,14 @@ mod acquisition {
             assert!(gaps.contains(&Gap::Revoked));
         }
         if matches!(gaps[0], Gap::LostRead | Gap::Revoked | Gap::WrongChart) {
-            let result: Result<bool, ProtectedReceiptAdmission> = match owner.successor(frames) {
-                Ok(next) => Ok(next
-                    .closing()
-                    .map_err(|_| Failure::Control)?
-                    .pending_for(positions.iter())),
-                Err(reason) => Err(reason),
-            };
+            let result: Result<bool, ProtectedReceiptAdmission> =
+                match owner.successor(probe.authority, frames) {
+                    Ok(next) => Ok(next
+                        .closing()
+                        .map_err(|_| Failure::Control)?
+                        .pending_for(positions.iter())),
+                    Err(reason) => Err(reason),
+                };
             assert_eq!(
                 result,
                 Err(ProtectedReceiptAdmission::MappingUnavailable),
@@ -2963,10 +2968,43 @@ mod acquisition {
         )?;
         if forecast.is_some() {
             assert_eq!(
-                renewal.issued.successor(Gap::AtHandoff.chart()?).err(),
+                renewal
+                    .issued
+                    .successor(renewal.probe.authority, Gap::AtHandoff.chart()?)
+                    .err(),
                 Some(ProtectedReceiptAdmission::HistoryDuplicate)
             );
         }
+        Ok(())
+    }
+
+    /// Replay the actual second handoff only after its successor has been issued.
+    /// # Errors
+    /// Preserve absent samples and invalid chart arguments.
+    /// # Panics
+    /// The transfer must stay spent and the retired chart must stay closed.
+    fn check_spent_handoff(
+        renewal: &Replacement<'_>,
+        positions: &[SourceConfigurationSnapshot],
+        last: Gap,
+        dispatch: &Dispatch,
+    ) -> Result<(), Failure> {
+        let through: Instant = *dispatch.second_handoff.get().ok_or(Failure::Control)?;
+        assert_eq!(
+            renewal
+                .issued
+                .issue_successor(
+                    renewal.probe.authority,
+                    last.chart()?,
+                    Some((positions, through))
+                )
+                .err(),
+            Some(ProtectedReceiptAdmission::HistoryDuplicate)
+        );
+        assert_eq!(
+            renewal.issued.for_handoff().err(),
+            Some(crate::ProtectedHistoryError::MappingWithdrawn)
+        );
         Ok(())
     }
 
@@ -2986,9 +3024,7 @@ mod acquisition {
         (next, measured): (Option<&Outcome>, Option<&Replacement<'_>>),
         retained: Option<PassWorker<ManagedWorker>>,
     ) -> Result<(), Failure> {
-        use ProtectedReceiptAdmission::{
-            ForeignMapping, HistoryDuplicate, MappingUnavailable, MappingWithdrawn,
-        };
+        use ProtectedReceiptAdmission::{ForeignMapping, MappingUnavailable, MappingWithdrawn};
         let outcome: &Outcome = outcome.ok_or(Failure::Control)?;
         let refusal: Option<ProtectedReceiptAdmission> = match gap {
             Gap::Unconfirmed | Gap::LostRead | Gap::Revoked => Some(MappingUnavailable),
@@ -3053,18 +3089,7 @@ mod acquisition {
             final_result.as_ref().map_err(|_| Failure::Control)?;
         let new: &Replacement<'_> = measured.ok_or(Failure::Control)?;
         let positions: &[SourceConfigurationSnapshot] = new.probe.positions;
-        let through: Instant = *dispatch.second_handoff.get().ok_or(Failure::Control)?;
-        assert_eq!(
-            renewal
-                .issued
-                .issue_successor(last.chart()?, Some((positions, through)))
-                .err(),
-            Some(HistoryDuplicate)
-        );
-        assert_eq!(
-            renewal.issued.for_handoff().err(),
-            Some(crate::ProtectedHistoryError::MappingWithdrawn)
-        );
+        check_spent_handoff(renewal, positions, last, dispatch)?;
         inspect(new, acquired, None, last, dispatch.watch.expected_error())?;
         check_observer(&new.issued, positions)?;
         if last == Gap::AtHandoff {
